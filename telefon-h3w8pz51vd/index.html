@@ -116,7 +116,7 @@ body.tel header{border-bottom:6px solid #1f5fd1}body.tel header h1{color:#1f5fd1
   <p class="lunchnote" id="lunchNote"></p>
   <nav class="cats" id="cats" aria-label="Kategorien"></nav>
   <div class="items" id="items"></div>
-  <footer>Öffnungszeiten: Mo–Fr 11–21 Uhr · Sa–So 12–21 Uhr · Feiertage 13–20 Uhr<br>Fragen? Ruf uns an: 0711 44038178<br>Bezahlung bei Abholung oder Lieferung, bar oder mit Karte · Pay cash or card · Lieferung Echterdingen, Leinfelden, Stetten · Mo–Do 14–22, Fr–Sa 14–01, So 15–21 Uhr</footer>
+  <footer>Öffnungszeiten: Mo–Fr 11–21 Uhr · Sa–So 12–21 Uhr · Feiertage 13–20 Uhr<br>Fragen? Ruf uns an: 0711 44038178<br>Bezahlung bei Abholung bar oder mit Karte, bei Lieferung nur bar · Pay cash or card · Lieferung Echterdingen, Leinfelden, Stetten · Mo–Do 14–22, Fr–Sa 14–01, So 15–21 Uhr</footer>
 </main>
 <div class="bar" id="bar" hidden><button class="big" id="openCart"><span>Warenkorb · Cart <span class="cnt" id="cnt">0</span></span><span id="barSum">0,00 €</span></button></div>
 <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -474,7 +474,7 @@ function renderCart(){
   <label class="f">Telefon <span>${isL()?"· für den Fahrer · Phone":TEL?"· optional":"· für Rückfragen · Phone"}</span><input id="ph" type="tel" inputmode="tel" autocomplete="${TEL?"off":"tel"}" value="${esc(cust.phone)}" maxlength="30"></label>
   <label class="f">Hinweis <span>· optional</span><input id="nt" maxlength="200" placeholder="z. B. Allergie"></label>
   <div><div class="bt" style="margin-bottom:6px">${isL()?"Bezahlung an der Tür <span>· Pay at the door</span>":"Bezahlung im Laden <span>· Pay in the shop</span>"}</div>
-  <div class="chips"><button class="chip" data-pay="bar" aria-pressed="${pay==="bar"}">💶 Bar · Cash</button><button class="chip" data-pay="karte" aria-pressed="${pay==="karte"}">💳 Karte · Card</button></div></div>
+  ${isL()?`<p class="note" style="margin:0"><b>💶 Bei Lieferung nur Barzahlung · Cash only for delivery</b></p>`:`<div class="chips"><button class="chip" data-pay="bar" aria-pressed="${pay==="bar"}">💶 Bar · Cash</button><button class="chip" data-pay="karte" aria-pressed="${pay==="karte"}">💳 Karte · Card</button></div>`}</div>
   ${outs.length?`<p class="err">Gerade aus: ${outs.map(l=>esc(l.name)).join(", ")}. Bitte entfernen oder ändern.</p>`:""}
   ${err?`<p class="err">${esc(err)}</p>`:""}
   <button class="big" data-send ${!cart.length||!sl.length||sending||outs.length||low?"disabled":""}>${sending?"Wird gesendet …":(TEL?"📞 An Küche senden · ":"Jetzt bestellen · Order now · ")+eur(sum+fee)}</button>
@@ -502,10 +502,10 @@ async function send(){
   if(err){renderCart();$("nt").value=noteDraft;return}
   if(!TEL){LS.set("deli_cust",cust);if(isL()){LS.set("deli_addr",addr);LS.set("deli_ort",ort)}}sending=true;renderCart();
   try{
-    const r=await server("saveOrder",{name:cust.name,phone:cust.phone,note:noteDraft,pay,pickup:pickupSel,tel:TELK,mode:isL()?"liefer":"abhol",address:isL()?addr.trim():"",ort:isL()?ort:"",inEcht:isL()&&ort==="Echterdingen",
+    const r=await server("saveOrder",{name:cust.name,phone:cust.phone,note:noteDraft,pay:isL()?"bar":pay,pickup:pickupSel,tel:TELK,mode:isL()?"liefer":"abhol",address:isL()?addr.trim():"",ort:isL()?ort:"",inEcht:isL()&&ort==="Echterdingen",
       lines:cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}))});
     const sub=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sub),sum=typeof r.total==="number"?r.total:sub+fee;
-    LS.set(P+"last",{id:r.id,no:r.no,pickup:r.pickup,sum,fee,pay,name:cust.name,mode:isL()?"liefer":"abhol",address:isL()?addr.trim()+", "+ort:""});
+    LS.set(P+"last",{id:r.id,no:r.no,pickup:r.pickup,sum,fee,pay:isL()?"bar":pay,name:cust.name,mode:isL()?"liefer":"abhol",address:isL()?addr.trim()+", "+ort:""});
     cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort=""}showDone();
   }catch(e2){sending=false;err=(e2&&e2.message)||"Senden hat nicht geklappt. Bitte nochmal tippen oder anrufen: 0711 44038178";renderCart()}
 }
