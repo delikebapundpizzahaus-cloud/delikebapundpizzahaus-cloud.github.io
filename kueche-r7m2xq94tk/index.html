@@ -93,7 +93,7 @@ h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
 <script>
 const KEY=(function(){try{return "<?= key ?>"}catch(e){return ""}})().replace(/^<\?.*\?>$/,"")||new URLSearchParams(location.search).get("k")||"test";
 const APPURL=window.DELI_TEL_URL||(function(){try{return "<?= url ?>"}catch(e){return ""}})().replace(/^<\?.*\?>$/,"")||"Kunde.html";
-const ING=["Salat","Tomate","Zwiebel","Rotkraut","Weißkraut","Rucola","Petersilie","Gurke"];
+const ING=["Salat","Tomate","Zwiebel","Rotkraut","Weißkraut","Rucola","Petersilie","Gurke","Schuss Zitrone"];
 function bonLines(l){
   const out=[];
   if(l.cfg){const s=l.sauces||[];if(s.includes("Ohne Soße"))out.push(["no","OHNE SOSSE"]);else out.push(["sa","SOSSE: "+(s.length?s.join(", ").toUpperCase():"KEINE")])}
@@ -179,7 +179,7 @@ function bonText(o){
   L.push(["big","Nr. "+o.no+(o.mode==="liefer"?"  LIEFERUNG":"  ABHOLUNG")]);
   L.push(["b",(o.mode==="liefer"?"Lieferung ca. ":"Abholung ")+hm(pk)+" Uhr"+(o.src==="tel"?"  (Telefon)":"")]);
   L.push(["",o.name+(o.phone?"  Tel. "+o.phone:"")]);
-  if(o.mode==="liefer")L.push(["big",o.address+", Echterdingen"]);
+  if(o.mode==="liefer")L.push(["big",o.address+(/, (Echterdingen|Leinfelden|Stetten)$/.test(o.address)?"":", Echterdingen")]);
   L.push(["hr",""]);
   o.lines.filter(l=>!l.removed).forEach(l=>{L.push(["b",l.qty+"x "+l.name+"   "+eur(((Number(l.price)||0)+(Number(l.add)||0))*l.qty)]);bonLines(l).forEach(([c,t])=>L.push([c==="pom"?"b":"","   "+t]))});
   L.push(["hr",""]);
@@ -224,7 +224,7 @@ function ticket(o,first){
   return `<article class="tk ${cls}${late?" late":""}${!seen.has(o.id)&&o.status==="neu"?" new":""}">${first?`<div class="nextp">▶ ALS NÄCHSTES</div>`:""}
   <div class="th"><div><div class="no">Nr. ${o.no}${o.src==="tel"?`<span class="telp">📞 TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp">🚗 LIEFERUNG</span>`:""}</div><div class="who">${esc(o.name)}${o.phone?" · "+esc(o.phone):""}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb">🚗 Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
   <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln">${["neu","in Arbeit","fertig"].includes(o.status)&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>`).join("")}</div>
-  ${o.mode==="liefer"?`<div class="adr">🚗 ${esc(o.address)}, Echterdingen</div>`:""}
+  ${o.mode==="liefer"?`<div class="adr">🚗 ${esc(o.address)}${/, (Echterdingen|Leinfelden|Stetten)$/.test(o.address)?"":", Echterdingen"}</div>`:""}
   ${o.note?`<div class="nt">Hinweis: ${esc(o.note)}</div>`:""}
   ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
   <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${o.pay==="karte"?"KARTE":"BAR"} ${o.mode==="liefer"?"bei Lieferung":"bei Abholung"}</b></div>
