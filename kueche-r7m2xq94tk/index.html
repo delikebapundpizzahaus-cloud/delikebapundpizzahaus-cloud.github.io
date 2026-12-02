@@ -161,7 +161,7 @@ $("showDone").onclick=()=>{showDone=!showDone;$("showDone").classList.toggle("on
 $("pause").onclick=async()=>{cfg=await server("setPaused",KEY,!cfg.paused);renderCfg()};
 function renderCfg(){
   $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>`<button data-out="${esc(w)}" aria-pressed="${cfg.soldOut.includes(w)}">${cfg.soldOut.includes(w)?"✕ ":""}${esc(w)}</button>`).join("");
-  $("pause").textContent=cfg.paused?"⏸ PAUSIERT – wieder einschalten":"Online-Bestellung pausieren";$("pause").classList.toggle("red",cfg.paused);
+  $("pause").textContent=cfg.paused?"⏸ PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
   // 14.11. Ender: Wartezeit + Belegung pro 15 Minuten
   const w=cfg.wait||20,cap=cfg.cap||5,S=cfg.slot||900000,L=cfg.load||{},now=Math.floor(Date.now()/S);
   $("waits").innerHTML=WAITS.map(m=>`<button data-wait="${m}" aria-pressed="${m===w}">${m} Min</button>`).join("");
