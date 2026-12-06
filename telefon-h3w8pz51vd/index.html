@@ -101,6 +101,17 @@ input,select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1px
 .done .no{font-family:var(--display);font-size:64px;line-height:1;color:var(--accent)}
 .done .st{font-size:18px;font-weight:700;padding:8px 16px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
 .done .st.fertig{background:var(--ok-soft);color:var(--ok)}
+.fb{display:grid;gap:10px;justify-items:center;width:100%;border:2px solid var(--accent);border-radius:14px;padding:14px}
+.fb b{font-size:19px}
+.fbb{display:flex;gap:10px;width:100%}
+.fbb button{flex:1;padding:14px 8px;border-radius:12px;font-weight:700;font-size:18px;font-family:inherit;border:2px solid var(--line,#ccc);background:transparent;color:inherit;cursor:pointer}
+.fbc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.fbc button{border:2px solid var(--line,#ccc);background:transparent;color:inherit;border-radius:999px;padding:8px 12px;font-weight:700;font-family:inherit;cursor:pointer}
+.fbc button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-fg,#fff)}
+.fbq{display:grid;gap:4px;width:100%;text-align:left;font-weight:700;font-size:15px}
+.fb textarea{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line,#ccc)}
+a.big{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+.fbl{color:inherit;font-size:14px;background:none;border:0;text-decoration:underline;cursor:pointer;padding:6px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:30}
 footer{margin-top:24px;font-size:13px;color:var(--muted)}
 body.tel header{border-bottom:6px solid #1f5fd1}body.tel header h1{color:#1f5fd1}
@@ -289,7 +300,8 @@ function localLoad(orders,cap){const used={};orders.filter(o=>o.status!=="storni
 const LOCAL={
   saveOrder(o){const all=LS.get("t_orders",[]);
     if(!o.tel){const used=localLoad(all,5),n=foodN(o.lines);let t=new Date(o.pickup).getTime();while(n&&!placeSlots(used,t-(o.mode==="liefer"?1200000:0),Date.now(),n,5))t=(Math.floor(t/900000)+1)*900000;o={...o,pickup:new Date(t).toISOString()}}const no=all.length+1;const id="t"+Date.now();all.push({...o,tel:undefined,src:o.tel?"tel":"online",id,no,status:"neu",created:new Date().toISOString(),total:(s=>s+(o.mode==="liefer"?(s>=50?0:3):0))(o.lines.reduce((s,l)=>s+(l.price+l.add)*l.qty,0))});LS.set("t_orders",all);return{id,no,pickup:o.pickup}},
-  orderStatus(id){const o=LS.get("t_orders",[]).find(x=>x.id===id);return o?{status:o.status,no:o.no,pickup:o.pickup,reason:o.reason||""}:null},
+  orderStatus(id){const o=LS.get("t_orders",[]).find(x=>x.id===id);return o?{status:o.status,no:o.no,pickup:o.pickup,reason:o.reason||"",fb:!!o.fb}:null},
+  saveFeedback(id,r,t){const a=LS.get("t_orders",[]),o=a.find(x=>x.id===id);if(!o||o.status!=="abgeholt")throw new Error("Bestellung nicht gefunden.");o.fb={r:o.fb?o.fb.r:r,t:t||(o.fb?o.fb.t:"")};LS.set("t_orders",a);return true},
   getConfig(){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:{"Scheibenfleisch":"Scheibe","Hähnchen":"Hähnchen","Hackfleisch":"Hack","Falafel":"Falafel","Pommes":"Pommes","Lahmacun":"Lahmacun","Pide":"Pide","Pizza":"Pizza","Seele":"Seele","Nuggets":"Nuggets"}});c.cap=5;c.load=localLoad(LS.get("t_orders",[]),5);return c}
 };
 // Ausverkauft / Pause (stellt die Küche ein)
@@ -415,6 +427,7 @@ function closeSheet(){sheetMode=null;builder=null;half=null;variant=null;editIdx
 $("sheetBg").addEventListener("click",e=>{if(e.target.id==="sheetBg"&&sheetMode!=="done")closeSheet()});
 $("sheet").addEventListener("click",e=>{
   if(e.target.closest("[data-close]")){closeSheet();return}
+  if((sheetMode==="done"||sheetMode==="fb")&&onFb(e))return;
   if(sheetMode==="pick")return onPick(e);
   if(sheetMode==="cart")return onCart(e);
   if(e.target.closest("[data-new]")){LS.set(P+"last",null);closeSheet();if(TEL){cat=MENU[0].c;renderCats();window.scrollTo({top:0})}}
@@ -506,6 +519,7 @@ async function send(){
       lines:cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}))});
     const sub=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sub),sum=typeof r.total==="number"?r.total:sub+fee;
     LS.set(P+"last",{id:r.id,no:r.no,pickup:r.pickup,sum,fee,pay:isL()?"bar":pay,name:cust.name,mode:isL()?"liefer":"abhol",address:isL()?addr.trim()+", "+ort:""});
+    if(!TEL)LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
     cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort=""}showDone();
   }catch(e2){sending=false;err=(e2&&e2.message)||"Senden hat nicht geklappt. Bitte nochmal tippen oder anrufen: 0711 44038178";renderCart()}
 }
@@ -513,7 +527,38 @@ async function send(){
 let statusTimer=null;
 const ST={neu:"Bestellung ist angekommen · Received","in Arbeit":"Wird zubereitet · Preparing",fertig:"Fertig zum Abholen · Ready",abgeholt:"Abgeholt · Picked up",storniert:"Storniert · Bitte anrufen: 0711 44038178"};
 function showDone(){openSheet("done")}
+// 06.12. Ender: nach Abholung/Lieferung fragen, ob alles gepasst hat, und um Google-Bewertung bitten.
+// Google-Knopf bekommen ALLE (Google erlaubt nicht, nur zufriedene Kunden zu fragen). Kritik geht nur an uns (Tagesbericht).
+const REVIEW_URL="https://g.page/r/CXRQeSHImx7VEBE/review";
+let fbStep="ask",lastDone=null,fbWhy=[],fbTxt={t:"",v:""};
+const FBWHY=["Essen war kalt","Geschmack","Etwas hat gefehlt / falsch","Zu lange gewartet","Lieferung","Freundlichkeit","Preis","Sonstiges"];
+function fbHTML(){
+  const g=`<a class="fbl" href="${REVIEW_URL}" target="_blank" rel="noopener">Bewertung bei Google schreiben · Review on Google</a>`;
+  if(fbStep==="ask")return `<div class="fb"><b>Hat alles gepasst? · Was everything good?</b><div class="fbb"><button data-fb="gut">👍 Ja, lecker!</button><button data-fb="schlecht">👎 Nicht so gut</button></div></div>`;
+  if(fbStep==="gut")return `<div class="fb"><b>Danke! Das freut uns 😊</b><div>Hilf uns mit einer Google-Bewertung – dauert nur 1 Minute.<br><small>Please rate us on Google – takes 1 minute.</small></div><a class="big" href="${REVIEW_URL}" target="_blank" rel="noopener">⭐ Bei Google bewerten</a></div>`;
+  // 06.12. Ender: bei "nicht gut" genau nachfragen + Verbesserungsvorschlag
+  if(fbStep==="schlecht")return `<div class="fb"><b>Das tut uns leid! Was hat nicht gepasst?</b><div><small>What went wrong? (mehrere möglich)</small></div>
+    <div class="fbc">${FBWHY.map(w=>`<button data-fbw="${esc(w)}" aria-pressed="${fbWhy.includes(w)}">${esc(w)}</button>`).join("")}</div>
+    <label class="fbq">Was genau? · What exactly?<textarea id="fbt" maxlength="400" rows="3" placeholder="z. B. Pommes waren kalt, Soße hat gefehlt …">${esc(fbTxt.t)}</textarea></label>
+    <label class="fbq">Was können wir besser machen? · Your suggestion<textarea id="fbv" maxlength="400" rows="3" placeholder="Dein Vorschlag hilft uns sehr!">${esc(fbTxt.v)}</textarea></label>
+    <button class="big" data-fbsend>Senden · Send</button>${g}</div>`;
+  return `<div class="fb"><b>Danke für deine ehrliche Meinung!</b><div>Wir schauen uns das an. · Thank you!</div>${g}</div>`;
+}
+function onFb(e){
+  const q=LS.get(P+"fbq",null);let b;
+  if(b=e.target.closest("[data-fb]")){if(!q)return true;fbStep=b.dataset.fb;q.r=fbStep;LS.set(P+"fbq",q);render();server("saveFeedback",q.id,fbStep,"").catch(()=>{});return true}
+  const keepFb=()=>{if($("fbt"))fbTxt.t=$("fbt").value;if($("fbv"))fbTxt.v=$("fbv").value};
+  if(b=e.target.closest("[data-fbw]")){keepFb();const w=b.dataset.fbw;fbWhy=fbWhy.includes(w)?fbWhy.filter(x=>x!==w):[...fbWhy,w];render();return true}
+  if(e.target.closest("[data-fbsend]")){keepFb();
+    const t=[fbWhy.length?"Nicht gut: "+fbWhy.join(", "):"",fbTxt.t.trim()?"Genau: "+fbTxt.t.trim():"",fbTxt.v.trim()?"Vorschlag: "+fbTxt.v.trim():""].filter(Boolean).join(" | ");
+    fbStep="sent";render();if(q&&t)server("saveFeedback",q.id,"schlecht",t).catch(()=>{});return true}
+  return false;
+}
+function renderFb(){const q=LS.get(P+"fbq",null);if(!q){closeSheet();return}
+  $("sheet").innerHTML=`<div class="done"><div>Deine Bestellung Nr. ${esc(q.no)} · Your order</div>${fbHTML()}<button class="fbl" data-close>Schließen · Close</button></div>`}
 function renderDone(st,reason,removed,total){
+  if(arguments.length===0&&lastDone)return renderDone(...lastDone);
+  lastDone=[st,reason,removed,total];
   const o=LS.get(P+"last",null);if(!o){closeSheet();return}
   if(TEL){
     $("sheet").innerHTML=`<div class="done"><div>📞 An die Küche gesendet</div><div class="no">${o.no}</div>
@@ -532,7 +577,8 @@ function renderDone(st,reason,removed,total){
   }
   $("sheet").innerHTML=`<div class="done"><div>Danke für deine Bestellung! · Thank you!</div><div>Deine Nummer · Your number</div><div class="no">${o.no}</div>
   <div style="font-size:20px">${o.mode==="liefer"?"🚗 Lieferung ca. · Delivery":"Abholung · Pick-up"} <b>${when(new Date(o.pickup))} Uhr</b></div>${o.mode==="liefer"?`<div><b>${esc(o.address)}</b></div>`:""}
-  <div class="st ${st==="fertig"?"fertig":""}">${ST[st||"neu"]||ST.neu}</div>
+  <div class="st ${st==="fertig"||st==="abgeholt"?"fertig":""}">${st==="abgeholt"&&o.mode==="liefer"?"Geliefert · Delivered":ST[st||"neu"]||ST.neu}</div>
+  ${st==="abgeholt"&&(LS.get(P+"fbq",{}).id===o.id)&&(!LS.get(P+"fbq",{}).r||fbStep!=="ask")?fbHTML():""}
   ${removed&&removed.length?`<div style="background:var(--late-soft);color:var(--late);border-radius:10px;padding:10px 12px;font-weight:700">Leider aus, gestrichen · Not available: ${esc(removed.join(", "))}</div>`:""}
   <div>${eur(typeof total==="number"&&removed&&removed.length?total:o.sum)} · ${o.pay==="karte"?"Karte":"Bar"} ${o.mode==="liefer"?"bei Lieferung":"bei Abholung"}${o.fee?" · inkl. "+eur(o.fee)+" Liefergebühr":""}</div>
   <p class="note">Tübinger Str. 8, Echterdingen · 0711 44038178</p>
@@ -542,10 +588,14 @@ function renderDone(st,reason,removed,total){
 }
 async function pollStatus(){const o=LS.get(P+"last",null);if(TEL||!o||sheetMode!=="done")return;
   try{const s=await server("orderStatus",o.id);if(sheetMode==="done")renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total)}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
-function render(){if(sheetMode==="pick")renderPick();else if(sheetMode==="cart")renderCart();else if(sheetMode==="done")renderDone();}
+function render(){if(sheetMode==="pick")renderPick();else if(sheetMode==="cart")renderCart();else if(sheetMode==="done")renderDone();else if(sheetMode==="fb")renderFb();}
 
 renderOpen();renderCats();renderBar();loadConfig();setInterval(loadConfig,60000);
 const last=LS.get(P+"last",null);
 if(!TEL&&last&&Date.now()-new Date(last.pickup).getTime()<3600000){showDone();pollStatus()}
+// 06.12.: Kunde kommt spaeter wieder (bis 2 Tage) -> Frage zur letzten abgeholten/gelieferten Bestellung
+else{const fq=LS.get(P+"fbq",null);
+  if(!TEL&&fq&&!fq.r&&Date.now()-new Date(fq.pickup).getTime()<2*86400000)
+    server("orderStatus",fq.id).then(s=>{if(s&&s.status==="abgeholt"&&!s.fb&&!sheetMode){fbStep="ask";openSheet("fb")}}).catch(()=>{})}
 </script>
 </body></html>
