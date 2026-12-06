@@ -220,7 +220,11 @@ const HALFP={"Pizza":14.5,"Pide":15,"Seele":16};
 const HOURS={0:[720,1260],1:[660,1260],2:[660,1260],3:[660,1260],4:[660,1260],5:[660,1260],6:[720,1260]};
 // 06.12. Ender: am 24.12. geschlossen (keine Abholung, keine Lieferung)
 const CLOSED=["2026-12-24"];
-const EXTRA={};CLOSED.forEach(k=>EXTRA[k]=[0,0]);
+// 06.12. Ender: Silvester 31.12. nur bis 18 Uhr (Abholung 11-18, Lieferung 14-18)
+// 06.12. Ender: Neujahr 01.01. ab 13 Uhr (Feiertag 13-20), Lieferung wie immer freitags
+const EXTRA={"2026-12-31":[660,1080],"2027-01-01":[780,1200]};CLOSED.forEach(k=>EXTRA[k]=[0,0]);
+const DX={"2026-12-31":[840,1080]};
+const NOTES=[["2026-12-24","haben wir geschlossen – keine Abholung und keine Lieferung · Closed"],["2026-12-31","(Silvester) haben wir nur bis 18 Uhr geöffnet, auch Lieferung · Open until 6 pm"],["2027-01-01","(Neujahr) öffnen wir erst um 13 Uhr · Opening at 1 pm"]];
 const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const isClosed=d=>CLOSED.includes(dkey(d));
 const hoursFor=d=>EXTRA[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")]||HOURS[d.getDay()];
@@ -274,11 +278,11 @@ const NOT_AREA=a=>{const s=a.toLowerCase().replace(/leinfelden-echterdingen/g,""
 // Lieferzeiten: die naechsten n Liefertage (auch nach Mitternacht vom Vortag)
 function lSlotDays(n,lead){const now=new Date(),days=[];
   for(let i=-1;i<9&&days.length<n;i++){const mid=new Date(now);mid.setDate(now.getDate()+i);mid.setHours(0,0,0,0);
-    if(mid<LSTART||isClosed(mid))continue;const h=DH[mid.getDay()],at=m=>new Date(mid.getTime()+m*60000);
+    if(mid<LSTART||isClosed(mid))continue;const h=DX[dkey(mid)]||DH[mid.getDay()],at=m=>new Date(mid.getTime()+m*60000);
     const earliest=Math.max(h[0],Math.ceil((now-mid)/60000)+lead),last=h[1];if(earliest>last)continue;
     const out=[at(earliest)];for(let m=Math.ceil((earliest+5)/15)*15;m<=last;m+=15)out.push(at(m));days.push(out)}
   return days}
-const delivK=d=>{if(d<new Date(2026,10,30,14))return false;const m=d.getHours()*60+d.getMinutes(),h=DH[d.getDay()],y=DH[(d.getDay()+6)%7];const yd=new Date(d);yd.setDate(d.getDate()-1);return(m>=h[0]&&m<=h[1]&&!isClosed(d))||(y[1]>1440&&m+1440<=y[1]&&!isClosed(yd))};
+const delivK=d=>{if(d<new Date(2026,10,30,14))return false;const yd=new Date(d);yd.setDate(d.getDate()-1);const m=d.getHours()*60+d.getMinutes(),h=DX[dkey(d)]||DH[d.getDay()],y=DX[dkey(yd)]||DH[(d.getDay()+6)%7];return(m>=h[0]&&m<=h[1]&&!isClosed(d))||(y[1]>1440&&m+1440<=y[1]&&!isClosed(yd))};
 // Ender 08.11.: Schüler nur im Laden/Telefon, nicht online
 if(!TEL){const si=MENU.findIndex(g=>g.c==="Schüler");if(si>=0)MENU.splice(si,1)}
 if(TEL){document.body.classList.add("tel");document.title="DELI Telefon-Bestellung";
@@ -356,7 +360,7 @@ function renderOpen(){
   const e=$("openState");
   // 14.11. Ender: Mittags kommt alles gleichzeitig -> zum Vorbestellen einladen (bis 12:30, nicht bei Telefon)
   // 06.12. Ender: Hinweis auf geschlossene Tage (ab 3 Wochen vorher bis zum Tag)
-  $("closedNote").textContent=CLOSED.map(k=>new Date(k+"T00:00")).filter(d=>d>=new Date(now.getFullYear(),now.getMonth(),now.getDate())&&d-now<21*864e5).map(d=>"🎄 Am "+WD[d.getDay()]+", "+pad(d.getDate())+"."+pad(d.getMonth()+1)+". haben wir geschlossen – keine Abholung und keine Lieferung · Closed on "+pad(d.getDate())+"/"+pad(d.getMonth()+1)).join(" ");
+  $("closedNote").innerHTML=NOTES.map(([k,t])=>[new Date(k+"T00:00"),t]).filter(([d])=>d>=new Date(now.getFullYear(),now.getMonth(),now.getDate())&&d-now<21*864e5).map(([d,t])=>"🎄 Am "+WD[d.getDay()]+", "+pad(d.getDate())+"."+pad(d.getMonth()+1)+". "+t+" "+pad(d.getDate())+"/"+pad(d.getMonth()+1)).join("<br>");
   $("lunchNote").textContent=!TEL&&(m<750||m>=h[1]-10)?"🕛 Mittags viel los? Jetzt schon für 12:00 vorbestellen und ohne Warten abholen · Pre-order your lunch, skip the line":"";
   if(CFG.paused&&!TEL){e.className="open no";e.textContent="Online-Bestellung gerade pausiert · Bitte anrufen: 0711 44038178";return false}
   if(LIEF&&!TEL&&!(m>=h[0]&&m<h[1]-10)&&delivK(now)){e.className="open yes";e.textContent="🚗 Jetzt liefern lassen · Abholung geschlossen · Delivery open";}
