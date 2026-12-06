@@ -69,14 +69,25 @@ h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
 .dlg .rs button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px;text-align:left;font-weight:700}
 .dlg input{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 [hidden]{display:none!important}
+/* 06.12. Ender: Monitor von weitem lesbar -> "Groß"-Ansicht (auf großen Bildschirmen automatisch an) */
+.bigonly{display:none}
+body.big .bigonly{display:inline-block}
+body.big .top{zoom:1.2}
+body.big .panel.cfgp{display:none}
+body.big.showcfg .panel.cfgp{display:grid}
+body.big .cols{zoom:1.6;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.7fr)}
+body.big .col h2{font-size:26px}
+.btn.cfgb.hasout{background:var(--late-soft);border-color:var(--late);color:var(--late)}
 </style></head><body>
 <div class="top"><h1>DELI Küche · Online</h1><span class="st" id="sync">Verbinde …</span><span class="sp"></span>
   <button class="btn" id="sound">🔇 Ton einschalten</button>
   <button class="btn" id="kind">🎵 Ton: Klingel</button>
   <button class="btn" id="pause">Online-Bestellung pausieren</button>
-  <button class="btn" id="showDone">Abgeholt anzeigen</button></div>
-<div class="panel"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus)</b><div class="outs" id="outs"></div></div>
-<div class="panel"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
+  <button class="btn" id="showDone">Abgeholt anzeigen</button>
+  <button class="btn cfgb bigonly" id="cfgBtn">⚙ Aus / Wartezeit</button>
+  <button class="btn" id="bigBtn">🔍 Schrift: Groß</button></div>
+<div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus)</b><div class="outs" id="outs"></div></div>
+<div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
   <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
 <div class="cols">
   <section class="col"><h2>Neu <span class="n" id="nNew">0</span></h2><div id="cNew"></div></section>
@@ -157,6 +168,12 @@ $("sound").onclick=()=>{soundOn=!soundOn;if(soundOn&&!actx)actx=new (window.Audi
 $("kind").textContent="🎵 Ton: "+soundKind;
 $("kind").onclick=()=>{soundKind=SOUNDS[(SOUNDS.indexOf(soundKind)+1)%SOUNDS.length];LS.set("k_sound2",soundKind);$("kind").textContent="🎵 Ton: "+soundKind;
   if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();playSound(soundKind)};
+// 06.12. Groß-Ansicht: Wahl pro Gerät gespeichert; ohne Wahl automatisch an ab 1400 px Breite
+let big=LS.get("k_big",null);if(big===null)big=window.innerWidth>=1400;
+function applyBig(){document.body.classList.toggle("big",big);$("bigBtn").textContent=big?"🔍 Schrift: Groß":"🔍 Schrift: Normal";$("bigBtn").classList.toggle("on",big)}
+applyBig();
+$("bigBtn").onclick=()=>{big=!big;LS.set("k_big",big);applyBig()};
+$("cfgBtn").onclick=()=>{document.body.classList.toggle("showcfg");$("cfgBtn").classList.toggle("on",document.body.classList.contains("showcfg"))};
 $("showDone").onclick=()=>{showDone=!showDone;$("showDone").classList.toggle("on",showDone);render()};
 $("pause").onclick=async()=>{cfg=await server("setPaused",KEY,!cfg.paused);renderCfg()};
 function renderCfg(){
@@ -168,6 +185,8 @@ function renderCfg(){
   $("loadT").textContent="Belegt pro 15 Minuten (Essen ohne Getränke, höchstens "+cap+" – ist es voll, bekommt der Kunde automatisch eine spätere Zeit)";
   let h="",c=0;for(let k=now;c<8&&k<now+400;k++){if(!openK(k))continue;c++;const u=L[k]||0,d=new Date(k*S);h+=`<span class="${u>=cap?"full":u>=cap-1?"mid":""}">${d.toDateString()===new Date().toDateString()?"":["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+" "}${hm(d)} · ${u}/${cap}${u>=cap?" voll":""}</span>`}
   $("loadRow").innerHTML=h;
+  // Groß-Ansicht: was aus ist, steht direkt auf dem Knopf (Panel ist zugeklappt)
+  const so=cfg.soldOut||[];$("cfgBtn").textContent=so.length?"⚙ AUS: "+so.join(", ")+" · Wartezeit "+w+" Min":"⚙ Aus / Wartezeit "+w+" Min";$("cfgBtn").classList.toggle("hasout",so.length>0);
 }
 const WAITS=[20,30,45,60];
 $("waits").onclick=async e=>{const b=e.target.closest("[data-wait]");if(!b)return;cfg.wait=+b.dataset.wait;renderCfg();cfg=await server("setWait",KEY,+b.dataset.wait);renderCfg()};
