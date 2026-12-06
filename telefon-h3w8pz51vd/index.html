@@ -479,6 +479,7 @@ function renderCart(){
   ${LIEF?`<div class="chips"><button class="chip" data-dm="abhol" aria-pressed="${!isL()}">🏪 Abholung · Pick-up</button><button class="chip" data-dm="liefer" aria-pressed="${isL()}">🚗 Lieferung · Delivery</button></div>`:""}
   ${isL()?`<div class="lief"><p class="note" style="margin:0">${new Date()<LSTART?"<b>Wir liefern ab Montag 30.11.</b> ":""}Lieferung Mo–Do 14–22 · Fr–Sa 14–01 · So 15–21 Uhr. <b>Echterdingen</b> ab 25 € (ab 50 € gratis) · <b>Leinfelden, Stetten</b> ab 30 € (ab 60 € gratis) · sonst 3 € Liefergebühr.</p>
     <div class="bt">Ort <span>· Town</span></div><div class="chips">${Object.keys(ZONES).map(z=>`<button class="chip" data-ort="${z}" aria-pressed="${ort===z}">${z}</button>`).join("")}</div>
+    ${TEL?"":`<p class="note" style="margin:0">📞 <b>Du wohnst woanders in der Nähe?</b> Wir sind im Aufbau und möchten unser Liefergebiet erweitern. Ruf uns an: <a href="tel:+4971144038178"><b>0711 44038178</b></a> – wir schauen gern, ob wir auch zu dir liefern können. · Outside this area? Call us!</p>`}
     ${low?`<p class="err">Lieferung${ort?" nach "+ort:""} erst ab ${zone().min} € · noch ${eur(zone().min-sum)} fehlen. Oder Abholung wählen.</p>`:`<div class="total" style="font-size:16px"><span>Liefergebühr</span><span>${fee?eur(fee):"gratis"}</span></div><div class="total"><span>Gesamt</span><span>${eur(sum+fee)}</span></div>`}
     <label class="f">Straße und Hausnummer <span>· Street + no.</span><input id="ad" autocomplete="${TEL?"off":"street-address"}" value="${esc(addr)}" maxlength="80" placeholder="z. B. Hauptstraße 12"></label>
     <p class="note" style="margin:0">70771 Leinfelden-Echterdingen${ort?" · "+ort:""}. Klingel/Etage bitte unten bei Hinweis.</p></div>`:""}
@@ -511,7 +512,7 @@ async function send(){
   else if((!TEL||isL())&&cust.phone.replace(/\D/g,"").length<6)err=isL()?"Für die Lieferung brauchen wir die Telefonnummer.":"Bitte deine Telefonnummer eingeben.";
   else if(isL()&&(addr.trim().length<5||!/\d/.test(addr)))err="Bitte Straße und Hausnummer eingeben.";
   else if(isL()&&!ort)err="Bitte Ort wählen: Echterdingen, Leinfelden oder Stetten.";
-  else if(isL()&&NOT_AREA(addr))err="Wir liefern nur nach Echterdingen, Leinfelden und Stetten. Bitte Abholung wählen.";
+  else if(isL()&&NOT_AREA(addr))err="Online liefern wir im Moment nach Echterdingen, Leinfelden und Stetten. Wir sind im Aufbau und möchten unser Liefergebiet erweitern – ruf uns an: 0711 44038178, wir schauen gern, ob wir auch zu dir liefern können. Oder Abholung wählen.";
   if(err){renderCart();$("nt").value=noteDraft;return}
   if(!TEL){LS.set("deli_cust",cust);if(isL()){LS.set("deli_addr",addr);LS.set("deli_ort",ort)}}sending=true;renderCart();
   try{
