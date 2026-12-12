@@ -14,6 +14,7 @@ h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
 .btn.on{background:var(--accent);border-color:var(--accent);color:#1d0b06}
 .btn.tel{background:#1f5fd1;border-color:#1f5fd1;color:#fff;text-decoration:none}
 .telp{display:inline-block;background:#1f5fd1;color:#fff;border-radius:999px;padding:2px 8px;font:800 12px system-ui,sans-serif;margin-left:6px;vertical-align:middle}
+.btn.green{background:#0a7a3a;border-color:#0a7a3a;color:#fff}
 .btn.red{background:var(--late-soft);border-color:var(--late);color:var(--late)}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px}
 .panel b{font-size:14px}
@@ -83,6 +84,7 @@ body.big .col h2{font-size:26px}
   <button class="btn" id="sound">🔇 Ton einschalten</button>
   <button class="btn" id="kind">🎵 Ton: Klingel</button>
   <button class="btn" id="pause">Online-Bestellung pausieren</button>
+  <button class="btn" id="deliv">🚗 Lieferung …</button>
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
   <button class="btn cfgb bigonly" id="cfgBtn">⚙ Aus / Wartezeit</button>
   <button class="btn" id="bigBtn">🔍 Schrift: Groß</button></div>
@@ -100,6 +102,14 @@ body.big .col h2{font-size:26px}
   <div class="rs" id="reasons"></div>
   <input id="ownReason" placeholder="Anderer Grund (optional)" maxlength="120">
   <div class="acts"><button class="cx" id="dlgOk">Stornieren</button><button id="dlgNo">Abbrechen</button></div>
+</div></div>
+<div class="dlg-bg" id="dDlg" hidden><div class="dlg">
+  <h3>🚗 Lieferung ausschalten?</h3>
+  <div>Kunden können dann nur noch abholen.</div>
+  <div class="nt" id="dOpen" style="color:var(--warn)"></div>
+  <div class="rs"><button data-doff="heute">Nur heute aus<br><small>geht morgen von selbst wieder an</small></button>
+  <button data-doff="immer">Aus, bis ich wieder einschalte</button></div>
+  <div class="acts"><button id="dNo">Abbrechen</button></div>
 </div></div>
 <script>
 const KEY=(function(){try{return "<?= key ?>"}catch(e){return ""}})().replace(/^<\?.*\?>$/,"")||new URLSearchParams(location.search).get("k")||"test";
@@ -146,7 +156,8 @@ const LOCAL={
   getConfig(){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.cap=5;c.slot=900000;c.load=localLoad(LS.get("t_orders",[]),5);return c},
   setSoldOut(k,l){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.soldOut=l;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setPaused(k,p){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.paused=p;LS.set("t_cfg",c);return LOCAL.getConfig()},
-  setWait(k,w){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.wait=w;LS.set("t_cfg",c);return LOCAL.getConfig()}
+  setWait(k,w){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.wait=w;LS.set("t_cfg",c);return LOCAL.getConfig()},
+  setDelivOff(k,m){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF}),d=new Date(Date.now()-144e5);c.delivOff=m==="heute"?d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()):m;LS.set("t_cfg",c);return LOCAL.getConfig()}
 };
 let paused=0;
 let orders=[],cfg={soldOut:[],paused:false,out:OUTDEF},seen=new Set(LS.get("k_seen",[])),soundOn=false,showDone=false,first=true,actx=null;
@@ -176,7 +187,18 @@ $("bigBtn").onclick=()=>{big=!big;LS.set("k_big",big);applyBig()};
 $("cfgBtn").onclick=()=>{document.body.classList.toggle("showcfg");$("cfgBtn").classList.toggle("on",document.body.classList.contains("showcfg"))};
 $("showDone").onclick=()=>{showDone=!showDone;$("showDone").classList.toggle("on",showDone);render()};
 $("pause").onclick=async()=>{cfg=await server("setPaused",KEY,!cfg.paused);renderCfg()};
+// 13.12. Ender: Lieferung jederzeit aus-/einschalten (Abholung laeuft weiter)
+async function setDeliv(m){$("dDlg").hidden=true;$("deliv").disabled=true;$("deliv").textContent="🚗 Moment …";
+  try{cfg=await server("setDelivOff",KEY,m)}catch(e){alert("Hat nicht geklappt. Bitte nochmal tippen.")}
+  $("deliv").disabled=false;renderCfg()}
+$("deliv").onclick=()=>{if(cfg.delivOff){setDeliv("");return}
+  const n=orders.filter(o=>o.mode==="liefer"&&["neu","in Arbeit","fertig"].includes(o.status)).length;
+  $("dOpen").textContent=n?"Achtung: "+n+(n===1?" Lieferung ist":" Lieferungen sind")+" noch offen und "+(n===1?"bleibt":"bleiben")+" bestehen.":"";$("dDlg").hidden=false};
+$("dNo").onclick=()=>{$("dDlg").hidden=true};
+$("dDlg").onclick=e=>{const b=e.target.closest("[data-doff]");if(b)setDeliv(b.dataset.doff)};
 function renderCfg(){
+  if(!$("deliv").disabled){$("deliv").textContent=cfg.delivOff?"🚗 Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"🚗 Lieferung AN – ausschalten";
+    $("deliv").classList.toggle("red",!!cfg.delivOff);$("deliv").classList.toggle("green",!cfg.delivOff)}
   $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>`<button data-out="${esc(w)}" aria-pressed="${cfg.soldOut.includes(w)}">${cfg.soldOut.includes(w)?"✕ ":""}${esc(w)}</button>`).join("");
   $("pause").textContent=cfg.paused?"⏸ PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
   // 14.11. Ender: Wartezeit + Belegung pro 15 Minuten
