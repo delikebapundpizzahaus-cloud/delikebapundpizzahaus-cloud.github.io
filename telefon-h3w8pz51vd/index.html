@@ -301,11 +301,14 @@ const AREA_MSG="Online liefern wir im Moment im Umkreis von ca. 5 km um unseren 
 let dmode="abhol",addr=TEL?"":LS.get("deli_addr",""),ort=TEL?"":LS.get("deli_ort","");if(!ZONES[ort])ort="";
 const zone=()=>ZONES[ort]||ZONES.Echterdingen;
 // Andere Orte/PLZ werden abgelehnt (auch im Server)
-const NOT_AREA=a=>{const s=a.toLowerCase(),p=s.match(/\b\d{5}\b/);return /\b(vaihingen|m(ö|oe)hringen|neuhausen|ostfildern|waldenbuch|sielmingen|harthausen|degerloch|sillenbuch|birkach|wolfschlugen|sindelfingen|b(ö|oe)blingen|esslingen|nürtingen|stuttgart-mitte)\b/.test(s)||(p&&!["70771","70794","70629","70565","70567","70599","71144"].includes(p[0]))};const isL=()=>LIEF&&dmode==="liefer";const feeOf=s=>isL()?(s>=zone().free?0:3):0;
+const NOT_AREA=a=>{const s=a.toLowerCase(),p=s.match(/\b\d{5}\b/);return /\b(vaihingen|m(ö|oe)hringen|neuhausen|ostfildern|waldenbuch|sielmingen|harthausen|degerloch|sillenbuch|birkach|wolfschlugen|sindelfingen|b(ö|oe)blingen|esslingen|nürtingen|stuttgart-mitte)\b/.test(s)||(p&&!["70771","70794","70629","70565","70567","70599","71144"].includes(p[0]))};
+// 13.12. Ender: Kueche kann Lieferung ausschalten: "" = an, "immer" = aus, "2026-12-13" = nur an diesem Tag aus
+const DOFF=()=>CFG.delivOff||"";
+const isL=()=>LIEF&&dmode==="liefer"&&DOFF()!=="immer";const feeOf=s=>isL()?(s>=zone().free?0:3):0;
 // Lieferzeiten: die naechsten n Liefertage (auch nach Mitternacht vom Vortag)
 function lSlotDays(n,lead){const now=new Date(),days=[];
   for(let i=-1;i<9&&days.length<n;i++){const mid=new Date(now);mid.setDate(now.getDate()+i);mid.setHours(0,0,0,0);
-    if(mid<LSTART||isClosed(mid))continue;const h=DX[dkey(mid)]||DH[mid.getDay()],at=m=>new Date(mid.getTime()+m*60000);
+    if(mid<LSTART||isClosed(mid)||dkey(mid)===DOFF())continue;const h=DX[dkey(mid)]||DH[mid.getDay()],at=m=>new Date(mid.getTime()+m*60000);
     const earliest=Math.max(h[0],Math.ceil((now-mid)/60000)+lead),last=h[1];if(earliest>last)continue;
     const out=[at(earliest)];for(let m=Math.ceil((earliest+5)/15)*15;m<=last;m+=15)out.push(at(m));days.push(out)}
   return days}
@@ -388,10 +391,14 @@ function renderOpen(){
   // 14.11. Ender: Mittags kommt alles gleichzeitig -> zum Vorbestellen einladen (bis 12:30, nicht bei Telefon)
   // 06.12. Ender: Hinweis auf geschlossene Tage (ab 3 Wochen vorher bis zum Tag)
   $("closedNote").innerHTML=NOTES.map(([k,t])=>[new Date(k+"T00:00"),t]).filter(([d])=>d>=new Date(now.getFullYear(),now.getMonth(),now.getDate())&&d-now<21*864e5).map(([d,t])=>"🎄 Am "+WD[d.getDay()]+", "+pad(d.getDate())+"."+pad(d.getMonth()+1)+". "+t+" "+pad(d.getDate())+"/"+pad(d.getMonth()+1)).join("<br>");
+  // gruener Liefer-Hinweis neben dem Logo (kommt aus build-pages.ps1)
+  const lb=document.querySelector(".liefb");
+  if(lb){if(lb._an===undefined)lb._an=lb.innerHTML;const t=DOFF()?`<b>🏪 ${DOFF()==="immer"?"Im Moment":"Heute"} keine Lieferung</b>Abholung ist möglich · Pick-up only`:lb._an;
+    if(lb._t!==t){lb._t=t;lb.innerHTML=t;lb.style.background=DOFF()?"#8a4b00":""}}
   $("jubiNote").hidden=TEL||now>=new Date("2027-01-16T00:00");
   $("lunchNote").textContent=!TEL&&(m<750||m>=h[1]-10)?"🕛 Mittags viel los? Jetzt schon für 12:00 vorbestellen und ohne Warten abholen · Pre-order your lunch, skip the line":"";
   if(CFG.paused&&!TEL){e.className="open no";e.textContent="Online-Bestellung gerade pausiert · Bitte anrufen: 0711 44038178";return false}
-  if(LIEF&&!TEL&&!(m>=h[0]&&m<h[1]-10)&&delivK(now)){e.className="open yes";e.textContent="🚗 Jetzt liefern lassen · Abholung geschlossen · Delivery open";}
+  if(LIEF&&!DOFF()&&!TEL&&!(m>=h[0]&&m<h[1]-10)&&delivK(now)){e.className="open yes";e.textContent="🚗 Jetzt liefern lassen · Abholung geschlossen · Delivery open";}
   else if(m>=h[0]&&m<h[1]-10){e.className="open yes";e.textContent="Jetzt geöffnet · Abholung in ca. "+WAIT()+" Minuten · Open now";}
   else if(s.length&&sameDay(s[0],now)){e.className="open yes";e.textContent="Noch geschlossen · Vorbestellen ab "+hm(s[0])+" Uhr möglich · Pre-order";}
   else if(s.length){e.className="open yes";e.textContent="Jetzt geschlossen · Du kannst schon für "+dayLabel(s[0])+" ab "+hm(s[0])+" Uhr vorbestellen · Pre-order";}
@@ -518,7 +525,7 @@ function renderCart(){
     <span class="lprice">${eur(unit(l)*l.qty)}</span></div>
     ${l.cfg?`<div class="lh"><div class="lbon" style="flex:1">${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div><button class="ledit" data-edit="${i}">Ändern</button></div>`:""}</div>`).join(""):`<p class="note">Noch leer.</p>`}</div>
   <div class="total"><span>Summe</span><span>${eur(sum)}</span></div>
-  ${LIEF?`<div class="chips"><button class="chip" data-dm="abhol" aria-pressed="${!isL()}">🏪 Abholung · Pick-up</button><button class="chip" data-dm="liefer" aria-pressed="${isL()}">🚗 Lieferung · Delivery</button></div>`:""}
+  ${LIEF?`<div class="chips"><button class="chip" data-dm="abhol" aria-pressed="${!isL()}">🏪 Abholung · Pick-up</button><button class="chip" data-dm="liefer" aria-pressed="${isL()}" ${DOFF()==="immer"?'disabled style="opacity:.45"':""}>🚗 Lieferung · Delivery</button></div>${DOFF()?`<p class="note" style="margin:0"><b>🚗 ${DOFF()==="immer"?"Im Moment können wir leider nicht liefern. Bitte abholen.</b> · No delivery at the moment":"Heute können wir leider nicht liefern.</b> Abholung geht, Lieferung erst wieder ab dem nächsten Liefertag. · No delivery today"}</p>`:""}`:""}
   ${isL()?`<div class="lief"><p class="note" style="margin:0">${new Date()<LSTART?"<b>Wir liefern ab Montag 30.11.</b> ":""}Lieferung Mo–Do 14–21 · Fr–Sa 14–01 · So 15–21 Uhr. <b>Echterdingen</b> ab 25 € (ab 50 € gratis) · <b>alle anderen Orte</b> ab 30 € (ab 60 € gratis) · sonst 3 € Liefergebühr.</p>
     <div class="bt">Ort <span>· Town</span></div><div class="chips">${Object.keys(ZONES).map(z=>`<button class="chip" data-ort="${z}" aria-pressed="${ort===z}">${z}</button>`).join("")}</div>
     ${TEL?"":`<p class="note" style="margin:0">📞 <b>Dein Ort ist nicht dabei?</b> Wir liefern im Umkreis von ca. 5 km. Ruf uns an: <a href="tel:+4971144038178"><b>0711 44038178</b></a> – wir schauen gern, ob wir auch zu dir liefern können. · Outside this area? Call us!</p>`}
