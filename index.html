@@ -21,7 +21,21 @@ header{background:var(--surface);border-bottom:1px solid var(--line)}
 .open.yes{background:var(--ok-soft);color:var(--ok)}
 .open.no{background:var(--late-soft);color:var(--late)}
 .outnote{font-size:15px;font-weight:800;padding:10px 12px;border-radius:10px;margin:0 0 12px;background:#fff1e0;color:#9a4300;border:2px solid #f0a040}.outnote:empty{display:none}
-.jubinote{display:block;width:100%;text-align:left;font:inherit;font-size:15px;font-weight:800;padding:10px 12px;border-radius:10px;margin:0 0 12px;background:#fff8e1;color:#7a1d0e;border:2px solid #d4a017;cursor:pointer}.jubinote b{color:#c4361c}.jubinote[hidden]{display:none}
+.jubinote{display:block;width:100%;text-align:left;font:inherit;padding:14px 14px 12px;border-radius:14px;margin:0 0 12px;background:linear-gradient(135deg,#c4361c,#7a1d0e);color:#fff;border:0;box-shadow:0 4px 14px rgba(122,29,14,.25);cursor:pointer}.jubinote[hidden]{display:none}
+.jubinote .jt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.jubinote .jb{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:.02em;color:#ffd54f}
+.jubinote .jd{font-size:13px;font-weight:700;opacity:.95}
+.jubinote .jp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+@media (min-width:600px){.jubinote .jp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.jubinote .jp span{background:#fff;color:#7a1d0e;border-radius:10px;padding:8px 10px;display:grid;gap:2px}
+.jubinote .jp small{font-size:12px;font-weight:700;color:#6b5a55}
+.jubinote .jp b{font-family:var(--display);font-size:26px;line-height:1;color:#c4361c}
+.jubinote .jc{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:800}
+.jubinote .jc span{background:#ffd54f;color:#7a1d0e;border-radius:999px;padding:7px 14px;white-space:nowrap}
+.item s{color:var(--muted);font-weight:400;margin-right:4px}
+.item .jz{color:#c4361c;font-weight:800}
+.item .jt2{display:inline-block;background:#ffd54f;color:#7a1d0e;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.cats button{position:relative}.cats button .cj{position:absolute;top:2px;right:2px;background:#c4361c;color:#fff;font:800 11px/1 var(--body);border-radius:999px;padding:3px 5px}
 .lunchnote{font-size:15px;font-weight:700;padding:10px 12px;border-radius:10px;margin:0 0 12px;background:#e8f5ec;color:#0a5a2c;border:2px solid #7cc493}.lunchnote:empty{display:none}
 .item small.o{display:block;color:#9a4300;font-weight:700}
 .cats{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 16px;margin:0 -16px;scrollbar-width:none}
@@ -123,9 +137,9 @@ body.tel header{border-bottom:6px solid #1f5fd1}body.tel header h1{color:#1f5fd1
   <h1>Online bestellen<small>Abholung &amp; Lieferung · Tübinger Str. 8, Echterdingen</small></h1><div class="liefb"><b id="liefh">🚗 Wir liefern ab Montag 30.11.!</b>Echterdingen + ca. 5 km Umkreis<br>Mo–Do 14–21 · Fr–Sa 14–01 · So 15–21 Uhr<br><a href="#flyer" style="color:#fff;font-weight:700">Flyer ansehen</a></div><script>if(new Date()>=new Date(2026,10,30))document.getElementById("liefh").textContent="🚗 Wir liefern!"</script>
 </div></header>
 <aside class="side l" aria-hidden="true"><img src="/img/falafel.jpg" alt=""><img src="/img/pide.jpg" alt=""></aside><aside class="side r" aria-hidden="true"><img src="/img/pizza.jpg" alt=""><img src="/img/lahmacun.jpg" alt=""></aside><main class="wrap"><div class="strip"><img src="/img/falafel.jpg" alt="Falafel vegetarisch" loading="lazy"><img src="/img/pizza.jpg" alt="Pizza" loading="lazy"><img src="/img/pide.jpg" alt="Pide" loading="lazy"><img src="/img/lahmacun.jpg" alt="Lahmacun" loading="lazy"></div>
+  <button type="button" class="jubinote" style="margin-top:12px" id="jubiNote" hidden onclick="var b=document.querySelector('[data-cat=&quot;Pizza&quot;]');if(b)b.click()"><span class="jt"><span class="jb">🎉 5 Jahre Deli</span><span class="jd">Jubiläums-Preise bis 15.01.2027</span></span><span class="jp"><span><small>Pizza Margherita</small><b>9,00 €</b></span><span><small>alle anderen Pizzen</small><b>9,90 €</b></span><span><small>alle Pide</small><b>9,00 €</b></span><span><small>Kebap-Pizza / -Pide</small><b>ab 11 €</b></span></span><span class="jc">Danke an alle Stammkunden! · Anniversary prices<span>Jetzt bestellen ›</span></span></button>
   <p class="open" id="openState" style="margin-top:12px"></p>
   <p class="outnote" id="closedNote"></p>
-  <button type="button" class="jubinote" id="jubiNote" hidden onclick="var b=document.querySelector('[data-cat=&quot;Pizza&quot;]');if(b)b.click()">🎉 5 Jahre Deli – Danke! Jubiläums-Preise bis 15.01.2027: <b>Pizza Margherita 9,00 €</b>, alle anderen Pizzen <b>9,90 €</b>, Pide <b>9,00 €</b>, Kebap-Pizza/-Pide ab <b>11,00 €</b> · Anniversary prices</button>
   <p class="outnote" id="outNote" role="status"></p>
   <p class="lunchnote" id="lunchNote"></p>
   <section class="how" id="how" aria-label="So bestellst du"><button class="x" id="howX" aria-label="Schließen">✕</button><h2>So bestellst du · How to order</h2><ol><li><span class="n">1</span><div><b>🍽️ Essen antippen</b>Oben Kategorie wählen, dann dein Essen antippen.<small>Tap a category, then your dish.</small></div></li><li><span class="n">2</span><div><b>🧄 Soße &amp; Zutaten</b>Soße wählen, Zutaten ändern, dann „In den Warenkorb“.<small>Choose sauce + toppings, add to cart.</small></div></li><li><span class="n">3</span><div><b>🛒 Bestellen</b>Unten „Warenkorb“ tippen, Abholung oder Lieferung, Zeit, Name, Telefon, dann „Jetzt bestellen“.<small>Open cart, pick-up or delivery, order.</small></div></li></ol></section><button class="howb" id="howB" hidden>❓ So geht&rsquo;s · How to order</button><script>(function(){var K="deli_howHidden",h=document.getElementById("how"),b=document.getElementById("howB");function set(x){h.hidden=x;b.hidden=!x;try{x?localStorage.setItem(K,"1"):localStorage.removeItem(K)}catch(e){}}try{if(localStorage.getItem(K))set(true)}catch(e){}document.getElementById("howX").onclick=function(){set(true)};b.onclick=function(){set(false);h.scrollIntoView({behavior:"smooth",block:"center"})}})()</script><nav class="cats" id="cats" aria-label="Kategorien"></nav>
@@ -222,6 +236,10 @@ const CUPS=[["Knoblauch","🧄",1],["Cocktail","🍤",1],["Joghurt","🥛",1],["
 // Halb/Halb-Festpreise wie in SumUp (geprüft 06.11.2026)
 // 12.12. Ender: Jubiläums-Preise bis 15.01.2027 (Pizza 9,90 / Pide 12), danach alte Preise 14.5 / 15 zurück
 const HALFP={"Pizza":9.9,"Pide":12,"Seele":16};
+// Jubiläum bis 15.01.2027: alte Preise (durchgestrichen) – ab 16.01. automatisch aus
+const JUBI=()=>!TEL&&new Date()<new Date("2027-01-16T00:00");
+const OLDP={"Pide Weichkäse":11,"Pide Hackfleisch":11,"Pide Hackfleisch + Käse":12,"Pide Weichkäse + Spinat":11,"Pide Weichkäse + Spinat + Ei":12,"Pide Sucuk":13,"Pide Kebap":13,"Pizza Rindersalami":11,"Pizza Putenschinken":11,"Pizza Thunfisch + Zwiebeln":11.5,"Pizza Pilze":10.5,"Pizza Sucuk":13,"Pizza Vegetarisch":12,"Pizza Deli":14.5,"Pizza Hawaii":11.5,"Pizza Mix gemischt":14.5,"Pizza 4 Jahreszeiten":14.5,"Pizza Kebap":13.5};
+const OLDHALF={"Pizza":14.5,"Pide":15};
 const HOURS={0:[720,1260],1:[660,1260],2:[660,1260],3:[660,1260],4:[660,1260],5:[660,1260],6:[720,1260]};
 // 06.12. Ender: am 24.12. geschlossen (keine Abholung, keine Lieferung)
 const CLOSED=["2026-12-24"];
@@ -384,10 +402,13 @@ function renderOpen(){
 // ---------- Speisekarte ----------
 let cat=MENU[0].c,cart=LS.get(P+"cart",[]),pay="bar",sheetMode=null,builder=null,editIdx=-1,half=null,variant=null;
 function renderCats(){
-  $("cats").innerHTML=MENU.map(g=>`<button data-cat="${esc(g.c)}" aria-pressed="${g.c===cat}">${CPHOTO[g.c]?`<img src="${CPHOTO[g.c]}" alt="">`:""}<span>${esc(g.c)}</span></button>`).join("");
+  const J=JUBI();
+  $("cats").innerHTML=MENU.map(g=>`<button data-cat="${esc(g.c)}" aria-pressed="${g.c===cat}">${J&&OLDHALF[g.c]?`<span class="cj">%</span>`:""}${CPHOTO[g.c]?`<img src="${CPHOTO[g.c]}" alt="">`:""}<span>${esc(g.c)}</span></button>`).join("");
   const g=MENU.find(x=>x.c===cat);
   $("items").innerHTML=g.items.map((it,i)=>{
-    const price=it.half?(HALFP[cat]?eur(HALFP[cat])+" · ":"")+"zwei Hälften · two halves":it.v?"ab "+eur(Math.min(...it.v.map(v=>v[1]))):eur(it.p);
+    const old=J?(it.half?OLDHALF[cat]:OLDP[it.n]):0,tag=old?`<span class="jt2">Jubiläum</span>`:"";
+    const now$=v=>old?`<s>${it.v?"ab ":""}${eur(old)}</s><span class="jz">${v}</span>${tag}`:v;
+    const price=it.half?(HALFP[cat]?now$(eur(HALFP[cat]))+" · ":"")+"zwei Hälften · two halves":it.v?now$("ab "+eur(Math.min(...it.v.map(v=>v[1])))):now$(eur(it.p));
     const dp=DPHOTO[it.n],out=itemOut(it,cat),po=out?[]:partOut(it,cat);
     return `<button class="item${dp?"":" np"}${out?" out":""}" data-i="${i}" ${out?"disabled":""}>${dp?`<img src="${dp}" alt="">`:""}<span><b>${esc(it.n)}</b><small>${out?"Gerade aus · Sold out":price}</small>${po.length?`<small class="o">${esc(po.join(", "))} gerade aus</small>`:""}</span><span class="plus" aria-hidden="true">${out?"–":"+"}</span></button>`}).join("");
 }
