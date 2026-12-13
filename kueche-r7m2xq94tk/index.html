@@ -78,6 +78,21 @@ body.big .panel.cfgp{display:none}
 body.big.showcfg .panel.cfgp{display:grid}
 body.big .cols{zoom:1.6;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.7fr)}
 body.big .col h2{font-size:26px}
+/* 13.12. Ender: Stempelkarte + Angebot */
+.btn.stb{background:#e0b100;border-color:#e0b100;color:#2a2000}
+.dlg.wide{max-width:560px}
+.dlg input.ph{font-size:26px;padding:12px;letter-spacing:1px}
+.dlg textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-height:90px}
+.scard{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.scard span{aspect-ratio:1;border-radius:50%;border:2px solid #e0b100;display:grid;place-items:center;font-weight:800;color:#e0b100;font-size:14px}
+.scard span.on{background:#e0b100;color:#2a2000}
+.sbig{font:700 30px "Arial Narrow",Arial,sans-serif}
+.sadd{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sadd button{border:2px solid #e0b100;background:var(--bg);border-radius:10px;padding:14px 4px;font-weight:800;font-size:20px;color:#e0b100}
+.sred{border:0;background:#0a7a3a;color:#fff;border-radius:10px;padding:14px;font-weight:800;font-size:19px}
+.sred:disabled{opacity:.35}
+.smsg{font-weight:700;color:var(--ok)}.smsg.e{color:var(--late)}
+.slog{font-size:13px;color:var(--muted)}
 .btn.cfgb.hasout{background:var(--late-soft);border-color:var(--late);color:var(--late)}
 </style></head><body>
 <div class="top"><h1>DELI Küche · Online</h1><span class="st" id="sync">Verbinde …</span><span class="sp"></span>
@@ -86,6 +101,8 @@ body.big .col h2{font-size:26px}
   <button class="btn" id="pause">Online-Bestellung pausieren</button>
   <button class="btn" id="deliv">🚗 Lieferung …</button>
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
+  <button class="btn stb" id="stampOpen">⭐ Stempel</button>
+  <button class="btn" id="offerOpen">📣 Angebot</button>
   <button class="btn cfgb bigonly" id="cfgBtn">⚙ Aus / Wartezeit</button>
   <button class="btn" id="bigBtn">🔍 Schrift: Groß</button></div>
 <div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus)</b><div class="outs" id="outs"></div></div>
@@ -110,6 +127,21 @@ body.big .col h2{font-size:26px}
   <div class="rs"><button data-doff="heute">Nur heute aus<br><small>geht morgen von selbst wieder an</small></button>
   <button data-doff="immer">Aus, bis ich wieder einschalte</button></div>
   <div class="acts"><button id="dNo">Abbrechen</button></div>
+</div></div>
+<div class="dlg-bg" id="sDlg" hidden><div class="dlg wide">
+  <h3>⭐ Stempelkarte</h3>
+  <div>Kunde sagt seine Handynummer → eintippen → <b>Suchen</b>. Dann pro Essen 1 Stempel geben.</div>
+  <input class="ph" id="sPh" type="tel" inputmode="tel" placeholder="0171 1234567" maxlength="30" autocomplete="off">
+  <div class="acts"><button class="sred" id="sFind" style="background:#e0b100;color:#2a2000;min-width:160px">🔍 Suchen</button><button id="sClose">Schließen</button></div>
+  <div id="sBody"></div>
+</div></div>
+<div class="dlg-bg" id="oDlg" hidden><div class="dlg wide">
+  <h3>📣 Angebot für Kunden</h3>
+  <div>Steht oben auf der Bestellseite und auf der Stempelkarte. Leer lassen + Speichern = kein Angebot.</div>
+  <textarea id="oTxt" maxlength="300" placeholder="z. B. Diese Woche: Toast-Döner + Ayran nur 9 €"></textarea>
+  <label>Gültig bis (optional) <input id="oUntil" type="date"></label>
+  <div class="smsg" id="oMsg"></div>
+  <div class="acts"><button class="sred" id="oSave">Speichern</button><button id="oClose">Schließen</button></div>
 </div></div>
 <script>
 const KEY=(function(){try{return "<?= key ?>"}catch(e){return ""}})().replace(/^<\?.*\?>$/,"")||new URLSearchParams(location.search).get("k")||"test";
@@ -157,6 +189,10 @@ const LOCAL={
   setSoldOut(k,l){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.soldOut=l;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setPaused(k,p){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.paused=p;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setWait(k,w){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.wait=w;LS.set("t_cfg",c);return LOCAL.getConfig()},
+  stampInfo(k,p){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});return{phone:d,stamps:s[d]||0,goal:10,known:d in s,name:"",log:[]}},
+  stampAdd(k,p,n){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});s[d]=Math.max(0,(s[d]||0)+n);LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
+  stampRedeem(k,p){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});if((s[d]||0)<10)throw new Error("Noch nicht genug Stempel.");s[d]-=10;LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
+  setOffer(k,t,u){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.offer=t?{t,until:u}:null;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setDelivOff(k,m){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF}),d=new Date(Date.now()-144e5);c.delivOff=m==="heute"?d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()):m;LS.set("t_cfg",c);return LOCAL.getConfig()}
 };
 let paused=0;
@@ -321,5 +357,41 @@ async function load(){
   }catch(e){$("sync").textContent="Keine Verbindung – versuche weiter …"}
 }
 load();setInterval(load,5000);
+// ---------- 13.12. Ender: Stempelkarte (1 Stempel pro Essen, 10 = Döner + Getränk gratis) ----------
+let sCur=null,sBusy=false,sMsg="",sErr=false;
+const SW={online:"Online",telefon:"Telefon",laden:"Laden",korrektur:"Korrektur",storno:"Storno",einloesen:"Eingelöst"};
+function sRender(){const b=$("sBody");if(!sCur){b.innerHTML=sMsg?`<div class="smsg${sErr?" e":""}">${esc(sMsg)}</div>`:"";return}
+  const n=Math.min(sCur.stamps,sCur.goal);
+  b.innerHTML=`<div class="sbig">${sCur.stamps} von ${sCur.goal} Stempeln${sCur.name?` · ${esc(sCur.name)}`:""}</div>
+  <div class="scard">${Array.from({length:sCur.goal},(_,i)=>`<span class="${i<n?"on":""}">${i<n?"★":i+1}</span>`).join("")}</div>
+  ${sCur.known?"":`<div class="nt">Neue Karte – wird mit dem ersten Stempel angelegt.</div>`}
+  ${sMsg?`<div class="smsg${sErr?" e":""}">${esc(sMsg)}</div>`:""}
+  <b>Wie viele Essen hat der Kunde gekauft? (Getränke zählen nicht)</b>
+  <div class="sadd">${[1,2,3,4,5].map(x=>`<button data-sadd="${x}" ${sBusy?"disabled":""}>+${x}</button>`).join("")}</div>
+  <button class="sred" data-sred ${sBusy||sCur.stamps<sCur.goal?"disabled":""}>🎁 Gratis einlösen (Döner + Getränk) – zieht ${sCur.goal} Stempel ab</button>
+  <div class="acts"><button data-sadd="-1" ${sBusy||!sCur.stamps?"disabled":""}>−1 Stempel (Fehler korrigieren)</button></div>
+  ${sCur.log&&sCur.log.length?`<div class="slog">Zuletzt: ${sCur.log.slice().reverse().map(l=>new Date(l.at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+(SW[l.w]||l.w)+" "+(l.n>0?"+":"")+l.n).join(" · ")}</div>`:""}`}
+async function sFind(){const p=$("sPh").value;if(p.replace(/\D/g,"").length<8){sCur=null;sMsg="Bitte ganze Handynummer eintippen.";sErr=true;sRender();return}
+  sBusy=true;sMsg="Suche …";sErr=false;sRender();
+  try{sCur=await server("stampInfo",KEY,p);sMsg=""}catch(e){sCur=null;sMsg=(e&&e.message)||"Hat nicht geklappt.";sErr=true}
+  sBusy=false;sRender()}
+$("stampOpen").onclick=()=>{sCur=null;sMsg="";$("sPh").value="";$("sDlg").hidden=false;sRender();setTimeout(()=>$("sPh").focus(),50)};
+$("sClose").onclick=()=>{$("sDlg").hidden=true};
+$("sFind").onclick=sFind;
+$("sPh").onkeydown=e=>{if(e.key==="Enter")sFind()};
+$("sBody").onclick=async e=>{if(!sCur||sBusy)return;const a=e.target.closest("[data-sadd]"),r=e.target.closest("[data-sred]");if(!a&&!r)return;
+  sBusy=true;sRender();
+  try{const n=a?Number(a.dataset.sadd):0,res=a?await server("stampAdd",KEY,sCur.phone,n,""):await server("stampRedeem",KEY,sCur.phone);
+    sCur=await server("stampInfo",KEY,sCur.phone);sMsg=r?"✓ Eingelöst – Kunde bekommt 1 Döner + 1 Getränk gratis.":(n>0?"✓ "+n+" Stempel gegeben.":"✓ 1 Stempel abgezogen.");sErr=false;
+    if(!r&&res.stamps>=res.goal)sMsg+=" 🎉 Karte voll – Kunde kann jetzt einlösen!"}
+  catch(err){sMsg=(err&&err.message)||"Hat nicht geklappt. Bitte nochmal.";sErr=true}
+  sBusy=false;sRender()};
+// ---------- 13.12. Ender: Angebot für Kunden ----------
+$("offerOpen").onclick=()=>{const o=cfg.offer;$("oTxt").value=o&&o.t||"";$("oUntil").value=o&&o.until||"";$("oMsg").textContent="";$("oDlg").hidden=false};
+$("oClose").onclick=()=>{$("oDlg").hidden=true};
+$("oSave").onclick=async()=>{$("oSave").disabled=true;$("oMsg").textContent="Speichere …";
+  try{cfg=await server("setOffer",KEY,$("oTxt").value.trim(),$("oUntil").value);$("oMsg").textContent=$("oTxt").value.trim()?"✓ Gespeichert – Kunden sehen es jetzt auf der Bestellseite.":"✓ Angebot entfernt."}
+  catch(e){$("oMsg").textContent="Hat nicht geklappt. Bitte nochmal."}
+  $("oSave").disabled=false};
 </script>
 </body></html>
