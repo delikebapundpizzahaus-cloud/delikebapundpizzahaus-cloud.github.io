@@ -584,7 +584,7 @@ async function send(){
     const r=await server("saveOrder",{name:cust.name,phone:cust.phone,note:noteDraft,pay:isL()?"bar":pay,pickup:pickupSel,tel:TELK,mode:isL()?"liefer":"abhol",address:isL()?addr.trim():"",ort:isL()?ort:"",inEcht:isL()&&ort==="Echterdingen",
       lines:cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}))});
     const sub=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sub),sum=typeof r.total==="number"?r.total:sub+fee;
-    const stN=foodN(cart);if(!TEL&&!LS.get("deli_stamp","")){stampPh=cust.phone;stampD=null}
+    const stN=foodN(cart)?1:0;if(!TEL&&!LS.get("deli_stamp","")){stampPh=cust.phone;stampD=null}
     LS.set(P+"last",{id:r.id,no:r.no,pickup:r.pickup,stN,sum,fee,pay:isL()?"bar":pay,name:cust.name,mode:isL()?"liefer":"abhol",address:isL()?addr.trim()+", "+ort:""});
     if(!TEL)LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
     cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort=""}showDone();
@@ -648,7 +648,7 @@ function renderDone(st,reason,removed,total){
   ${st==="abgeholt"&&(LS.get(P+"fbq",{}).id===o.id)&&(!LS.get(P+"fbq",{}).r||fbStep!=="ask")?fbHTML():""}
   ${removed&&removed.length?`<div style="background:var(--late-soft);color:var(--late);border-radius:10px;padding:10px 12px;font-weight:700">Leider aus, gestrichen · Not available: ${esc(removed.join(", "))}</div>`:""}
   <div>${eur(typeof total==="number"&&removed&&removed.length?total:o.sum)} · ${o.pay==="karte"?"Karte":"Bar"} ${o.mode==="liefer"?"bei Lieferung":"bei Abholung"}${o.fee?" · inkl. "+eur(o.fee)+" Liefergebühr":""}</div>
-  ${o.stN?`<div class="note" style="font-weight:700;color:#5a4300">⭐ ${st==="abgeholt"?"Gutgeschrieben":"Nach "+(o.mode==="liefer"?"der Lieferung":"der Abholung")+" bekommst du"}: ${o.stN} Stempel auf deine Stempelkarte</div>`:""}
+  ${o.stN?`<div class="note" style="font-weight:700;color:#5a4300">⭐ ${st==="abgeholt"?"Gutgeschrieben":"Nach "+(o.mode==="liefer"?"der Lieferung":"der Abholung")+" bekommst du"}: 1 Stempel auf deine Stempelkarte (max. 1 pro Tag)</div>`:""}
   <p class="note">Tübinger Str. 8, Echterdingen · 0711 44038178</p>
   <button class="big" data-new>Neue Bestellung · New order</button></div>`;
   clearTimeout(statusTimer);
@@ -668,7 +668,7 @@ async function loadStamps(ph){stampBusy=true;stampErr="";if(sheetMode==="stamp")
   catch(e){stampErr=(e&&e.message)||"Hat nicht geklappt. Bitte nochmal."}
   stampBusy=false;renderStampBtn();if(sheetMode==="stamp")renderStamp()}
 function renderStamp(){
-  const rules=`<ul class="srules"><li>1 Stempel für jedes Essen (Getränke zählen nicht)</li><li>Online: Stempel kommen automatisch, sobald du dein Essen hast</li><li>Im Laden: an der Kasse einfach deine Handynummer sagen</li><li>10 Stempel = 1 Döner + 1 Getränk gratis – im Laden einlösen</li><li>Deine Nummer nutzen wir nur für Bestellungen und Stempel.</li></ul>`;
+  const rules=`<ul class="srules"><li>1 Stempel pro Besuch mit Essen – egal wie viel du kaufst (höchstens 1 pro Tag)</li><li>Online: der Stempel kommt automatisch, sobald du dein Essen hast</li><li>Im Laden: an der Kasse einfach deine Handynummer sagen</li><li>10 Stempel = 1 Döner + 1 Getränk gratis – im Laden einlösen</li><li>Deine Nummer nutzen wir nur für Bestellungen und Stempel.</li></ul>`;
   if(!stampD){
     $("sheet").innerHTML=`<div class="sh"><h2>⭐ Meine Stempelkarte</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <label class="f">Deine Handynummer <span>· Your mobile number</span><input id="sph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(stampPh)}" maxlength="30" placeholder="z. B. 0171 1234567"></label>
