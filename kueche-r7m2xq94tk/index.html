@@ -130,7 +130,7 @@ body.big .col h2{font-size:26px}
 </div></div>
 <div class="dlg-bg" id="sDlg" hidden><div class="dlg wide">
   <h3>⭐ Stempelkarte</h3>
-  <div>Kunde sagt seine Handynummer → eintippen → <b>Suchen</b>. Dann <b>+1 Stempel</b> geben – 1 Stempel pro Besuch mit Essen, egal wie viel er kauft. Höchstens 1 pro Tag.</div>
+  <div>Kunde sagt seine Handynummer → eintippen → <b>Suchen</b>. Dann den <b>Betrag vom Bon</b> eintippen → <b>Stempel geben</b>. 1 Stempel je volle 10 € (z. B. 34,50 € = 3 Stempel).</div>
   <input class="ph" id="sPh" type="tel" inputmode="tel" placeholder="0171 1234567" maxlength="30" autocomplete="off">
   <div class="acts"><button class="sred" id="sFind" style="background:#e0b100;color:#2a2000;min-width:160px">🔍 Suchen</button><button id="sClose">Schließen</button></div>
   <div id="sBody"></div>
@@ -190,7 +190,7 @@ const LOCAL={
   setPaused(k,p){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.paused=p;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setWait(k,w){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.wait=w;LS.set("t_cfg",c);return LOCAL.getConfig()},
   stampInfo(k,p){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});return{phone:d,stamps:s[d]||0,goal:10,known:d in s,name:"",log:[]}},
-  stampAdd(k,p,n){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{}),t=LS.get("t_stday",{}),td=new Date().toDateString();if(n>0&&t[d]===td)throw new Error("Heute schon 1 Stempel bekommen (max. 1 pro Tag).");if(n>0)t[d]=td;else delete t[d];LS.set("t_stday",t);s[d]=Math.max(0,(s[d]||0)+n);LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
+  stampAdd(k,p,n,nm,eur){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});if(n!==-1){n=sN(eur);if(n<1)throw new Error("Unter 10 € gibt es keinen Stempel.")}s[d]=Math.max(0,(s[d]||0)+n);LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
   stampRedeem(k,p){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});if((s[d]||0)<10)throw new Error("Noch nicht genug Stempel.");s[d]-=10;LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
   setOffer(k,t,u){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.offer=t?{t,until:u}:null;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setDelivOff(k,m){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF}),d=new Date(Date.now()-144e5);c.delivOff=m==="heute"?d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()):m;LS.set("t_cfg",c);return LOCAL.getConfig()}
@@ -357,8 +357,9 @@ async function load(){
   }catch(e){$("sync").textContent="Keine Verbindung – versuche weiter …"}
 }
 load();setInterval(load,5000);
-// ---------- 13.12. Ender: Stempelkarte (1 Stempel pro Besuch, 10 = Döner + Getränk gratis) ----------
-let sCur=null,sBusy=false,sMsg="",sErr=false;
+// ---------- 13.12. Ender: Stempelkarte (1 Stempel je volle 10 €, 10 = 1 Essen bis 10 € + Ayran gratis) ----------
+let sCur=null,sBusy=false,sMsg="",sErr=false,sEurV="";
+const sN=v=>{const x=Number(String(v||"").replace(",","."));return x>0&&x<=500?Math.floor(x/10+1e-9):0};
 const SW={online:"Online",telefon:"Telefon",laden:"Laden",korrektur:"Korrektur",storno:"Storno",einloesen:"Eingelöst"};
 function sRender(){const b=$("sBody");if(!sCur){b.innerHTML=sMsg?`<div class="smsg${sErr?" e":""}">${esc(sMsg)}</div>`:"";return}
   const n=Math.min(sCur.stamps,sCur.goal);
@@ -366,9 +367,10 @@ function sRender(){const b=$("sBody");if(!sCur){b.innerHTML=sMsg?`<div class="sm
   <div class="scard">${Array.from({length:sCur.goal},(_,i)=>`<span class="${i<n?"on":""}">${i<n?"★":i+1}</span>`).join("")}</div>
   ${sCur.known?"":`<div class="nt">Neue Karte – wird mit dem ersten Stempel angelegt.</div>`}
   ${sMsg?`<div class="smsg${sErr?" e":""}">${esc(sMsg)}</div>`:""}
-  <b>Kunde hat Essen gekauft? → 1 Stempel (nur Getränke = kein Stempel, max. 1 pro Tag)</b>
-  <div class="sadd"><button data-sadd="1" ${sBusy?"disabled":""} style="flex:1">+1 Stempel (dieser Besuch)</button></div>
-  <button class="sred" data-sred ${sBusy||sCur.stamps<sCur.goal?"disabled":""}>🎁 Gratis einlösen (Döner + Getränk) – zieht ${sCur.goal} Stempel ab</button>
+  <b>Betrag vom Bon (€) → 1 Stempel je volle 10 €</b>
+  <div class="sadd"><input class="ph" id="sEur" type="text" inputmode="decimal" placeholder="z. B. 34,50" maxlength="7" autocomplete="off" value="${esc(sEurV)}" style="flex:1;margin:0">
+  <button data-sadd="1" id="sGive" ${sBusy||sN(sEurV)<1?"disabled":""} style="flex:1">${sN(sEurV)<1?"Unter 10 € = kein Stempel":"+"+sN(sEurV)+" Stempel geben"}</button></div>
+  <button class="sred" data-sred ${sBusy||sCur.stamps<sCur.goal?"disabled":""}>🎁 Gratis einlösen (Essen bis 10 € + Ayran) – zieht ${sCur.goal} Stempel ab</button>
   <div class="acts"><button data-sadd="-1" ${sBusy||!sCur.stamps?"disabled":""}>−1 Stempel (Fehler korrigieren)</button></div>
   ${sCur.log&&sCur.log.length?`<div class="slog">Zuletzt: ${sCur.log.slice().reverse().map(l=>new Date(l.at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+(SW[l.w]||l.w)+" "+(l.n>0?"+":"")+l.n).join(" · ")}</div>`:""}`}
 async function sFind(){const p=$("sPh").value;if(p.replace(/\D/g,"").length<8){sCur=null;sMsg="Bitte ganze Handynummer eintippen.";sErr=true;sRender();return}
@@ -377,12 +379,13 @@ async function sFind(){const p=$("sPh").value;if(p.replace(/\D/g,"").length<8){s
   sBusy=false;sRender()}
 $("stampOpen").onclick=()=>{sCur=null;sMsg="";$("sPh").value="";$("sDlg").hidden=false;sRender();setTimeout(()=>$("sPh").focus(),50)};
 $("sClose").onclick=()=>{$("sDlg").hidden=true};
+$("sBody").oninput=e=>{if(e.target.id!=="sEur")return;sEurV=e.target.value;const b=$("sGive"),g=sN(sEurV);b.disabled=sBusy||g<1;b.textContent=g<1?"Unter 10 € = kein Stempel":"+"+g+" Stempel geben"};
 $("sFind").onclick=sFind;
 $("sPh").onkeydown=e=>{if(e.key==="Enter")sFind()};
 $("sBody").onclick=async e=>{if(!sCur||sBusy)return;const a=e.target.closest("[data-sadd]"),r=e.target.closest("[data-sred]");if(!a&&!r)return;
   sBusy=true;sRender();
-  try{const n=a?Number(a.dataset.sadd):0,res=a?await server("stampAdd",KEY,sCur.phone,n,""):await server("stampRedeem",KEY,sCur.phone);
-    sCur=await server("stampInfo",KEY,sCur.phone);sMsg=r?"✓ Eingelöst – Kunde bekommt 1 Döner + 1 Getränk gratis.":(n>0?"✓ "+n+" Stempel gegeben.":"✓ 1 Stempel abgezogen.");sErr=false;
+  try{const n=a?Number(a.dataset.sadd):0,g=sN(sEurV),res=a?(n>0?await server("stampAdd",KEY,sCur.phone,0,"",sEurV):await server("stampAdd",KEY,sCur.phone,-1,"")):await server("stampRedeem",KEY,sCur.phone);
+    sCur=await server("stampInfo",KEY,sCur.phone);sMsg=r?"✓ Eingelöst – Kunde bekommt 1 Essen nach Wahl bis 10 € + 1 Ayran gratis (Essen teurer = Rest zahlen).":(n>0?"✓ "+g+" Stempel gegeben.":"✓ 1 Stempel abgezogen.");sErr=false;if(n>0)sEurV="";
     if(!r&&res.stamps>=res.goal)sMsg+=" 🎉 Karte voll – Kunde kann jetzt einlösen!"}
   catch(err){sMsg=(err&&err.message)||"Hat nicht geklappt. Bitte nochmal.";sErr=true}
   sBusy=false;sRender()};
