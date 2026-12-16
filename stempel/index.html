@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DELI Stempelkarte</title>
+<meta name="description" content="Deine digitale Stempelkarte von DELI Kebap und Pizza Haus, Leinfelden-Echterdingen.">
+<meta name="theme-color" content="#c4361c">
+<link rel="manifest" href="/stempel/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/stempel-192.png">
+<link rel="apple-touch-icon" href="/icons/stempel-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DELI Stempel">
+<style>
+:root{--bg:#f3f1ee;--surface:#fff;--fg:#1d1a18;--muted:#6b635d;--line:#ddd7d1;--accent:#c4361c;--gold:#e0b100;--ok:#2e6b3c;--ok-soft:#e1efe4;--late:#b3261e;--late-soft:#f9dedb;
+--display:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--body);padding-bottom:env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2{font-family:var(--display);font-weight:700;margin:0}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 0}
+.top img{height:50px;width:auto;display:block}
+.top h1{font-size:26px;line-height:1.05}.top h1 small{display:block;font:13px var(--body);color:var(--muted)}
+main{padding:16px 0 32px;display:grid;gap:14px}
+.box{background:var(--surface);border-radius:16px;padding:16px;box-shadow:0 1px 0 var(--line);display:grid;gap:12px}
+.offer{background:#e8f5ec;color:#0a5a2c;border:2px solid #7cc493;border-radius:12px;padding:10px 12px;font-weight:700}.offer:empty{display:none}
+label{display:grid;gap:6px;font-weight:700}label span{font-weight:400;color:var(--muted)}
+input{border:2px solid var(--line);border-radius:12px;padding:14px;font-size:20px;background:#fff;width:100%}
+.big{border:0;background:var(--accent);color:#fff;border-radius:14px;padding:16px;font-family:var(--display);font-size:22px;font-weight:700;width:100%}
+.big:disabled{opacity:.6}
+.err{background:var(--late-soft);color:var(--late);border-radius:10px;padding:10px 12px;font-weight:700}
+.scard{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;background:#fff8dc;border:2px dashed var(--gold);border-radius:16px;padding:14px}
+.scard span{aspect-ratio:1;border-radius:50%;border:3px solid var(--gold);display:grid;place-items:center;font-size:26px;background:#fff;color:var(--gold);font-weight:800}
+.scard span.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.scard span.gift{border-style:dashed}
+.count{text-align:center;font-family:var(--display);font-size:40px;font-weight:700;line-height:1;color:var(--accent)}
+.count small{display:block;font:700 16px var(--body);color:var(--fg);margin-top:6px}
+.win{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:18px}
+.win small{display:block;font-weight:600;font-size:14px}
+.row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.lnk{border:0;background:none;color:var(--accent);font-weight:700;text-decoration:underline;padding:4px}
+.rules{font-size:14px;color:var(--muted);display:grid;gap:4px;margin:0;padding-left:18px}
+.order{display:block;text-align:center;text-decoration:none;border:2px solid var(--accent);color:var(--accent);border-radius:14px;padding:14px;font-family:var(--display);font-size:20px;font-weight:700;background:#fff}
+.install{background:#fff8dc;border:2px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:14px;color:#5a4300}.install[hidden]{display:none}
+.install b{display:block;font-size:15px}
+.install button{margin-top:8px;border:0;background:var(--gold);color:#fff;font-weight:800;border-radius:999px;padding:8px 14px}
+footer{text-align:center;font-size:13px;color:var(--muted);padding:0 0 24px}
+footer a{color:var(--muted)}
+</style></head>
+<body>
+<header><div class="wrap top"><img src="/img/logo-deli.png" alt="DELI Logo"><h1>⭐ Meine Stempelkarte<small>DELI Kebap und Pizza Haus · Stamp card</small></h1></div></header>
+<div class="wrap"><main>
+  <div class="offer" id="offer"></div>
+  <div class="box" id="app" aria-live="polite"></div>
+  <div class="install" id="inst" hidden></div>
+  <a class="order" href="/">🛒 Jetzt online bestellen</a>
+  <div class="box"><ul class="rules">
+    <li>1 Stempel je volle 10 € Einkauf (z. B. 34,50 € = 3 Stempel)</li>
+    <li>Online: die Stempel kommen automatisch, sobald du dein Essen hast (Liefergebühr zählt nicht)</li>
+    <li>Im Laden: an der Kasse einfach deine Handynummer sagen</li>
+    <li>10 Stempel = 1 Essen nach Wahl bis 10 € + 1 Ayran gratis – im Laden einlösen. Ist das Essen teurer, zahlst du nur den Rest.</li>
+    <li>Deine Nummer nutzen wir nur für Bestellungen und Stempel.</li>
+  </ul></div>
+</main></div>
+<footer>DELI Kebap und Pizza Haus · Tübinger Str. 8 · 70771 Leinfelden-Echterdingen · <a href="tel:071144038178">0711 44038178</a></footer>
+<script>
+const API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let ph=LS.get("deli_stamp","")||(LS.get("deli_cust",{}).phone||""),data=null,err="",busy=false;
+function server(fn,...args){return fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}).then(r=>r.json()).then(o=>{if(!o.ok)throw new Error(o.e||"Fehler");return o.r})}
+function offer(o){const el=$("offer");if(o&&o.t){el.textContent="🔥 "+o.t+(o.until?" · gültig bis "+o.until.split("-").reverse().join("."):"")}else el.textContent=""}
+async function load(p){busy=true;err="";render();
+  try{data=await server("getStamps",p);ph=p;LS.set("deli_stamp",p);offer(data.offer)}
+  catch(e){err=(e&&e.message)||"Hat nicht geklappt. Bitte nochmal.";data=null}
+  busy=false;render()}
+function render(){const a=$("app");
+  if(!data){a.innerHTML=`<h2>Deine Stempel ansehen</h2>
+    <label>Deine Handynummer <span>· Your mobile number</span><input id="ph" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="z. B. 0171 1234567" value="${esc(ph)}"></label>
+    ${err?`<div class="err">${esc(err)}</div>`:""}
+    <button class="big" id="go" ${busy?"disabled":""}>${busy?"Moment …":"Stempelkarte anzeigen"}</button>`;
+    $("go").onclick=go;$("ph").onkeydown=e=>{if(e.key==="Enter")go()};return}
+  const g=data.goal||10,n=Math.min(data.stamps,g),left=g-data.stamps;
+  a.innerHTML=`<div class="count">${data.stamps} / ${g}<small>${left<=0?"Gratis-Essen bereit!":"noch "+left+" bis zum Gratis-Essen"}</small></div>
+    <div class="scard">${Array.from({length:g},(_,i)=>`<span class="${i<n?"on":""}${i===g-1?" gift":""}">${i<n?"★":i===g-1?"🎁":i+1}</span>`).join("")}</div>
+    ${left<=0?`<div class="win">🎉 Geschafft! 1 Essen nach Wahl bis 10 € + 1 Ayran gratis.<small>Einfach im Laden deine Nummer sagen.</small></div>`:""}
+    ${data.redeemed?`<div class="row">Schon ${data.redeemed}× eingelöst 👍</div>`:""}
+    <div class="row">Nummer: ${esc(ph)} · <button class="lnk" id="re">aktualisieren</button><button class="lnk" id="other">andere Nummer</button></div>`;
+  $("re").onclick=()=>load(ph);$("other").onclick=()=>{data=null;ph="";err="";render()}}
+function go(){const v=$("ph").value.trim();ph=v;if(v.replace(/\D/g,"").length<8){err="Bitte deine Handynummer eingeben.";render();return}load(v)}
+render();if(ph&&ph.replace(/\D/g,"").length>=8)load(ph);
+else server("getConfig").then(c=>offer(c.offer)).catch(()=>{});
+// Aufs Handy legen
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+let dp=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;showInst()});
+function showInst(){if(standalone)return;const el=$("inst");const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(dp){el.innerHTML=`<b>📲 Stempelkarte aufs Handy legen</b>Dann hast du sie immer dabei.<br><button id="ib">Auf Startbildschirm</button>`;el.hidden=false;$("ib").onclick=async()=>{dp.prompt();await dp.userChoice;dp=null;el.hidden=true}}
+  else if(ios){el.innerHTML=`<b>📲 Stempelkarte aufs iPhone legen</b>In Safari unten auf <b style="display:inline">Teilen ⬆️</b> tippen, dann <b style="display:inline">„Zum Home-Bildschirm“</b>.`;el.hidden=false}}
+showInst();
+</script>
+</body></html>
