@@ -553,6 +553,7 @@ function renderCart(){
   <label class="f">Name${TEL?" vom Anrufer":""}<input id="nm" autocomplete="${TEL?"off":"name"}" value="${esc(cust.name)}" maxlength="60"></label>
   <label class="f">Telefon <span>${isL()?"· für den Fahrer · Phone":TEL?"· optional":"· für Rückfragen · Phone"}</span><input id="ph" type="tel" inputmode="tel" autocomplete="${TEL?"off":"tel"}" value="${esc(cust.phone)}" maxlength="30"></label>
   <label class="f">Hinweis <span>· optional</span><input id="nt" maxlength="200" placeholder="z. B. Allergie"></label>
+  ${TEL?"":`<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35;cursor:pointer"><input id="wa" type="checkbox" ${waOk?"checked":""} style="width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#25D366"><span>📲 <b>Ja, schickt mir Angebote per WhatsApp</b> an diese Nummer (ca. 1–2× im Monat). Abmelden jederzeit: einfach „Stop“ schreiben. <span style="color:#777">· Send me offers via WhatsApp (optional)</span></span></label>`}
   <div><div class="bt" style="margin-bottom:6px">${isL()?"Bezahlung an der Tür <span>· Pay at the door</span>":"Bezahlung im Laden <span>· Pay in the shop</span>"}</div>
   <div class="chips"><button class="chip" data-pay="bar" aria-pressed="${pay==="bar"}">💶 Bar · Cash</button><button class="chip" data-pay="karte" aria-pressed="${pay==="karte"}">💳 Karte · Card</button></div>${isL()?`<p class="note" style="margin:4px 0 0">Bei Lieferung zahlst du an der Tür – bar oder mit Karte.</p>`:""}</div>
   ${outs.length?`<p class="err">Gerade aus: ${outs.map(l=>esc(l.name)).join(", ")}. Bitte entfernen oder ändern.</p>`:""}
@@ -570,8 +571,8 @@ function onCart(e){
   if(b=e.target.closest("[data-ort]")){keep();ort=b.dataset.ort;renderCart();return}
   if(e.target.closest("[data-send]"))send();
 }
-let noteDraft="";
-function keep(){const g=id=>$(id)?$(id).value:null;if(g("nm")!==null)cust.name=g("nm");if(g("ph")!==null)cust.phone=g("ph");if(g("nt")!==null)noteDraft=g("nt");if(g("pk"))pickupSel=g("pk");if(g("ad")!==null)addr=g("ad")}
+let noteDraft="",waOk=!TEL&&LS.get("deli_wa",false)===true;
+function keep(){if($("wa"))waOk=$("wa").checked;const g=id=>$(id)?$(id).value:null;if(g("nm")!==null)cust.name=g("nm");if(g("ph")!==null)cust.phone=g("ph");if(g("nt")!==null)noteDraft=g("nt");if(g("pk"))pickupSel=g("pk");if(g("ad")!==null)addr=g("ad")}
 async function send(){
   keep();err="";
   if(cust.name.trim().length<2)err="Bitte deinen Namen eingeben.";
@@ -580,9 +581,9 @@ async function send(){
   else if(isL()&&!ort)err="Bitte Ort wählen.";
   else if(isL()&&NOT_AREA(addr))err=AREA_MSG;
   if(err){renderCart();$("nt").value=noteDraft;return}
-  if(!TEL){LS.set("deli_cust",cust);if(isL()){LS.set("deli_addr",addr);LS.set("deli_ort",ort)}}sending=true;renderCart();
+  if(!TEL){LS.set("deli_cust",cust);LS.set("deli_wa",waOk);if(isL()){LS.set("deli_addr",addr);LS.set("deli_ort",ort)}}sending=true;renderCart();
   try{
-    const r=await server("saveOrder",{name:cust.name,phone:cust.phone,note:noteDraft,pay:pay,pickup:pickupSel,tel:TELK,mode:isL()?"liefer":"abhol",address:isL()?addr.trim():"",ort:isL()?ort:"",inEcht:isL()&&ort==="Echterdingen",
+    const r=await server("saveOrder",{name:cust.name,phone:cust.phone,note:noteDraft,pay:pay,pickup:pickupSel,tel:TELK,mode:isL()?"liefer":"abhol",address:isL()?addr.trim():"",ort:isL()?ort:"",inEcht:isL()&&ort==="Echterdingen",wa:!TEL&&waOk,
       lines:cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}))});
     const sub=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sub),sum=typeof r.total==="number"?r.total:sub+fee;
     const stN=Math.floor((sum-(Number(r.fee)||fee||0))/10+1e-9);if(!TEL&&!LS.get("deli_stamp","")){stampPh=cust.phone;stampD=null}
