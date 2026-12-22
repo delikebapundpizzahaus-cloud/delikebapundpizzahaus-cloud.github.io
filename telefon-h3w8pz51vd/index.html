@@ -143,6 +143,15 @@ footer{margin-top:24px;font-size:13px;color:var(--muted)}
 .sinfo.win{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:12px}
 .srules{font-size:14px;color:var(--muted);display:grid;gap:4px;margin:0;padding-left:18px}
 body.tel header{border-bottom:6px solid #1f5fd1}body.tel header h1{color:#1f5fd1}
+/* 22.12. Ender: 2 Knoepfe oben - Abholen / Lieferung */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.modes button{display:grid;justify-items:center;gap:2px;border:3px solid var(--line);background:var(--surface);color:var(--fg);border-radius:16px;padding:14px 8px;font-family:var(--display);font-size:22px;font-weight:800;line-height:1.15}
+.modes button small{font-family:inherit;font-size:13px;font-weight:600;color:var(--muted)}
+.modes button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-fg)}
+.modes button[aria-pressed="true"] small{color:var(--accent-fg)}
+.modes button:disabled{opacity:.45}
+.modes button .mi{font-size:30px;line-height:1}
+@media (max-width:380px){.modes button{font-size:19px}}
 [hidden]{display:none!important}
 </style></head><body>
 <header><div class="wrap top">
@@ -151,6 +160,7 @@ body.tel header{border-bottom:6px solid #1f5fd1}body.tel header h1{color:#1f5fd1
 </div></header>
 <!-- 16.12. Ender: Stempelkarte-Knopf ganz oben --><div class="wrap stamptop"><button type="button" class="stampbtn" id="stampBtn" hidden><span class="si">⭐</span><span><b>Meine Stempelkarte</b><small>10 Stempel = Essen bis 10 € + Ayran gratis · Stamp card</small></span><span class="sn" id="stampN">ansehen</span></button><a class="revtop" id="revTop" hidden href="https://g.page/r/CXRQeSHImx7VEBE/review" target="_blank" rel="noopener"><span class="rs">★★★★★</span><span><b>4,6 von 5 bei Google</b><small>über 1.200 Bewertungen · Hat es dir geschmeckt? Bewerte uns!</small></span><span class="rb">Bewerten</span></a></div>
 <main class="wrap">
+  <div class="modes" id="modes" hidden></div>
   <button type="button" class="jubinote" style="margin-top:12px" id="jubiNote" hidden onclick="var b=document.querySelector('[data-cat=&quot;Pizza&quot;]');if(b)b.click()"><span class="jt"><span class="jb">🎉 5 Jahre Deli</span><span class="jd">Jubiläums-Preise bis 15.01.2027</span></span><span class="jp"><span><small>Pizza Margherita</small><b>9,00 €</b></span><span><small>alle anderen Pizzen</small><b>9,90 €</b></span><span><small>alle Pide</small><b>9,00 €</b></span><span><small>Kebap-Pizza / -Pide</small><b>ab 11 €</b></span></span><span class="jc">Danke an alle Stammkunden! · Anniversary prices<span>Jetzt bestellen ›</span></span></button>
   <div class="offer" id="offerNote" hidden></div>
   <p class="open" id="openState" style="margin-top:12px"></p>
@@ -407,7 +417,18 @@ function pickTxt(){const n=new Date(),h=hoursFor(n),m=n.getHours()*60+n.getMinut
   if(CFG.paused&&!TEL)return"Bitte anrufen: 0711 44038178";
   if(s&&sameDay(s,n))return m<h[0]?`Abholung heute ${u(h[0])}–${u(h[1])} Uhr · Pick-up today`:`Abholung heute bis ${u(h[1])} Uhr · Pick-up only`;
   return s?`Auch keine Abholung mehr. Wieder ${dayLabel(s)} ab ${hm(s)} Uhr · Pick-up closed now`:"Auch keine Abholung · Pick-up closed";}
+// 22.12. Ender: 2 Knoepfe oben (Abholen / Lieferung); gleiche Wahl wie im Warenkorb
+function renderModes(){const el=$("modes");if(!el)return;el.hidden=TEL||!LIEF;if(el.hidden)return;
+  if(DOFF()==="immer"&&dmode==="liefer")dmode="abhol";
+  const off=DOFF(),l=isL();
+  el.innerHTML=`<button type="button" data-mode="abhol" aria-pressed="${!l}"><span class="mi">🏪</span>Abholen<small>Pick-up · Tübinger Str. 8</small></button>`+
+    `<button type="button" data-mode="liefer" aria-pressed="${l}" ${off==="immer"?"disabled":""}><span class="mi">🚗</span>Lieferung<small>${off==="immer"?"Im Moment keine Lieferung":off?"Heute keine Lieferung":"Delivery · bis ca. 5 km"}</small></button>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||b.disabled)return;
+  dmode=b.dataset.mode;pickupSel="";renderModes();renderOpen();
+  if(sheetMode==="cart")renderCart();
+  toast(dmode==="liefer"?"🚗 Lieferung gewählt · Delivery":"🏪 Abholen gewählt · Pick-up")});
 function renderOpen(){
+  renderModes();
   const now=new Date(),h=hoursFor(now),m=now.getHours()*60+now.getMinutes(),s=slots();
   const e=$("openState");
   // 14.11. Ender: Mittags kommt alles gleichzeitig -> zum Vorbestellen einladen (bis 12:30, nicht bei Telefon)
@@ -572,7 +593,7 @@ function onCart(e){
   if(b=e.target.closest("[data-dec]")){const i=+b.dataset.dec;cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1);saveCart();keep();renderCart();return}
   if(b=e.target.closest("[data-edit]")){keep();editIdx=+b.dataset.edit;const l=cart[editIdx];builder={name:l.name,price:l.price,cfg:l.cfg,ohne:[...(l.ohne||[])],sauces:[...(l.sauces||[])],extras:[...(l.extras||[])],cups:[...(l.cups||[])]};sheetMode="pick";renderPick();$("sheet").scrollTop=0;return}
   if(b=e.target.closest("[data-pay]")){keep();pay=b.dataset.pay;renderCart();return}
-  if(b=e.target.closest("[data-dm]")){keep();dmode=b.dataset.dm;pickupSel="";renderCart();return}
+  if(b=e.target.closest("[data-dm]")){keep();dmode=b.dataset.dm;pickupSel="";renderModes();renderCart();return}
   if(b=e.target.closest("[data-ort]")){keep();ort=b.dataset.ort;renderCart();return}
   if(e.target.closest("[data-send]"))send();
 }
