@@ -630,10 +630,12 @@ function onFb(e){
 }
 function renderFb(){const q=LS.get(P+"fbq",null);if(!q){closeSheet();return}
   $("sheet").innerHTML=`<div class="done"><div>Deine Bestellung Nr. ${esc(q.no)} · Your order</div>${fbHTML()}<button class="fbl" data-close>Schließen · Close</button></div>`}
-function renderDone(st,reason,removed,total){
+function renderDone(st,reason,removed,total,pk){
   if(arguments.length===0&&lastDone)return renderDone(...lastDone);
-  lastDone=[st,reason,removed,total];
+  lastDone=[st,reason,removed,total,pk];
   const o=LS.get(P+"last",null);if(!o){closeSheet();return}
+  // 22.12. Ender: Kueche kann Abhol-/Lieferzeit nach der Annahme aendern -> Kunde sieht die neue Zeit
+  if(pk&&o.pickup&&new Date(pk).getTime()!==new Date(o.pickup).getTime()){if(!o.pickup0)o.pickup0=o.pickup;o.pickup=pk;LS.set(P+"last",o)}
   if(TEL){
     $("sheet").innerHTML=`<div class="done"><div>📞 An die Küche gesendet</div><div class="no">${o.no}</div>
     <div style="font-size:20px">${esc(o.name||"")} · ${o.mode==="liefer"?"🚗 Lieferung ca.":"Abholung"} <b>${when(new Date(o.pickup))} Uhr</b></div>${o.mode==="liefer"?`<div><b>${esc(o.address)}</b></div>`:""}
@@ -651,6 +653,7 @@ function renderDone(st,reason,removed,total){
   }
   $("sheet").innerHTML=`<div class="done"><div>Danke für deine Bestellung! · Thank you!</div><div>Deine Nummer · Your number</div><div class="no">${o.no}</div>
   <div style="font-size:20px">${o.mode==="liefer"?"🚗 Lieferung ca. · Delivery":"Abholung · Pick-up"} <b>${when(new Date(o.pickup))} Uhr</b></div>${o.mode==="liefer"?`<div><b>${esc(o.address)}</b></div>`:""}
+  ${o.pickup0&&new Date(o.pickup0).getTime()!==new Date(o.pickup).getTime()&&st!=="abgeholt"?`<div style="background:var(--warn-soft,#fff3d6);color:#7a4b00;border-radius:10px;padding:10px 12px;font-weight:700">⏰ Neue Zeit: ${o.mode==="liefer"?"Lieferung ca.":"Abholung"} ${when(new Date(o.pickup))} Uhr (vorher ${hm(new Date(o.pickup0))} Uhr) · New time</div>`:""}
   <div class="st ${st==="fertig"||st==="abgeholt"?"fertig":""}">${st==="abgeholt"&&o.mode==="liefer"?"Geliefert · Delivered":ST[st||"neu"]||ST.neu}</div>
   ${st==="abgeholt"&&(LS.get(P+"fbq",{}).id===o.id)&&(!LS.get(P+"fbq",{}).r||fbStep!=="ask")?fbHTML():""}
   ${removed&&removed.length?`<div style="background:var(--late-soft);color:var(--late);border-radius:10px;padding:10px 12px;font-weight:700">Leider aus, gestrichen · Not available: ${esc(removed.join(", "))}</div>`:""}
@@ -662,7 +665,7 @@ function renderDone(st,reason,removed,total){
   if(st!=="abgeholt")statusTimer=setTimeout(pollStatus,15000);
 }
 async function pollStatus(){const o=LS.get(P+"last",null);if(TEL||!o||sheetMode!=="done")return;
-  try{const s=await server("orderStatus",o.id);if(sheetMode==="done")renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total)}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
+  try{const s=await server("orderStatus",o.id);if(sheetMode==="done")renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total,s&&s.pickup)}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
 function render(){if(sheetMode==="pick")renderPick();else if(sheetMode==="cart")renderCart();else if(sheetMode==="done")renderDone();else if(sheetMode==="fb")renderFb();else if(sheetMode==="stamp")renderStamp();}
 
 // ---------- 13.12. Ender: eigene Stempelkarte + Angebot ----------
