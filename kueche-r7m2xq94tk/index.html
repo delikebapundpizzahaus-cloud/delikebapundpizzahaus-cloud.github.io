@@ -101,6 +101,17 @@ body.big .col h2{font-size:26px}
 .sred:disabled{opacity:.35}
 .smsg{font-weight:700;color:var(--ok)}.smsg.e{color:var(--late)}
 .slog{font-size:13px;color:var(--muted)}
+/* 22.12. Ender: Haken pro Artikel, Zeit aendern, Maps/Anrufen, Auto-Druck */
+.ck{float:left;width:40px;height:40px;margin:0 10px 4px 0;border:3px solid #9a8f86;border-radius:8px;background:#fff;color:#0a7a3a;font-size:28px;font-weight:900;line-height:32px;text-align:center;padding:0;cursor:pointer}
+.ln.done .ck{background:#0a7a3a;border-color:#0a7a3a;color:#fff}
+.ln.done{background:#e3f4e7;border-radius:8px}
+.ln.done{opacity:.75}
+.ln::after{content:"";display:block;clear:both}
+.lnc{font-size:13px;font-weight:700;color:#0a7a3a;margin-top:2px}
+.acts button.tbtn{background:#fff3d6;border:2px solid #e0a800;color:#5a3d00;font-weight:800}
+a.lk{color:inherit;text-decoration:underline;font-weight:800}
+.tmv{display:inline-block;background:#fff3d6;color:#7a4b00;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800;margin-top:2px}
+#tBtns button{font-size:20px;font-weight:800;min-width:90px}
 .btn.cfgb.hasout{background:var(--late-soft);border-color:var(--late);color:var(--late)}
 </style></head><body>
 <div class="top"><h1>DELI Küche · Online</h1><span class="st" id="sync">Verbinde …</span><span class="sp"></span>
@@ -109,6 +120,7 @@ body.big .col h2{font-size:26px}
   <button class="btn" id="pause">Online-Bestellung pausieren</button>
   <button class="btn" id="deliv">🚗 Lieferung …</button>
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
+  <button class="btn" id="autoPr">🖨 Auto-Druck: aus</button>
   <button class="btn stb" id="stampOpen">⭐ Stempel</button>
   <button class="btn" id="offerOpen">📣 Angebot</button>
   <button class="btn cfgb bigonly" id="cfgBtn">⚙ Aus / Wartezeit</button>
@@ -127,6 +139,14 @@ body.big .col h2{font-size:26px}
   <div class="rs" id="reasons"></div>
   <input id="ownReason" placeholder="Anderer Grund (optional)" maxlength="120">
   <div class="acts"><button class="cx" id="dlgOk">Stornieren</button><button id="dlgNo">Abbrechen</button></div>
+</div></div>
+<div class="dlg-bg" id="tDlg" hidden><div class="dlg">
+  <h3 id="tT">Zeit ändern</h3>
+  <div id="tNow"></div>
+  <div class="rs" id="tBtns"></div>
+  <label style="font-weight:700">Oder Uhrzeit eintippen: <input id="tIn" type="time" style="font-size:22px;padding:6px 10px;border-radius:8px"></label>
+  <div class="nt" id="tMsg" style="color:var(--warn)"></div>
+  <div class="acts"><button class="sred" id="tOk">Speichern</button><button id="tNo">Abbrechen</button></div>
 </div></div>
 <div class="dlg-bg" id="dDlg" hidden><div class="dlg">
   <h3>🚗 Lieferung ausschalten?</h3>
@@ -193,6 +213,8 @@ const LOCAL={
   listOrders(){return LS.get("t_orders",[])},
   setStatus(k,id,st,r){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o){o.status=st;o.reason=st==="storniert"?r||"":""}LS.set("t_orders",a);return true},
   removeLine(k,id,i){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){o.lines[i].removed=true;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0);if(o.lines.every(l=>l.removed)){o.status="storniert";o.reason="Alle Artikel sind leider aus"}}LS.set("t_orders",a);return true},
+  setLineDone(k,id,i,d){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){if(d)o.lines[i].done=true;else delete o.lines[i].done}LS.set("t_orders",a);return true},
+  setPickup(k,id,iso){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o)o.pickup=new Date(iso).toISOString();LS.set("t_orders",a);return iso},
   getConfig(){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.cap=5;c.slot=900000;c.load=localLoad(LS.get("t_orders",[]),5);return c},
   setSoldOut(k,l){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.soldOut=l;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setPaused(k,p){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.paused=p;LS.set("t_cfg",c);return LOCAL.getConfig()},
@@ -297,6 +319,8 @@ function printBon(id){
     '<div style="text-align:center;margin-top:8px;font-weight:700">Hat\'s geschmeckt? Bewerte uns bei Google<br><img src="/img/qr-bewerten.png" alt="" style="width:34mm;height:34mm"><br>Danke!</div>';
   window.print();
 }
+// 22.12. Ender: Adresse fuer Google Maps (Route) und Bon
+const adrFull=o=>String(o.address||"")+(/,/.test(o.address||"")?"":", Echterdingen");
 // 14.11. Ender: Reihenfolge nach "Fertig bis" (Lieferung muss 20 Min vor der Lieferzeit fertig sein), bei gleicher Zeit wer zuerst bestellt hat
 const readyAt=o=>new Date(new Date(o.pickup).getTime()-(o.mode==="liefer"?1200000:0));
 const byReady=(a,b)=>readyAt(a)-readyAt(b)||new Date(a.created)-new Date(b.created);
@@ -306,14 +330,17 @@ function ticket(o,first){
   const late=mins<0&&["neu","in Arbeit"].includes(o.status);
   const pill=o.status==="storniert"?`<span class="pill late">storniert</span>`:o.status==="abgeholt"?`<span class="pill">abgeholt</span>`:late?`<span class="pill late">${-mins} Min drüber</span>`:mins<=10?`<span class="pill soon">in ${mins} Min</span>`:`<span class="pill">in ${mins} Min</span>`;
   const next=o.status==="neu"?["in Arbeit","Annehmen · In Arbeit"]:o.status==="in Arbeit"?["fertig","Fertig"]:o.status==="fertig"?["abgeholt",o.mode==="liefer"?"Geliefert + kassiert":"Abgeholt + kassiert"]:null;
+  const open=["neu","in Arbeit","fertig"].includes(o.status),act=o.lines.filter(l=>!l.removed),nDone=act.filter(l=>l.done).length;
   return `<article class="tk ${cls}${late?" late":""}${!seen.has(o.id)&&o.status==="neu"?" new":""}">${first?`<div class="nextp">▶ ALS NÄCHSTES</div>`:""}
-  <div class="th"><div><div class="no">Nr. ${o.no}${o.src==="tel"?`<span class="telp">📞 TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp">🚗 LIEFERUNG</span>`:""}</div><div class="who">${esc(o.name)}${o.phone?" · "+esc(o.phone):""}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb">🚗 Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
-  <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln">${["neu","in Arbeit","fertig"].includes(o.status)&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>`).join("")}</div>
-  ${o.mode==="liefer"?`<div class="adr">🚗 ${esc(o.address)}${/,/.test(o.address)?"":", Echterdingen"}</div>`:""}
+  <div class="th"><div><div class="no">Nr. ${o.no}${o.src==="tel"?`<span class="telp">📞 TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp">🚗 LIEFERUNG</span>`:""}</div><div class="who">${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">📞 ${esc(o.phone)}</a>`:""}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb">🚗 Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
+  <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
+  ${open&&act.length>1?`<div class="lnc" style="font-size:15px;color:${nDone===act.length?"#0a7a3a":"#7a4b00"}">${nDone} von ${act.length} fertig${nDone===act.length?" ✓ alles fertig":""}</div>`:""}
+  ${o.mode==="liefer"?`<div class="adr">🚗 <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(adrFull(o))}">${esc(adrFull(o))} · 🗺 Route</a></div>`:""}
   ${o.note?`<div class="nt">Hinweis: ${esc(o.note)}</div>`:""}
   ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
   <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${o.pay==="karte"?"KARTE":"BAR"} ${o.mode==="liefer"?"bei Lieferung":"bei Abholung"}</b></div>
   <div class="acts">${next?`<button class="main" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
+    ${open?`<button class="tbtn" data-tm="${o.id}">⏰ Zeit ändern</button>`:""}
     ${["neu","in Arbeit","fertig"].includes(o.status)?`<button class="cx" data-cx="${o.id}">Stornieren</button>`:""}
     ${o.status!=="storniert"?`<button data-print="${o.id}">🖨 Bon drucken</button>`:""}
     ${["abgeholt","storniert"].includes(o.status)?`<button data-id="${o.id}" data-to="neu">Zurückholen</button>`:""}</div></article>`;
@@ -339,8 +366,32 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-to]");
   if(b){b.disabled=true;await server("setStatus",KEY,b.dataset.id,b.dataset.to,"");seen.add(b.dataset.id);LS.set("k_seen",[...seen]);load();return}
   const pr=e.target.closest("[data-print]");if(pr){printBon(pr.dataset.print);return}
+  // 22.12. Haken pro Artikel: sofort sichtbar, dann an den Server (alle Geraete sehen ihn)
+  const ck=e.target.closest("[data-ck]");
+  if(ck){const o=orders.find(x=>x.id===ck.dataset.ck),i=Number(ck.dataset.i),d=ck.dataset.d==="1";if(!o||!o.lines[i])return;
+    if(d)o.lines[i].done=true;else delete o.lines[i].done;paused=Date.now();render();
+    try{await server("setLineDone",KEY,o.id,i,d)}catch(err){alert("Haken hat nicht geklappt. Bitte nochmal tippen.")}
+    paused=0;load();return}
+  const tm=e.target.closest("[data-tm]");if(tm){openTime(tm.dataset.tm);return}
   const c=e.target.closest("[data-cx]");if(c)openCancel(c.dataset.cx);
 });
+// 22.12. Ender: Abhol-/Lieferzeit nach der Annahme aendern (Kunde sieht die neue Zeit auf seiner Seite)
+let tmId=null,tmOld=null,tmNew=null;
+function tmShow(){const o=orders.find(x=>x.id===tmId);if(!o)return;const w=o.mode==="liefer"?"Lieferung":"Abholung";
+  $("tNow").innerHTML=`Bisher: <b>${w} ${hm(tmOld)} Uhr</b>`+(tmNew&&tmNew.getTime()!==tmOld.getTime()?` → <b style="font-size:22px;color:var(--warn)">neu ${hm(tmNew)} Uhr</b>`:"");
+  $("tIn").value=tmNew?hm(tmNew):"";$("tOk").disabled=!tmNew||tmNew.getTime()===tmOld.getTime()}
+function openTime(id){const o=orders.find(x=>x.id===id);if(!o)return;tmId=id;tmOld=new Date(o.pickup);tmNew=null;
+  $("tT").textContent="Nr. "+o.no+" · "+(o.mode==="liefer"?"🚗 Lieferzeit":"Abholzeit")+" ändern";
+  $("tBtns").innerHTML=[-10,10,15,20,30,45].map(m=>`<button data-tadd="${m}">${m>0?"+":"−"}${Math.abs(m)} Min</button>`).join("");
+  $("tMsg").textContent="Der Kunde sieht die neue Zeit auf seiner Bestellseite. Bei Telefon-Bestellungen bitte anrufen.";
+  $("tDlg").hidden=false;tmShow()}
+$("tBtns").onclick=e=>{const b=e.target.closest("[data-tadd]");if(!b)return;tmNew=new Date((tmNew||tmOld).getTime()+Number(b.dataset.tadd)*60000);tmShow()};
+$("tIn").onchange=()=>{const v=$("tIn").value;if(!/^\d\d:\d\d$/.test(v))return;const d=new Date(tmOld);d.setHours(+v.slice(0,2),+v.slice(3,5),0,0);
+  if(d.getTime()<tmOld.getTime()-12*3600000)d.setDate(d.getDate()+1);tmNew=d;tmShow()};
+$("tNo").onclick=()=>{$("tDlg").hidden=true};
+$("tOk").onclick=async()=>{if(!tmNew)return;$("tOk").disabled=true;$("tMsg").textContent="Speichere …";
+  try{await server("setPickup",KEY,tmId,tmNew.toISOString());$("tDlg").hidden=true;load()}
+  catch(err){$("tMsg").textContent=(err&&err.message)||"Hat nicht geklappt. Bitte nochmal.";$("tOk").disabled=false}};
 // Stornieren mit Grund (Kunde sieht den Grund sofort)
 let cxId=null,cxReason="";
 function openCancel(id){
@@ -353,13 +404,23 @@ function openCancel(id){
 $("reasons").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;cxReason=b.dataset.r;[...$("reasons").children].forEach(x=>x.style.outline=x===b?"3px solid var(--accent)":"")};
 $("dlgNo").onclick=()=>{$("dlg").hidden=true};
 $("dlgOk").onclick=async()=>{const r=$("ownReason").value.trim()||cxReason;$("dlg").hidden=true;await server("setStatus",KEY,cxId,"storniert",r);load()};
+let autoPr=!!LS.get("k_autopr",false),printedIds=LS.get("k_printed",[]),prQueue=[],prBusy=false;
+function applyAutoPr(){$("autoPr").textContent=autoPr?"🖨 Auto-Druck: AN":"🖨 Auto-Druck: aus";$("autoPr").classList.toggle("on",autoPr);$("autoPr").classList.toggle("green",autoPr)}
+applyAutoPr();
+$("autoPr").onclick=()=>{autoPr=!autoPr;LS.set("k_autopr",autoPr);
+  // beim Einschalten: was schon da ist, nicht nochmal drucken
+  if(autoPr)orders.forEach(o=>{if(!printedIds.includes(o.id))printedIds.push(o.id)});LS.set("k_printed",printedIds.slice(-200));applyAutoPr()};
+function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();printBon(id);setTimeout(()=>{prBusy=false;runPrQueue()},6000)}
 async function load(){
   try{
     const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);
     const fresh=o.filter(x=>x.status==="neu"&&!announced.has(x.id));
     fresh.forEach(x=>announced.add(x.id));
     if(fresh.length&&!first)beep();
-    first=false;orders=o;cfg=c;renderCfg();
+    const wasFirst=first;first=false;orders=o;cfg=c;renderCfg();
+    // 22.12. Auto-Druck: neue Bestellung -> Bon von selbst (nur auf diesem Geraet, wenn eingeschaltet; nie doppelt)
+    if(autoPr&&!wasFirst)fresh.forEach(x=>{if(!printedIds.includes(x.id)){printedIds.push(x.id);prQueue.push(x.id)}});
+    LS.set("k_printed",printedIds.slice(-200));runPrQueue();
     if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}
     $("sync").textContent="Live · zuletzt "+hm(new Date());
   }catch(e){$("sync").textContent="Keine Verbindung – versuche weiter …"}
