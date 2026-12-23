@@ -274,14 +274,16 @@ function renderCfg(){
   $("pause").textContent=cfg.paused?"⏸ PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
   // 14.11. Ender: Wartezeit + Belegung pro 15 Minuten
   const w=cfg.wait||20,cap=cfg.cap||5,S=cfg.slot||900000,L=cfg.load||{},now=Math.floor(Date.now()/S);
-  $("waits").innerHTML=WAITS.map(m=>`<button data-wait="${m}" aria-pressed="${m===w}">${m} Min</button>`).join("");
+  $("waits").innerHTML=WAITS.map(m=>`<button data-wait="${m}" aria-pressed="${m===w}">${WR(m)} Min</button>`).join("");
   $("loadT").textContent="Belegt pro 15 Minuten (Essen ohne Getränke, höchstens "+cap+" – ist es voll, bekommt der Kunde automatisch eine spätere Zeit)";
   let h="",c=0;for(let k=now;c<8&&k<now+400;k++){if(!openK(k))continue;c++;const u=L[k]||0,d=new Date(k*S);h+=`<span class="${u>=cap?"full":u>=cap-1?"mid":""}">${d.toDateString()===new Date().toDateString()?"":["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+" "}${hm(d)} · ${u}/${cap}${u>=cap?" voll":""}</span>`}
   $("loadRow").innerHTML=h;
   // Groß-Ansicht: was aus ist, steht direkt auf dem Knopf (Panel ist zugeklappt)
-  const so=cfg.soldOut||[];$("cfgBtn").textContent=so.length?"⚙ AUS: "+so.join(", ")+" · Wartezeit "+w+" Min":"⚙ Aus / Wartezeit "+w+" Min";$("cfgBtn").classList.toggle("hasout",so.length>0);
+  const so=cfg.soldOut||[];$("cfgBtn").textContent=so.length?"⚙ AUS: "+so.join(", ")+" · Wartezeit "+WR(w)+" Min":"⚙ Aus / Wartezeit "+WR(w)+" Min";$("cfgBtn").classList.toggle("hasout",so.length>0);
 }
 const WAITS=[20,30,45,60];
+// 23.12. Ender: Wartezeit als Spanne anzeigen (20-30, 30-45, 45-60, 60-75)
+const WR=m=>m+"–"+({20:30,30:45,45:60,60:75}[m]||m+15);
 $("waits").onclick=async e=>{const b=e.target.closest("[data-wait]");if(!b)return;cfg.wait=+b.dataset.wait;renderCfg();cfg=await server("setWait",KEY,+b.dataset.wait);renderCfg()};
 $("outs").onclick=async e=>{const b=e.target.closest("[data-out]");if(!b)return;const w=b.dataset.out;
   const l=cfg.soldOut.includes(w)?cfg.soldOut.filter(x=>x!==w):[...cfg.soldOut,w];cfg.soldOut=l;renderCfg();cfg=await server("setSoldOut",KEY,l);renderCfg()};
