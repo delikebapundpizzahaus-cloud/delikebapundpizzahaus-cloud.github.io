@@ -4,8 +4,8 @@
     "start_url":  "/stempel/",
     "scope":  "/stempel/",
     "display":  "standalone",
-    "background_color":  "#c4361c",
-    "theme_color":  "#c4361c",
+    "background_color":  "#0f6b74",
+    "theme_color":  "#0f6b74",
     "icons":  [
                   {
                       "type":  "image/png",
