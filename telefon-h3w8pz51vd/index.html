@@ -583,9 +583,8 @@ function renderCart(){
   <label class="f">Name${TEL?" vom Anrufer":""}<input id="nm" autocomplete="${TEL?"off":"name"}" value="${esc(cust.name)}" maxlength="60"></label>
   <label class="f">Telefon <span>${isL()?"· für den Fahrer · Phone":TEL?"· optional":"· für Rückfragen · Phone"}</span><input id="ph" type="tel" inputmode="tel" autocomplete="${TEL?"off":"tel"}" value="${esc(cust.phone)}" maxlength="30"></label>
   <label class="f">Hinweis <span>· optional</span><input id="nt" maxlength="200" placeholder="z. B. Allergie"></label>
-  ${TEL?"":`<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35;cursor:pointer"><input id="wa" type="checkbox" ${waOk?"checked":""} style="width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#25D366"><span>📲 <b>Ja, schickt mir Angebote per WhatsApp</b> an diese Nummer (ca. 1–2× im Monat). Abmelden jederzeit: einfach „Stop“ schreiben. <span style="color:#777">· Send me offers via WhatsApp (optional)</span></span></label>`}
   <div><div class="bt" style="margin-bottom:6px">${isL()?"Bezahlung an der Tür <span>· Pay at the door</span>":"Bezahlung im Laden <span>· Pay in the shop</span>"}</div>
-  <div class="chips"><button class="chip" data-pay="bar" aria-pressed="${pay==="bar"}">💶 Bar · Cash</button><button class="chip" data-pay="karte" aria-pressed="${pay==="karte"}">💳 Karte · Card</button></div>${isL()?`<p class="note" style="margin:4px 0 0">Bei Lieferung zahlst du an der Tür – bar oder mit Karte.</p>`:""}</div>
+  <div class="chips"><button class="chip" data-pay="bar" aria-pressed="${pay==="bar"}">💶 Bar · Cash</button><button class="chip" data-pay="karte" aria-pressed="${pay==="karte"}">💳 Karte · Card</button>${PAYON()?`<button class="chip" data-pay="online" aria-pressed="${pay==="online"}">🌐 Online bezahlen · Pay online</button>`:""}</div>${pay==="online"&&PAYON()?`<p class="note" style="margin:4px 0 0">Nach „Jetzt bestellen“ kommt die sichere Bezahlseite von SumUp. Die Küche bekommt deine Bestellung, sobald sie bezahlt ist.</p>`:isL()?`<p class="note" style="margin:4px 0 0">Bei Lieferung zahlst du an der Tür – bar oder mit Karte.</p>`:""}</div>
   ${outs.length?`<p class="err">Gerade aus: ${outs.map(l=>esc(l.name)).join(", ")}. Bitte entfernen oder ändern.</p>`:""}
   ${err?`<p class="err">${esc(err)}</p>`:""}
   <button class="big" data-send ${!cart.length||!sl.length||sending||outs.length||low?"disabled":""}>${sending?"Wird gesendet …":(TEL?"📞 An Küche senden · ":"Jetzt bestellen · Order now · ")+eur(sum+fee)}</button>
@@ -601,7 +600,8 @@ function onCart(e){
   if(b=e.target.closest("[data-ort]")){keep();ort=b.dataset.ort;renderCart();return}
   if(e.target.closest("[data-send]"))send();
 }
-let noteDraft="",waOk=!TEL&&LS.get("deli_wa",false)===true;
+// 23.12. Ender: WhatsApp raus, alles nur ueber die Bestellseite
+let noteDraft="",waOk=false;
 function keep(){if($("wa"))waOk=$("wa").checked;const g=id=>$(id)?$(id).value:null;if(g("nm")!==null)cust.name=g("nm");if(g("ph")!==null)cust.phone=g("ph");if(g("nt")!==null)noteDraft=g("nt");if(g("pk"))pickupSel=g("pk");if(g("ad")!==null)addr=g("ad")}
 async function send(){
   keep();err="";
@@ -613,19 +613,24 @@ async function send(){
   if(err){renderCart();$("nt").value=noteDraft;return}
   if(!TEL){LS.set("deli_cust",cust);LS.set("deli_wa",waOk);if(isL()){LS.set("deli_addr",addr);LS.set("deli_ort",ort)}}sending=true;renderCart();
   try{
+    if(pay==="online"&&!PAYON())pay="bar";
     const r=await server("saveOrder",{name:cust.name,phone:cust.phone,note:noteDraft,pay:pay,pickup:pickupSel,tel:TELK,mode:isL()?"liefer":"abhol",address:isL()?addr.trim():"",ort:isL()?ort:"",inEcht:isL()&&ort==="Echterdingen",wa:!TEL&&waOk,
       lines:cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}))});
     const sub=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sub),sum=typeof r.total==="number"?r.total:sub+fee;
     const stN=Math.floor((sum-(Number(r.fee)||fee||0))/10+1e-9);if(!TEL&&!LS.get("deli_stamp","")){stampPh=cust.phone;stampD=null}
-    LS.set(P+"last",{id:r.id,no:r.no,pickup:r.pickup,stN,sum,fee,pay:pay,name:cust.name,mode:isL()?"liefer":"abhol",address:isL()?addr.trim()+", "+ort:""});
+    LS.set(P+"last",{id:r.id,no:r.no,pickup:r.pickup,stN,sum,fee,pay:pay,payUrl:r.payUrl||"",name:cust.name,mode:isL()?"liefer":"abhol",address:isL()?addr.trim()+", "+ort:""});
     if(!TEL)LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
-    cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort=""}showDone();
+    cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort=""}
+    if(r.payUrl){location.href=r.payUrl;return}showDone();
   }catch(e2){sending=false;err=(e2&&e2.message)||"Senden hat nicht geklappt. Bitte nochmal tippen oder anrufen: 0711 44038178";renderCart()}
 }
 // ---------- Bestätigung ----------
 let statusTimer=null;
-const ST={neu:"Bestellung ist angekommen · Received","in Arbeit":"Wird zubereitet · Preparing",fertig:"Fertig zum Abholen · Ready",abgeholt:"Abgeholt · Picked up",storniert:"Storniert · Bitte anrufen: 0711 44038178"};
+const ST={zahlung:"Zahlung noch offen · Payment pending",neu:"Bestellung ist angekommen · Received","in Arbeit":"Wird zubereitet · Preparing",fertig:"Fertig zum Abholen · Ready",abgeholt:"Abgeholt · Picked up",storniert:"Storniert · Bitte anrufen: 0711 44038178"};
 function showDone(){openSheet("done")}
+// 23.12. Ender: Online bezahlen mit SumUp (nur wenn in der Kueche eingeschaltet, nie bei Telefon)
+function PAYON(){return !TEL&&!!(CFG&&CFG.onlinePay)}
+function payTxt(o,st){return o.pay==="online"?(st==="zahlung"?"Online – noch nicht bezahlt":"Online bezahlt ✓"):(o.pay==="karte"?"Karte":"Bar")+" "+(o.mode==="liefer"?"bei Lieferung":"bei Abholung")}
 // 06.12. Ender: nach Abholung/Lieferung fragen, ob alles gepasst hat, und um Google-Bewertung bitten.
 // Google-Knopf bekommen ALLE (Google erlaubt nicht, nur zufriedene Kunden zu fragen). Kritik geht nur an uns (Tagesbericht).
 const REVIEW_URL="https://g.page/r/CXRQeSHImx7VEBE/review";
@@ -664,7 +669,7 @@ function renderDone(st,reason,removed,total,pk){
   if(TEL){
     $("sheet").innerHTML=`<div class="done"><div>📞 An die Küche gesendet</div><div class="no">${o.no}</div>
     <div style="font-size:20px">${esc(o.name||"")} · ${o.mode==="liefer"?'<i class="moped"></i> Lieferung ca.':'<i class="bag"></i> Abholung'} <b>${when(new Date(o.pickup))} Uhr</b></div>${o.mode==="liefer"?`<div><b>${esc(o.address)}</b></div>`:""}
-    <div>${eur(o.sum)} · ${o.pay==="karte"?"Karte":"Bar"}</div>
+    <div>${eur(o.sum)} · ${payTxt(o,"")}</div>
     <p class="note">Dem Anrufer sagen: Nummer ${o.no}, ${o.mode==="liefer"?"Lieferung ca. "+when(new Date(o.pickup))+" Uhr, "+eur(o.sum)+(o.fee?" inkl. "+eur(o.fee)+" Liefergebühr":""):"abholen um "+when(new Date(o.pickup))+" Uhr"}.</p>
     <button class="big" data-new>Nächste Telefon-Bestellung</button></div>`;
     return;
@@ -682,7 +687,8 @@ function renderDone(st,reason,removed,total,pk){
   <div class="st ${st==="fertig"||st==="abgeholt"?"fertig":""}">${st==="abgeholt"&&o.mode==="liefer"?"Geliefert · Delivered":ST[st||"neu"]||ST.neu}</div>
   ${st==="abgeholt"&&(LS.get(P+"fbq",{}).id===o.id)&&(!LS.get(P+"fbq",{}).r||fbStep!=="ask")?fbHTML():""}
   ${removed&&removed.length?`<div style="background:var(--late-soft);color:var(--late);border-radius:10px;padding:10px 12px;font-weight:700">Leider aus, gestrichen · Not available: ${esc(removed.join(", "))}</div>`:""}
-  <div>${eur(typeof total==="number"&&removed&&removed.length?total:o.sum)} · ${o.pay==="karte"?"Karte":"Bar"} ${o.mode==="liefer"?"bei Lieferung":"bei Abholung"}${o.fee?" · inkl. "+eur(o.fee)+" Liefergebühr":""}</div>
+  ${st==="zahlung"?`<div class="note" style="font-weight:700">Bitte noch bezahlen – erst dann geht deine Bestellung an die Küche. · Please complete payment.</div>${o.payUrl?`<a class="big" href="${esc(o.payUrl)}">🌐 Jetzt bezahlen · Pay now</a>`:""}`:""}
+  <div>${eur(typeof total==="number"&&removed&&removed.length?total:o.sum)} · ${payTxt(o,st)}${o.fee?" · inkl. "+eur(o.fee)+" Liefergebühr":""}</div>
   ${o.stN?`<div class="note" style="font-weight:700;color:#5a4300">⭐ ${st==="abgeholt"?"Gutgeschrieben":"Nach "+(o.mode==="liefer"?"der Lieferung":"der Abholung")+" bekommst du"}: ${o.stN} Stempel auf deine Stempelkarte</div>`:""}
   <p class="note">Tübinger Str. 8, Echterdingen · 0711 44038178</p>
   <button class="big" data-new>Neue Bestellung · New order</button></div>`;
@@ -690,7 +696,7 @@ function renderDone(st,reason,removed,total,pk){
   if(st!=="abgeholt")statusTimer=setTimeout(pollStatus,15000);
 }
 async function pollStatus(){const o=LS.get(P+"last",null);if(TEL||!o||sheetMode!=="done")return;
-  try{const s=await server("orderStatus",o.id);if(sheetMode==="done")renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total,s&&s.pickup)}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
+  try{const s=await server("orderStatus",o.id);if(s&&s.payUrl&&s.payUrl!==o.payUrl){o.payUrl=s.payUrl;LS.set(P+"last",o)}if(sheetMode==="done")renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total,s&&s.pickup)}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
 function render(){if(sheetMode==="pick")renderPick();else if(sheetMode==="cart")renderCart();else if(sheetMode==="done")renderDone();else if(sheetMode==="fb")renderFb();else if(sheetMode==="stamp")renderStamp();}
 
 // ---------- 13.12. Ender: eigene Stempelkarte + Angebot ----------
