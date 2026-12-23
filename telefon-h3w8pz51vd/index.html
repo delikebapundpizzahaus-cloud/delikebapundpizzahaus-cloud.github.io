@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><script>window.DELI_API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";</script><link rel="icon" type="image/png" sizes="32x32" href="/icons/telefon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/telefon-192.png"><link rel="apple-touch-icon" href="/icons/telefon-apple-180.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="DELI Telefon"><meta name="theme-color" content="#1f5fd1">
 <title>DELI Kebap · Online bestellen</title>
 <style>
-:root{--bg:#f3f1ee;--surface:#fff;--fg:#1d1a18;--muted:#6b635d;--line:#ddd7d1;--accent:#c4361c;--accent-fg:#fff;--accent-soft:#f8e2dc;
+:root{--bg:#f3f1ee;--surface:#fff;--fg:#1d1a18;--muted:#6b635d;--line:#ddd7d1;--accent:#d40000;--accent-fg:#fff;--accent-soft:#fde2e2;
 --ok:#2e6b3c;--ok-soft:#e1efe4;--warn:#9a5b00;--warn-soft:#f8ebd2;--late:#b3261e;--late-soft:#f9dedb;
 --display:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box}
@@ -20,22 +20,22 @@ header{background:var(--surface);border-bottom:1px solid var(--line)}
 .open{font-size:14px;font-weight:700;padding:8px 12px;border-radius:10px;margin:0 0 12px}
 .open.yes{background:var(--ok-soft);color:var(--ok)}
 .open.no{background:var(--late-soft);color:var(--late)}
-.outnote{font-size:15px;font-weight:800;padding:10px 12px;border-radius:10px;margin:0 0 12px;background:#fff1e0;color:#9a4300;border:2px solid #f0a040}.outnote:empty{display:none}
-.jubinote{display:block;width:100%;text-align:left;font:inherit;padding:14px 14px 12px;border-radius:14px;margin:0 0 12px;background:linear-gradient(135deg,#c4361c,#7a1d0e);color:#fff;border:0;box-shadow:0 4px 14px rgba(122,29,14,.25);cursor:pointer}.jubinote[hidden]{display:none}
+.outnote{font-size:15px;font-weight:800;padding:10px 12px;border-radius:10px;margin:0 0 12px;background:#fff0f0;color:#a00000;border:2px solid #e88a8a}.outnote:empty{display:none}
+.jubinote{display:block;width:100%;text-align:left;font:inherit;padding:14px 14px 12px;border-radius:14px;margin:0 0 12px;background:linear-gradient(135deg,#d40000,#8a0000);color:#fff;border:0;box-shadow:0 4px 14px rgba(138,0,0,.25);cursor:pointer}.jubinote[hidden]{display:none}
 .jubinote .jt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .jubinote .jb{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:.02em;color:#ffd54f}
 .jubinote .jd{font-size:13px;font-weight:700;opacity:.95}
 .jubinote .jp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
 @media (min-width:600px){.jubinote .jp{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.jubinote .jp span{background:#fff;color:#7a1d0e;border-radius:10px;padding:8px 10px;display:grid;gap:2px}
+.jubinote .jp span{background:#fff;color:#8a0000;border-radius:10px;padding:8px 10px;display:grid;gap:2px}
 .jubinote .jp small{font-size:12px;font-weight:700;color:#6b5a55}
-.jubinote .jp b{font-family:var(--display);font-size:26px;line-height:1;color:#c4361c}
+.jubinote .jp b{font-family:var(--display);font-size:26px;line-height:1;color:#d40000}
 .jubinote .jc{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:800}
-.jubinote .jc span{background:#ffd54f;color:#7a1d0e;border-radius:999px;padding:7px 14px;white-space:nowrap}
+.jubinote .jc span{background:#ffd54f;color:#8a0000;border-radius:999px;padding:7px 14px;white-space:nowrap}
 .item s{color:var(--muted);font-weight:400;margin-right:4px}
-.item .jz{color:#c4361c;font-weight:800}
-.item .jt2{display:inline-block;background:#ffd54f;color:#7a1d0e;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
-.cats button{position:relative}.cats button .cj{position:absolute;top:2px;right:2px;background:#c4361c;color:#fff;font:800 11px/1 var(--body);border-radius:999px;padding:3px 5px}
+.item .jz{color:#d40000;font-weight:800}
+.item .jt2{display:inline-block;background:#ffd54f;color:#8a0000;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.cats button{position:relative}.cats button .cj{position:absolute;top:2px;right:2px;background:#d40000;color:#fff;font:800 11px/1 var(--body);border-radius:999px;padding:3px 5px}
 .lunchnote{font-size:15px;font-weight:700;padding:10px 12px;border-radius:10px;margin:0 0 12px;background:#e8f5ec;color:#0a5a2c;border:2px solid #7cc493}.lunchnote:empty{display:none}
 .item small.o{display:block;color:#9a4300;font-weight:700}
 .cats{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 16px;margin:0 -16px;scrollbar-width:none}
@@ -130,14 +130,14 @@ a.big{display:block;text-align:center;text-decoration:none;box-sizing:border-box
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:30}
 footer{margin-top:24px;font-size:13px;color:var(--muted)}
 /* 13.12. Ender: eigene Stempelkarte + Angebot */
-.stampbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid #c4361c;background:#fff;color:#1d1a18;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:10px 14px;margin:12px 0 0;font:inherit}
-.stampbtn .si{font-size:30px;line-height:1}.stampbtn b{display:block;font-family:var(--display);font-size:20px;color:#c4361c}.stampbtn small{color:#6b635d}
-.stamptop .stampbtn{margin:12px 0 0}.revtop{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:10px 14px;border:2px solid #e3e4e8;border-radius:14px;background:#fff;color:#1d1a18;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.06)}.revtop[hidden]{display:none}.revtop .rs{color:#f4b400;font-size:20px;letter-spacing:1px;white-space:nowrap}.revtop b{display:block;font-size:16px}.revtop small{display:block;color:#6b635d;font-size:13px}.revtop .rb{margin-left:auto;background:#1a73e8;color:#fff;font-weight:800;border-radius:999px;padding:6px 12px;white-space:nowrap}.stampbtn .sn{margin-left:auto;background:#c4361c;color:#fff;font-weight:800;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.stampbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid #d40000;background:#fff;color:#1d1a18;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:10px 14px;margin:12px 0 0;font:inherit}
+.stampbtn .si{font-size:30px;line-height:1}.stampbtn b{display:block;font-family:var(--display);font-size:20px;color:#d40000}.stampbtn small{color:#6b635d}
+.stamptop .stampbtn{margin:12px 0 0}.revtop{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:10px 14px;border:2px solid #e3e4e8;border-radius:14px;background:#fff;color:#1d1a18;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.06)}.revtop[hidden]{display:none}.revtop .rs{color:#f4b400;font-size:20px;letter-spacing:1px;white-space:nowrap}.revtop b{display:block;font-size:16px}.revtop small{display:block;color:#6b635d;font-size:13px}.revtop .rb{margin-left:auto;background:#1a73e8;color:#fff;font-weight:800;border-radius:999px;padding:6px 12px;white-space:nowrap}.stampbtn .sn{margin-left:auto;background:#d40000;color:#fff;font-weight:800;border-radius:999px;padding:6px 12px;white-space:nowrap}
 .offer{border-radius:14px;padding:12px 14px;margin:12px 0 0;background:#0a7a3a;color:#fff;font-weight:700;display:flex;gap:10px;align-items:flex-start}
 .offer .oi{font-size:26px;line-height:1}.offer small{display:block;font-weight:400;opacity:.9}
 .scard{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;background:#fff8dc;border:2px dashed #e0b100;border-radius:16px;padding:14px}
 .scard span{aspect-ratio:1;border-radius:50%;border:3px solid #e0b100;display:grid;place-items:center;font-size:26px;background:#fff;color:#e0b100;font-weight:800}
-.scard span.on{background:#c4361c;border-color:#c4361c;color:#fff}
+.scard span.on{background:#d40000;border-color:#d40000;color:#fff}
 .scard span.gift{border-style:dashed}
 .sinfo{text-align:center;font-size:18px;font-weight:700}
 .sinfo.win{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:12px}
