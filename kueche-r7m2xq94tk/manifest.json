@@ -2,8 +2,8 @@
     "name":  "DELI KÃ¼che",
     "short_name":  "DELI KÃ¼che",
     "display":  "standalone",
-    "background_color":  "#b85a12",
-    "theme_color":  "#b85a12",
+    "background_color":  "#2b2f36",
+    "theme_color":  "#2b2f36",
     "icons":  [
                   {
                       "type":  "image/png",
