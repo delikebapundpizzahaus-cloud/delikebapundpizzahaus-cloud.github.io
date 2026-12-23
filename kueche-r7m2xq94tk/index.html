@@ -123,6 +123,7 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
   <button class="btn" id="autoPr">🖨 Auto-Druck: aus</button>
   <button class="btn stb" id="stampOpen">⭐ Stempel</button>
   <button class="btn" id="offerOpen">📣 Angebot</button>
+  <button class="btn" id="payOpen">🌐 Online-Zahlung</button>
   <button class="btn cfgb bigonly" id="cfgBtn">⚙ Aus / Wartezeit</button>
   <button class="btn" id="bigBtn">🔍 Schrift: Groß</button></div>
 <div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus)</b><div class="outs" id="outs"></div></div>
@@ -252,6 +253,9 @@ applyBig();
 $("bigBtn").onclick=()=>{big=!big;LS.set("k_big",big);applyBig()};
 $("cfgBtn").onclick=()=>{document.body.classList.toggle("showcfg");$("cfgBtn").classList.toggle("on",document.body.classList.contains("showcfg"))};
 $("showDone").onclick=()=>{showDone=!showDone;$("showDone").classList.toggle("on",showDone);render()};
+// 23.12. Ender: Online bezahlen (SumUp) - geheimen Schluessel hier eintragen, leer = aus
+$("payOpen").onclick=async()=>{const on=!!cfg.onlinePay;const v=prompt(on?"Online-Zahlung ist AN.\nZum Ausschalten: Feld leer lassen und OK.\nAbbrechen = bleibt an.":"Online-Zahlung einschalten:\nGeheimen SumUp-Schlüssel hier einfügen (beginnt mit sup_sk_) und OK.","");if(v===null)return;
+  try{const r=await server("setSumupKey",KEY,v.trim());alert(r.on?"✓ Online-Zahlung ist AN. Kunden sehen jetzt \"Online bezahlen\".":"Online-Zahlung ist AUS.");load()}catch(e){alert((e&&e.message)||"Hat nicht geklappt.")}};
 $("pause").onclick=async()=>{cfg=await server("setPaused",KEY,!cfg.paused);renderCfg()};
 // 13.12. Ender: Lieferung jederzeit aus-/einschalten (Abholung laeuft weiter)
 async function setDeliv(m){$("dDlg").hidden=true;$("deliv").disabled=true;$("deliv").innerHTML="<i class=\"moped\"></i> Moment …";
@@ -263,7 +267,7 @@ $("deliv").onclick=()=>{if(cfg.delivOff){setDeliv("");return}
 $("dNo").onclick=()=>{$("dDlg").hidden=true};
 $("dDlg").onclick=e=>{const b=e.target.closest("[data-doff]");if(b)setDeliv(b.dataset.doff)};
 function renderCfg(){
-  if(!$("deliv").disabled){$("deliv").innerHTML=cfg.delivOff?"<i class=\"moped\"></i> Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"<i class=\"moped\"></i> Lieferung AN – ausschalten";
+  $("payOpen").textContent=cfg.onlinePay?"🌐 Online-Zahlung AN":"🌐 Online-Zahlung aus";if(!$("deliv").disabled){$("deliv").innerHTML=cfg.delivOff?"<i class=\"moped\"></i> Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"<i class=\"moped\"></i> Lieferung AN – ausschalten";
     $("deliv").classList.toggle("red",!!cfg.delivOff);$("deliv").classList.toggle("green",!cfg.delivOff)}
   $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>`<button data-out="${esc(w)}" aria-pressed="${cfg.soldOut.includes(w)}">${cfg.soldOut.includes(w)?"✕ ":""}${esc(w)}</button>`).join("");
   $("pause").textContent=cfg.paused?"⏸ PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
@@ -293,7 +297,7 @@ function bonText(o){
   if(o.note)L.push(["b","HINWEIS: "+o.note]);
   if(o.fee)L.push(["","Liefergebühr "+eur(o.fee)]);
   L.push(["big","SUMME "+eur(o.total)]);
-  L.push(["b",(o.pay==="karte"?"KARTE":"BAR")+(o.mode==="liefer"?" bei Lieferung":" bei Abholung")]);
+  L.push(["b",o.pay==="online"?"ONLINE BEZAHLT - nichts kassieren":(o.pay==="karte"?"KARTE":"BAR")+(o.mode==="liefer"?" bei Lieferung":" bei Abholung")]);
   return L;
 }
 const REVIEW_URL="https://g.page/r/CXRQeSHImx7VEBE/review";
@@ -338,7 +342,7 @@ function ticket(o,first){
   ${o.mode==="liefer"?`<div class="adr"><i class="moped"></i> <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(adrFull(o))}">${esc(adrFull(o))} · 🗺 Route</a></div>`:""}
   ${o.note?`<div class="nt">Hinweis: ${esc(o.note)}</div>`:""}
   ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
-  <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${o.pay==="karte"?"KARTE":"BAR"} ${o.mode==="liefer"?"bei Lieferung":"bei Abholung"}</b></div>
+  <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${o.pay==="online"?"✅ ONLINE BEZAHLT – nichts kassieren":(o.pay==="karte"?"KARTE":"BAR")+" "+(o.mode==="liefer"?"bei Lieferung":"bei Abholung")}</b></div>
   <div class="acts">${next?`<button class="main" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
     ${open?`<button class="tbtn" data-tm="${o.id}">⏰ Zeit ändern</button>`:""}
     ${["neu","in Arbeit","fertig"].includes(o.status)?`<button class="cx" data-cx="${o.id}">Stornieren</button>`:""}
