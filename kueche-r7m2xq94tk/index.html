@@ -118,7 +118,7 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
   <button class="btn" id="sound">🔇 Ton einschalten</button>
   <button class="btn" id="kind">🎵 Ton: Klingel</button>
   <button class="btn" id="pause">Online-Bestellung pausieren</button>
-  <button class="btn" id="deliv">🚗 Lieferung …</button>
+  <button class="btn" id="deliv">🛵 Lieferung …</button>
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
   <button class="btn" id="autoPr">🖨 Auto-Druck: aus</button>
   <button class="btn stb" id="stampOpen">⭐ Stempel</button>
@@ -149,7 +149,7 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
   <div class="acts"><button class="sred" id="tOk">Speichern</button><button id="tNo">Abbrechen</button></div>
 </div></div>
 <div class="dlg-bg" id="dDlg" hidden><div class="dlg">
-  <h3>🚗 Lieferung ausschalten?</h3>
+  <h3>🛵 Lieferung ausschalten?</h3>
   <div>Kunden können dann nur noch abholen.</div>
   <div class="nt" id="dOpen" style="color:var(--warn)"></div>
   <div class="rs"><button data-doff="heute">Nur heute aus<br><small>geht morgen von selbst wieder an</small></button>
@@ -254,7 +254,7 @@ $("cfgBtn").onclick=()=>{document.body.classList.toggle("showcfg");$("cfgBtn").c
 $("showDone").onclick=()=>{showDone=!showDone;$("showDone").classList.toggle("on",showDone);render()};
 $("pause").onclick=async()=>{cfg=await server("setPaused",KEY,!cfg.paused);renderCfg()};
 // 13.12. Ender: Lieferung jederzeit aus-/einschalten (Abholung laeuft weiter)
-async function setDeliv(m){$("dDlg").hidden=true;$("deliv").disabled=true;$("deliv").textContent="🚗 Moment …";
+async function setDeliv(m){$("dDlg").hidden=true;$("deliv").disabled=true;$("deliv").textContent="🛵 Moment …";
   try{cfg=await server("setDelivOff",KEY,m)}catch(e){alert("Hat nicht geklappt. Bitte nochmal tippen.")}
   $("deliv").disabled=false;renderCfg()}
 $("deliv").onclick=()=>{if(cfg.delivOff){setDeliv("");return}
@@ -263,7 +263,7 @@ $("deliv").onclick=()=>{if(cfg.delivOff){setDeliv("");return}
 $("dNo").onclick=()=>{$("dDlg").hidden=true};
 $("dDlg").onclick=e=>{const b=e.target.closest("[data-doff]");if(b)setDeliv(b.dataset.doff)};
 function renderCfg(){
-  if(!$("deliv").disabled){$("deliv").textContent=cfg.delivOff?"🚗 Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"🚗 Lieferung AN – ausschalten";
+  if(!$("deliv").disabled){$("deliv").textContent=cfg.delivOff?"🛵 Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"🛵 Lieferung AN – ausschalten";
     $("deliv").classList.toggle("red",!!cfg.delivOff);$("deliv").classList.toggle("green",!cfg.delivOff)}
   $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>`<button data-out="${esc(w)}" aria-pressed="${cfg.soldOut.includes(w)}">${cfg.soldOut.includes(w)?"✕ ":""}${esc(w)}</button>`).join("");
   $("pause").textContent=cfg.paused?"⏸ PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
@@ -332,10 +332,10 @@ function ticket(o,first){
   const next=o.status==="neu"?["in Arbeit","Annehmen · In Arbeit"]:o.status==="in Arbeit"?["fertig","Fertig"]:o.status==="fertig"?["abgeholt",o.mode==="liefer"?"Geliefert + kassiert":"Abgeholt + kassiert"]:null;
   const open=["neu","in Arbeit","fertig"].includes(o.status),act=o.lines.filter(l=>!l.removed),nDone=act.filter(l=>l.done).length;
   return `<article class="tk ${cls}${late?" late":""}${!seen.has(o.id)&&o.status==="neu"?" new":""}">${first?`<div class="nextp">▶ ALS NÄCHSTES</div>`:""}
-  <div class="th"><div><div class="no">Nr. ${o.no}${o.src==="tel"?`<span class="telp">📞 TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp">🚗 LIEFERUNG</span>`:""}</div><div class="who">${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">📞 ${esc(o.phone)}</a>`:""}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb">🚗 Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
+  <div class="th"><div><div class="no">Nr. ${o.no}${o.src==="tel"?`<span class="telp">📞 TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp">🛵 LIEFERUNG</span>`:""}</div><div class="who">${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">📞 ${esc(o.phone)}</a>`:""}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb">🛵 Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
   <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
   ${open&&act.length>1?`<div class="lnc" style="font-size:15px;color:${nDone===act.length?"#0a7a3a":"#7a4b00"}">${nDone} von ${act.length} fertig${nDone===act.length?" ✓ alles fertig":""}</div>`:""}
-  ${o.mode==="liefer"?`<div class="adr">🚗 <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(adrFull(o))}">${esc(adrFull(o))} · 🗺 Route</a></div>`:""}
+  ${o.mode==="liefer"?`<div class="adr">🛵 <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(adrFull(o))}">${esc(adrFull(o))} · 🗺 Route</a></div>`:""}
   ${o.note?`<div class="nt">Hinweis: ${esc(o.note)}</div>`:""}
   ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
   <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${o.pay==="karte"?"KARTE":"BAR"} ${o.mode==="liefer"?"bei Lieferung":"bei Abholung"}</b></div>
@@ -381,7 +381,7 @@ function tmShow(){const o=orders.find(x=>x.id===tmId);if(!o)return;const w=o.mod
   $("tNow").innerHTML=`Bisher: <b>${w} ${hm(tmOld)} Uhr</b>`+(tmNew&&tmNew.getTime()!==tmOld.getTime()?` → <b style="font-size:22px;color:var(--warn)">neu ${hm(tmNew)} Uhr</b>`:"");
   $("tIn").value=tmNew?hm(tmNew):"";$("tOk").disabled=!tmNew||tmNew.getTime()===tmOld.getTime()}
 function openTime(id){const o=orders.find(x=>x.id===id);if(!o)return;tmId=id;tmOld=new Date(o.pickup);tmNew=null;
-  $("tT").textContent="Nr. "+o.no+" · "+(o.mode==="liefer"?"🚗 Lieferzeit":"Abholzeit")+" ändern";
+  $("tT").textContent="Nr. "+o.no+" · "+(o.mode==="liefer"?"🛵 Lieferzeit":"Abholzeit")+" ändern";
   $("tBtns").innerHTML=[-10,10,15,20,30,45].map(m=>`<button data-tadd="${m}">${m>0?"+":"−"}${Math.abs(m)} Min</button>`).join("");
   $("tMsg").textContent="Der Kunde sieht die neue Zeit auf seiner Bestellseite. Bei Telefon-Bestellungen bitte anrufen.";
   $("tDlg").hidden=false;tmShow()}
