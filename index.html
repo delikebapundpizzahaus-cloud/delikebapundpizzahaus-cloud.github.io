@@ -446,7 +446,7 @@ function renderOpen(){
   $("lunchNote").textContent=false&&(m<750||m>=h[1]-10)?"🕛 Mittags viel los? Jetzt schon für 12:00 vorbestellen und ohne Warten abholen · Pre-order your lunch, skip the line":"";
   if(CFG.paused&&!TEL){e.className="open no";e.textContent="Online-Bestellung gerade pausiert · Bitte anrufen: 0711 44038178";return false}
   if(LIEF&&!DOFF()&&!TEL&&!(m>=h[0]&&m<h[1]-10)&&delivK(now)){e.className="open yes";e.innerHTML="<i class=\"moped\"></i> Jetzt liefern lassen · Abholung geschlossen · Delivery open";}
-  else if(m>=h[0]&&m<h[1]-10){e.className="open yes";e.textContent="Jetzt geöffnet · Abholung in ca. "+WAIT()+" Minuten · Open now";}
+  else if(m>=h[0]&&m<h[1]-10){e.className="open yes";e.textContent="Jetzt geöffnet · Abholung in ca. "+WAIT()+"–"+({20:30,30:45,45:60,60:75}[WAIT()]||WAIT()+15)+" Minuten · Open now";}
   else if(s.length&&sameDay(s[0],now)){e.className="open yes";e.textContent="Noch geschlossen · Vorbestellen ab "+hm(s[0])+" Uhr möglich · Pre-order";}
   else if(s.length){e.className="open yes";e.textContent="Jetzt geschlossen · Du kannst schon für "+dayLabel(s[0])+" ab "+hm(s[0])+" Uhr vorbestellen · Pre-order";}
   else{e.className="open no";e.textContent="Heute geschlossen · Online-Bestellung wieder ab morgen · Closed today";}
