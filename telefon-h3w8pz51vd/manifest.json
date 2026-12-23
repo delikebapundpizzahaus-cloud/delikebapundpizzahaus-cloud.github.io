@@ -2,8 +2,8 @@
     "name":  "DELI Telefon-Bestellung",
     "short_name":  "DELI Telefon",
     "display":  "standalone",
-    "background_color":  "#1f5fd1",
-    "theme_color":  "#1f5fd1",
+    "background_color":  "#1d3f73",
+    "theme_color":  "#1d3f73",
     "icons":  [
                   {
                       "type":  "image/png",
