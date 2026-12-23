@@ -426,7 +426,7 @@ function renderModes(){const el=$("modes");if(!el)return;el.hidden=TEL||!LIEF;if
   if(DOFF()==="immer"&&dmode==="liefer")dmode="abhol";
   const off=DOFF(),l=isL();
   el.innerHTML=`<button type="button" data-mode="abhol" aria-pressed="${!l}"><span class="mi bag" role="img" aria-label="Tüte"></span>Abholen<small>Pick-up · Tübinger Str. 8</small></button>`+
-    `<button type="button" data-mode="liefer" aria-pressed="${l}" ${off==="immer"?"disabled":""}><span class="mi moped" role="img" aria-label="Roller"></span>Lieferung<small>${off==="immer"?"Im Moment keine Lieferung":off?"Heute keine Lieferung":"Delivery · bis ca. 5 km"}</small></button>`}
+    `<button type="button" data-mode="liefer" aria-pressed="${l}" ${off==="immer"?"disabled":""}><span class="mi moped" role="img" aria-label="Roller"></span>Lieferung<small>${off==="immer"?"Im Moment keine Lieferung":off?"Heute keine Lieferung":"Delivery"}</small></button>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||b.disabled)return;
   dmode=b.dataset.mode;pickupSel="";renderModes();renderOpen();
   if(sheetMode==="cart")renderCart();
