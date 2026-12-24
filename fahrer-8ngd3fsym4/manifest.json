@@ -1,0 +1,20 @@
+{
+    "name":  "DELI Fahrer",
+    "short_name":  "DELI Fahrer",
+    "display":  "standalone",
+    "background_color":  "#0a7a3a",
+    "theme_color":  "#0a7a3a",
+    "icons":  [
+                  {
+                      "type":  "image/png",
+                      "sizes":  "192x192",
+                      "src":  "/icons/fahrer-192.png"
+                  },
+                  {
+                      "purpose":  "any",
+                      "type":  "image/png",
+                      "sizes":  "512x512",
+                      "src":  "/icons/fahrer-512.png"
+                  }
+              ]
+}
