@@ -279,9 +279,9 @@ const HOURS={0:[720,1260],1:[660,1260],2:[660,1260],3:[660,1260],4:[660,1260],5:
 const CLOSED=["2026-12-24"];
 // 06.12. Ender: Silvester 31.12. nur bis 18 Uhr (Abholung 11-18, Lieferung 14-18)
 // 06.12. Ender: Neujahr 01.01. ab 13 Uhr (Feiertag 13-20), Lieferung wie immer freitags
-const EXTRA={"2026-12-31":[660,1080],"2027-01-01":[780,1200]};CLOSED.forEach(k=>EXTRA[k]=[0,0]);
+const HOL={"2026-12-25":"1. Weihnachtstag","2026-12-26":"2. Weihnachtstag","2027-01-01":"Neujahr","2027-01-06":"Heilige Drei Könige","2027-03-26":"Karfreitag","2027-03-29":"Ostermontag","2027-05-01":"1. Mai","2027-05-06":"Christi Himmelfahrt","2027-05-17":"Pfingstmontag","2027-05-27":"Fronleichnam","2027-10-03":"Tag der Deutschen Einheit","2027-11-01":"Allerheiligen","2027-12-25":"1. Weihnachtstag","2027-12-26":"2. Weihnachtstag"};const EXTRA={"2026-12-31":[660,1080]};Object.keys(HOL).forEach(k=>EXTRA[k]=[780,1200]);CLOSED.forEach(k=>EXTRA[k]=[0,0]);
 const DX={"2026-12-31":[840,1080]};
-const NOTES=[["2026-12-24","haben wir geschlossen – keine Abholung und keine Lieferung · Closed"],["2026-12-31","(Silvester) haben wir nur bis 18 Uhr geöffnet, auch Lieferung · Open until 6 pm"],["2027-01-01","(Neujahr) öffnen wir erst um 13 Uhr · Opening at 1 pm"]];
+const NOTES=[["2026-12-24","haben wir geschlossen – keine Abholung und keine Lieferung · Closed"],["2026-12-31","(Silvester) haben wir nur bis 18 Uhr geöffnet, auch Lieferung · Open until 6 pm"]].concat(Object.keys(HOL).map(k=>[k,"("+HOL[k]+") haben wir von 13 bis 20 Uhr geöffnet · Open 1–8 pm"])).sort((a,b)=>a[0]<b[0]?-1:1);
 const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const isClosed=d=>CLOSED.includes(dkey(d));
 const hoursFor=d=>EXTRA[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")]||HOURS[d.getDay()];
@@ -442,7 +442,7 @@ function renderOpen(){
   const e=$("openState");
   // 14.11. Ender: Mittags kommt alles gleichzeitig -> zum Vorbestellen einladen (bis 12:30, nicht bei Telefon)
   // 06.12. Ender: Hinweis auf geschlossene Tage (ab 3 Wochen vorher bis zum Tag)
-  $("closedNote").innerHTML=NOTES.map(([k,t])=>[new Date(k+"T00:00"),t]).filter(([d])=>d>=new Date(now.getFullYear(),now.getMonth(),now.getDate())&&d-now<21*864e5).map(([d,t])=>"🎄 Am "+WD[d.getDay()]+", "+pad(d.getDate())+"."+pad(d.getMonth()+1)+". "+t+" "+pad(d.getDate())+"/"+pad(d.getMonth()+1)).join("<br>");
+  $("closedNote").innerHTML=NOTES.map(([k,t])=>[new Date(k+"T00:00"),t]).filter(([d])=>d>=new Date(now.getFullYear(),now.getMonth(),now.getDate())&&d-now<21*864e5).map(([d,t])=>([0,11].includes(d.getMonth())?"🎄":"📅")+" Am "+WD[d.getDay()]+", "+pad(d.getDate())+"."+pad(d.getMonth()+1)+". "+t+" "+pad(d.getDate())+"/"+pad(d.getMonth()+1)).join("<br>");
   // gruener Liefer-Hinweis neben dem Logo (kommt aus build-pages.ps1)
   const lb=document.querySelector(".liefb");
   if(lb){if(lb._an===undefined)lb._an=lb.innerHTML;const t=DOFF()?`<b><i class="bag"></i> ${DOFF()==="immer"?"Im Moment":"Heute"} keine Lieferung</b>${pickTxt()}`:lb._an;
