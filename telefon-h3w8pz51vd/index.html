@@ -119,6 +119,7 @@ input,select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1px
 .done .st.fertig{background:var(--ok-soft);color:var(--ok)}
 .fb{display:grid;gap:10px;justify-items:center;width:100%;border:2px solid var(--accent);border-radius:14px;padding:14px}
 .fb b{font-size:19px}
+.starr{display:flex;gap:4px;justify-content:center;width:100%}.starr button{flex:1;max-width:64px;border:0;background:none;color:inherit;font-size:44px;line-height:1;padding:6px 0;cursor:pointer}.starr button:disabled{opacity:1;cursor:default}
 .fbb{display:flex;gap:10px;width:100%}
 .fbb button{flex:1;padding:14px 8px;border-radius:12px;font-weight:700;font-size:18px;font-family:inherit;border:2px solid var(--line,#ccc);background:transparent;color:inherit;cursor:pointer}
 .fbc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -629,11 +630,11 @@ async function send(){
     LS.set(P+"last",{id:r.id,no:r.no,pickup:r.pickup,stN,sum,fee,pay:pay,payUrl:r.payUrl||"",name:cust.name,mode:isL()?"liefer":"abhol",address:isL()?addr.trim()+", "+ort:""});
     if(!TEL)LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
     cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort=""}
-    if(r.payUrl){location.href=r.payUrl;return}showDone();
+    if(r.payUrl){location.href=r.payUrl;return}lastDone=null;doneDrv="";fbStep="ask";fbWhy=[];fbTxt={t:"",v:""};showDone();
   }catch(e2){sending=false;err=(e2&&e2.message)||"Senden hat nicht geklappt. Bitte nochmal tippen oder anrufen: 0711 44038178";renderCart()}
 }
 // ---------- Bestätigung ----------
-let statusTimer=null;
+let statusTimer=null,doneDrv=""; // 24.12. doneDrv = Fahrer ist losgefahren
 const ST={zahlung:"Zahlung noch offen · Payment pending",neu:"Bestellung ist angekommen · Received","in Arbeit":"Wird zubereitet · Preparing",fertig:"Fertig zum Abholen · Ready",abgeholt:"Abgeholt · Picked up",storniert:"Storniert · Bitte anrufen: 0711 44038178"};
 function showDone(){openSheet("done")}
 // 23.12. Ender: Online bezahlen mit SumUp (nur wenn in der Kueche eingeschaltet, nie bei Telefon)
@@ -656,7 +657,15 @@ function fbHTML(){
     <button class="big" data-fbsend>Senden · Send</button>${g}</div>`;
   return `<div class="fb"><b>Danke für deine ehrliche Meinung!</b><div>Wir schauen uns das an. · Thank you!</div>${g}</div>`;
 }
+let starS={id:"",on:false,n:0,ok:false,err:""};
+function starSet(id,on){if(starS.id!==id)starS={id,on:!!on,n:0,ok:false,err:""};else if(!starS.n)starS.on=!!on}
+function starHTML(id){if(starS.id!==id||!starS.on)return "";
+  return `<div class="fb stars"><b>${starS.ok?"Danke für deine Bewertung! · Thank you!":"Wie war unser Fahrer? · How was your driver?"}</b><div class="starr">${[1,2,3,4,5].map(i=>`<button data-star="${i}" aria-label="${i} von 5 Sternen" aria-pressed="${starS.n===i}" ${starS.n&&!starS.err?"disabled":""}>${i<=starS.n?"★":"☆"}</button>`).join("")}</div>${starS.ok?"":`<div><small>1 = schlecht · bad &nbsp;&nbsp; 5 = sehr gut · great</small></div>`}${starS.err?`<div class="err">${esc(starS.err)}</div>`:""}</div>`}
+async function starTap(n){const s=starS;if(!s.on||s.ok||(s.n&&!s.err))return;s.n=n;s.err="";const y=document.querySelector("#sheet .stars");if(y)y.outerHTML=starHTML(s.id);
+  try{await server("saveDriverStars",s.id,n);s.ok=true}catch(e){s.err="Hat nicht geklappt. Bitte nochmal tippen. · Please try again."}
+  if(starS===s&&(sheetMode==="done"||sheetMode==="fb")){const x=document.querySelector("#sheet .stars");if(x)x.outerHTML=starHTML(s.id);else render()}}
 function onFb(e){
+  const sb=e.target.closest("[data-star]");if(sb){starTap(Number(sb.dataset.star));return true}
   const q=LS.get(P+"fbq",null);let b;
   if(b=e.target.closest("[data-fb]")){if(!q)return true;fbStep=b.dataset.fb;q.r=fbStep;LS.set(P+"fbq",q);render();server("saveFeedback",q.id,fbStep,"").catch(()=>{});return true}
   const keepFb=()=>{if($("fbt"))fbTxt.t=$("fbt").value;if($("fbv"))fbTxt.v=$("fbv").value};
@@ -667,7 +676,7 @@ function onFb(e){
   return false;
 }
 function renderFb(){const q=LS.get(P+"fbq",null);if(!q){closeSheet();return}
-  $("sheet").innerHTML=`<div class="done"><div>Deine Bestellung Nr. ${esc(q.no)} · Your order</div>${fbHTML()}<button class="fbl" data-close>Schließen · Close</button></div>`}
+  $("sheet").innerHTML=`<div class="done"><div>Deine Bestellung Nr. ${esc(q.no)} · Your order</div>${fbHTML()}${starHTML(q.id)}<button class="fbl" data-close>Schließen · Close</button></div>`}
 function renderDone(st,reason,removed,total,pk,msgs){
   if(arguments.length===0&&lastDone)return renderDone(...lastDone);
   lastDone=[st,reason,removed,total,pk,msgs];
@@ -692,8 +701,8 @@ function renderDone(st,reason,removed,total,pk,msgs){
   $("sheet").innerHTML=`<div class="done"><div>Danke für deine Bestellung! · Thank you!</div><div>Deine Nummer · Your number</div><div class="no">${o.no}</div>
   <div style="font-size:20px">${o.mode==="liefer"?'<i class="moped"></i> Lieferung ca. · Delivery':'<i class="bag"></i> Abholung · Pick-up'} <b>${when(new Date(o.pickup))} Uhr</b></div>${o.mode==="liefer"?`<div><b>${esc(o.address)}</b></div>`:""}
   ${o.pickup0&&new Date(o.pickup0).getTime()!==new Date(o.pickup).getTime()&&st!=="abgeholt"?`<div style="background:var(--warn-soft,#e3f1f2);color:#7a4b00;border-radius:10px;padding:10px 12px;font-weight:700">⏰ Neue Zeit: ${o.mode==="liefer"?"Lieferung ca.":"Abholung"} ${when(new Date(o.pickup))} Uhr (vorher ${hm(new Date(o.pickup0))} Uhr) · New time</div>`:""}
-  <div class="st ${st==="fertig"||st==="abgeholt"?"fertig":""}">${st==="abgeholt"&&o.mode==="liefer"?"Geliefert · Delivered":ST[st||"neu"]||ST.neu}</div>
-  ${st==="abgeholt"&&(LS.get(P+"fbq",{}).id===o.id)&&(!LS.get(P+"fbq",{}).r||fbStep!=="ask")?fbHTML():""}
+  <div class="st ${st==="fertig"||st==="abgeholt"?"fertig":""}">${st==="abgeholt"&&o.mode==="liefer"?"Geliefert · Delivered":st==="fertig"&&o.mode==="liefer"?(doneDrv?`<i class="moped"></i> Unterwegs zu dir · On the way`:"Fertig – wird gleich geliefert · Ready"):ST[st||"neu"]||ST.neu}</div>
+  ${st==="abgeholt"&&(LS.get(P+"fbq",{}).id===o.id)&&(!LS.get(P+"fbq",{}).r||fbStep!=="ask")?fbHTML():""}${st==="abgeholt"?starHTML(o.id):""}
   ${msgHTML(msgs,st)}
   ${removed&&removed.length?`<div style="background:var(--late-soft);color:var(--late);border-radius:10px;padding:10px 12px;font-weight:700">Leider aus, gestrichen · Not available: ${esc(removed.join(", "))}</div>`:""}
   ${st==="zahlung"?`<div class="note" style="font-weight:700">Bitte noch bezahlen – erst dann geht deine Bestellung an die Küche. · Please complete payment.</div>${o.payUrl?`<a class="big" href="${esc(o.payUrl)}">🌐 Jetzt bezahlen · Pay now</a>`:""}`:""}
@@ -706,7 +715,7 @@ function renderDone(st,reason,removed,total,pk,msgs){
 }
 async function pollStatus(){const o=LS.get(P+"last",null);if(TEL||!o||sheetMode!=="done")return;
   try{const s=await server("orderStatus",o.id);if(s&&s.payUrl&&s.payUrl!==o.payUrl){o.payUrl=s.payUrl;LS.set(P+"last",o)}if(sheetMode==="done")if(document.activeElement&&document.activeElement.id==="cmIn"){statusTimer=setTimeout(pollStatus,15000);return}
-    msgAlert(s&&s.msgs);if(sheetMode==="done")renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total,s&&s.pickup,s&&s.msgs)}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
+    msgAlert(s&&s.msgs);doneDrv=s&&s.drv||"";if(s)starSet(o.id,s.rate);if(sheetMode==="done")renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total,s&&s.pickup,s&&s.msgs)}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
 // 23.12. Ender: Nachricht von der Kueche (z. B. wenn eine Info fehlt) - Kunde antwortet hier, alles nur ueber die Bestellseite
 let cmDraft="",cmErr="",cmBusy=false;
 function msgHTML(msgs,st){const l=msgs||[];if(!l.length)return "";
@@ -715,7 +724,7 @@ function msgHTML(msgs,st){const l=msgs||[];if(!l.length)return "";
   ${open?`<textarea id="cmIn" rows="2" maxlength="300" placeholder="Deine Antwort · Your reply">${esc(cmDraft)}</textarea>${cmErr?`<div class="err">${esc(cmErr)}</div>`:""}<button class="big" data-cmsend ${cmBusy?"disabled":""}>${cmBusy?"Sende …":"Antwort senden · Send reply"}</button>`:""}</div>`}
 function msgAlert(msgs){const o=LS.get(P+"last",null);if(!o||!msgs)return;const n=msgs.filter(m=>m.f==="k").length;
   if(n>(o.seenK||0)){o.seenK=n;LS.set(P+"last",o);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}}
-$("sheet").addEventListener("input",e=>{if(e.target.id==="cmIn")cmDraft=e.target.value});
+$("sheet").addEventListener("input",e=>{if(e.target.id==="cmIn")cmDraft=e.target.value;if(e.target.id==="fbt")fbTxt.t=e.target.value;if(e.target.id==="fbv")fbTxt.v=e.target.value});
 $("sheet").addEventListener("click",async e=>{if(sheetMode!=="done"||!e.target.closest("[data-cmsend]"))return;
   const o=LS.get(P+"last",null),v=cmDraft.trim();if(!o)return;if(!v){cmErr="Bitte Text eingeben.";renderDone();return}
   cmBusy=true;cmErr="";renderDone();
@@ -757,6 +766,6 @@ if(!TEL&&last&&Date.now()-new Date(last.pickup).getTime()<3600000){showDone();po
 // 06.12.: Kunde kommt spaeter wieder (bis 2 Tage) -> Frage zur letzten abgeholten/gelieferten Bestellung
 else{const fq=LS.get(P+"fbq",null);
   if(!TEL&&fq&&!fq.r&&Date.now()-new Date(fq.pickup).getTime()<2*86400000)
-    server("orderStatus",fq.id).then(s=>{if(s&&s.status==="abgeholt"&&!s.fb&&!sheetMode){fbStep="ask";openSheet("fb")}}).catch(()=>{})}
+    server("orderStatus",fq.id).then(s=>{if(s&&s.status==="abgeholt"&&!s.fb&&!sheetMode){fbStep="ask";starSet(fq.id,s.rate);openSheet("fb")}}).catch(()=>{})}
 </script>
 </body></html>
