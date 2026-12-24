@@ -643,19 +643,19 @@ function payTxt(o,st){return o.pay==="online"?(st==="zahlung"?"Online – noch n
 // 06.12. Ender: nach Abholung/Lieferung fragen, ob alles gepasst hat, und um Google-Bewertung bitten.
 // Google-Knopf bekommen ALLE (Google erlaubt nicht, nur zufriedene Kunden zu fragen). Kritik geht nur an uns (Tagesbericht).
 const REVIEW_URL="https://g.page/r/CXRQeSHImx7VEBE/review";
-let fbStep="ask",lastDone=null,fbWhy=[],fbTxt={t:"",v:""};
+let fbErr="",fbSending=false,fbStep="ask",lastDone=null,fbWhy=[],fbTxt={t:"",v:""};
 const FBWHY=["Essen war kalt","Geschmack","Etwas hat gefehlt / falsch","Zu lange gewartet","Lieferung","Freundlichkeit","Preis","Sonstiges"];
 function fbHTML(){
   const g=`<a class="fbl" href="${REVIEW_URL}" target="_blank" rel="noopener">Bewertung bei Google schreiben · Review on Google</a>`;
   if(fbStep==="ask")return `<div class="fb"><b>Hat alles gepasst? · Was everything good?</b><div class="fbb"><button data-fb="gut">👍 Ja, lecker!</button><button data-fb="schlecht">👎 Nicht so gut</button></div></div>`;
   if(fbStep==="gut")return `<div class="fb"><b>Danke! Das freut uns 😊</b><div>Hilf uns mit einer Google-Bewertung – dauert nur 1 Minute.<br><small>Please rate us on Google – takes 1 minute.</small></div><a class="big" href="${REVIEW_URL}" target="_blank" rel="noopener">⭐ Bei Google bewerten</a></div>`;
   // 06.12. Ender: bei "nicht gut" genau nachfragen + Verbesserungsvorschlag
-  if(fbStep==="schlecht")return `<div class="fb"><b>Das tut uns leid! Was hat nicht gepasst?</b><div><small>What went wrong? (mehrere möglich)</small></div>
+  if(fbStep==="schlecht")return `<div class="fb"><b>Das tut uns leid! Was hat nicht gepasst?</b><div>Deine Nachricht geht direkt an den Chef, damit er es gutmachen kann.<br><small>What went wrong? Your message goes straight to the owner.</small></div>
     <div class="fbc">${FBWHY.map(w=>`<button data-fbw="${esc(w)}" aria-pressed="${fbWhy.includes(w)}">${esc(w)}</button>`).join("")}</div>
     <label class="fbq">Was genau? · What exactly?<textarea id="fbt" maxlength="400" rows="3" placeholder="z. B. Pommes waren kalt, Soße hat gefehlt …">${esc(fbTxt.t)}</textarea></label>
     <label class="fbq">Was können wir besser machen? · Your suggestion<textarea id="fbv" maxlength="400" rows="3" placeholder="Dein Vorschlag hilft uns sehr!">${esc(fbTxt.v)}</textarea></label>
-    <button class="big" data-fbsend>Senden · Send</button>${g}</div>`;
-  return `<div class="fb"><b>Danke für deine ehrliche Meinung!</b><div>Wir schauen uns das an. · Thank you!</div>${g}</div>`;
+    ${fbErr?`<div class="err">${esc(fbErr)}</div>`:""}<button class="big" data-fbsend ${fbSending?"disabled":""}>${fbSending?"Sende …":"An den Chef senden · Send"}</button><div><small>Oder ruf an · Or call: <a href="tel:+4971144038178">0711 44038178</a></small></div>${g}</div>`;
+  return `<div class="fb"><b>Danke für deine ehrliche Meinung!</b><div>Deine Nachricht ist beim Chef. · Thank you!</div>${g}</div>`;
 }
 let starS={id:"",on:false,n:0,ok:false,err:""};
 function starSet(id,on){if(starS.id!==id)starS={id,on:!!on,n:0,ok:false,err:""};else if(!starS.n)starS.on=!!on}
@@ -663,6 +663,9 @@ function starHTML(id){if(starS.id!==id||!starS.on)return "";
   return `<div class="fb stars"><b>${starS.ok?"Danke für deine Bewertung! · Thank you!":"Wie war unser Fahrer? · How was your driver?"}</b><div class="starr">${[1,2,3,4,5].map(i=>`<button data-star="${i}" aria-label="${i} von 5 Sternen" aria-pressed="${starS.n===i}" ${starS.n&&!starS.err?"disabled":""}>${i<=starS.n?"★":"☆"}</button>`).join("")}</div>${starS.ok?"":`<div><small>1 = schlecht · bad &nbsp;&nbsp; 5 = sehr gut · great</small></div>`}<div><small>Nur für uns, nicht bei Google · Only for us, not on Google</small></div>${starS.err?`<div class="err">${esc(starS.err)}</div>`:""}</div>`}
 async function starTap(n){const s=starS;if(!s.on||s.ok||(s.n&&!s.err))return;s.n=n;s.err="";const y=document.querySelector("#sheet .stars");if(y)y.outerHTML=starHTML(s.id);
   try{await server("saveDriverStars",s.id,n);s.ok=true}catch(e){s.err="Hat nicht geklappt. Bitte nochmal tippen. · Please try again."}
+  // 25.12. Ender: 1 oder 2 Sterne -> gleich fragen, was los war (geht direkt an ihn)
+  const fq=LS.get(P+"fbq",null);
+  if(s.ok&&n<=2&&fq&&fq.id===s.id&&(fbStep==="ask"||fbStep==="gut")){fbStep="schlecht";fbWhy=["Lieferung"];fq.r="schlecht";LS.set(P+"fbq",fq);if(starS===s&&(sheetMode==="done"||sheetMode==="fb"))render();return}
   if(starS===s&&(sheetMode==="done"||sheetMode==="fb")){const x=document.querySelector("#sheet .stars");if(x)x.outerHTML=starHTML(s.id);else render()}}
 function onFb(e){
   const sb=e.target.closest("[data-star]");if(sb){starTap(Number(sb.dataset.star));return true}
@@ -672,7 +675,9 @@ function onFb(e){
   if(b=e.target.closest("[data-fbw]")){keepFb();const w=b.dataset.fbw;fbWhy=fbWhy.includes(w)?fbWhy.filter(x=>x!==w):[...fbWhy,w];render();return true}
   if(e.target.closest("[data-fbsend]")){keepFb();
     const t=[fbWhy.length?"Nicht gut: "+fbWhy.join(", "):"",fbTxt.t.trim()?"Genau: "+fbTxt.t.trim():"",fbTxt.v.trim()?"Vorschlag: "+fbTxt.v.trim():""].filter(Boolean).join(" | ");
-    fbStep="sent";render();if(q&&t)server("saveFeedback",q.id,"schlecht",t).catch(()=>{});return true}
+    if(!q||fbSending)return true;if(!t){fbErr="Bitte kurz antippen oder schreiben, was nicht gepasst hat. · Please tell us what went wrong.";render();return true}
+    fbErr="";fbSending=true;render();
+    server("saveFeedback",q.id,"schlecht",t).then(()=>{fbStep="sent"}).catch(()=>{fbErr="Senden hat nicht geklappt. Bitte nochmal oder anrufen: 0711 44038178"}).then(()=>{fbSending=false;if(sheetMode==="done"||sheetMode==="fb")render()});return true}
   return false;
 }
 function renderFb(){const q=LS.get(P+"fbq",null);if(!q){closeSheet();return}
