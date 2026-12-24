@@ -217,7 +217,8 @@ const MENU = [
   {n:"Pizza Thunfisch + Zwiebeln",p:9.9},{n:"Pizza Pilze",p:9.9},{n:"Pizza Sucuk",p:9.9},
   {n:"Pizza Vegetarisch",p:9.9},{n:"Pizza Deli",p:12},{n:"Pizza Hawaii",p:9.9},
   {n:"Pizza Mix gemischt",p:9.9},{n:"Pizza 4 Jahreszeiten",p:9.9},
-  {n:"Pizza Kebap",v:[["Scheibenfleisch",12],["Hähnchen",11],["Hackfleisch",11]]}]},
+  {n:"Pizza Kebap",v:[["Scheibenfleisch",12],["Hähnchen",11],["Hackfleisch",11]]},
+   {n:"Familienpizza 60x40 cm",v:[["Margherita",22],["Rindersalami",26],["Putenschinken",26],["Thunfisch + Zwiebeln",26],["Pilze",26],["Vegetarisch",26],["Hawaii",26],["Sucuk",28],["Mix gemischt",28],["4 Jahreszeiten",28],["Kebap Hähnchen",30],["Kebap Hackfleisch",30],["Deli",34],["Kebap Scheibenfleisch",34]]}]},
  {c:"Lahmacun", items:[
   {n:"Lahmacun Standard",p:8.5},{n:"Nur Lahmacun",p:7},
   {n:"Lahmacun mit Fleisch 100 g",v:meats(12.5,11.5,11.5)},
@@ -282,6 +283,7 @@ const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Str
 const isClosed=d=>CLOSED.includes(dkey(d));
 const hoursFor=d=>EXTRA[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")]||HOURS[d.getDay()];
 function cfgFor(c,n){
+  if(/^Familienpizza/.test(n))return null;
   if(["Kebap","Yufka","Lahmacun","Teller","Menü"].includes(c))return "full";
   if(c==="Schüler")return /Box/.test(n)?"sauce":"full";
   if(c==="Vegetarisch")return /box|teller/i.test(n)?"sauce":"full";
@@ -477,7 +479,7 @@ $("items").addEventListener("click",e=>{
 });
 function halfOptions(c){
   const g=MENU.find(x=>x.c===c),pre=new RegExp("^"+c+" "),out=[];
-  g.items.forEach(it=>{if(it.half||/Extra-Zutat/.test(it.n))return;const base=it.n.replace(pre,"");if(it.v)it.v.forEach(([l,p])=>out.push([base+" "+l,p,it.n]));else out.push([base,it.p,it.n])});
+  g.items.forEach(it=>{if(it.half||/Extra-Zutat|^Familienpizza/.test(it.n))return;const base=it.n.replace(pre,"");if(it.v)it.v.forEach(([l,p])=>out.push([base+" "+l,p,it.n]));else out.push([base,it.p,it.n])});
   return out;
 }
 function pick(name,price,cfg){
