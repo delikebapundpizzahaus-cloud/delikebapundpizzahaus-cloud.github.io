@@ -50,7 +50,7 @@ h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
 .ln b{font-size:16px}
 .bl{display:block;font-weight:800;font-size:16px}
 /* Kräftige Schriftfarben, damit Mitarbeiter auf einen Blick sehen: grün = mit allem, rot = Soße, blau = ohne/nur */
-/* 08.12. Ender: mit allem gruen, ohne rot, Sosse blau */.bl.all{color:#00a32e}.bl.sa{color:#0060df}.bl.no{color:#e00000}.bl.nur{color:#111;text-decoration:underline}.bl.ex{color:#1d1a18}.bl.pom{color:#111;font-weight:800}
+/* 08.12. Ender: mit allem gruen, ohne rot, Sosse blau */.bl.all{color:#00a32e}.bl.sa{color:#0060df}.bl.no{color:#e00000}.bl.nur{color:#111;text-decoration:underline}.bl.ex{color:#1d1a18}.bl.pom{color:#111;font-weight:800}/* 25.12. Ender: Sosse im Becher weiss auf schwarz */.bl.cup{width:fit-content;background:#111;color:#fff;border-radius:6px;padding:3px 8px;margin:2px 0}
 .ln{position:relative}
 .rm{float:right;border:1px solid #b3261e;background:#fff;color:#b3261e;border-radius:8px;padding:6px 10px;font:700 13px system-ui,sans-serif}
 .rm.armed{background:#b3261e;color:#fff}
@@ -219,7 +219,7 @@ function bonLines(l){
   // 19.11. Ender: Pommes kommt in eine eigene Schale -> eigene Zeile, nicht unter EXTRA
   const ex=(l.extras||[]).filter(x=>x!=="Pommes");
   if(ex.length)out.push(["ex","EXTRA: "+ex.join(", ").toUpperCase()]);
-  if(l.cups&&l.cups.length)out.push(["ex","SOSSE IM BECHER: "+l.cups.join(", ").toUpperCase()]);
+  if(l.cups&&l.cups.length)out.push(["cup","SOSSE IM BECHER: "+l.cups.join(", ").toUpperCase()]);
   if((l.extras||[]).includes("Pommes"))out.push(["pom","+ POMMES IN EXTRA SCHALE"]);
   if(!l.cfg&&Number(l.add)>0&&PFRE.test(l.name))out.push(["ex","INKL. "+eur(Number(l.add)*(l.qty||1))+" PFAND"]);
   return out;
