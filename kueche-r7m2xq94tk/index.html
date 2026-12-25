@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><script>window.DELI_API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";window.DELI_TEL_URL="https://delikebapundpizzahaus-cloud.github.io/telefon-h3w8pz51vd/";window.DELI_DRIVER_URL="https://delikebapundpizzahaus-cloud.github.io/fahrer-8ngd3fsym4/";window.DELI_PRODUCTS=[["Kebap",["Kebap M 120 g","Kebap L 160 g","Kebap XL 200 g","Jumbo Kebap"]],["Yufka",["Yufka M 140 g","Yufka L 180 g","Yufka XL 220 g","Deli Spezial"]],["Schüler",["Schüler Kebap","Schüler Yufka","Schüler Box mit Pommes"]],["Kebapbox",["Box Scheibenfleisch","Box Hähnchen","Box Hackfleisch","Box gemischt"]],["Teller",["Teller mit Salat","Teller Pommes + Salat","Teller Reis + Salat"]],["Pide",["Pide Weichkäse","Pide Hackfleisch","Pide Hackfleisch + Käse","Pide Weichkäse + Spinat","Pide Weichkäse + Spinat + Ei","Pide Sucuk","Pide Kebap","Pide Extra-Zutat"]],["Pizza",["Pizza Margherita","Pizza Rindersalami","Pizza Putenschinken","Pizza Thunfisch + Zwiebeln","Pizza Pilze","Pizza Sucuk","Pizza Vegetarisch","Pizza Deli","Pizza Hawaii","Pizza Mix gemischt","Pizza 4 Jahreszeiten","Pizza Kebap","Familienpizza 60x40 cm"]],["Lahmacun",["Lahmacun Standard","Nur Lahmacun","Lahmacun mit Fleisch 100 g","Lahmacun mit Fleisch 160 g"]],["Seele",["Seele Weichkäse + Spinat","Seele Weichkäse","Seele Scheibenfleisch + Zwiebeln","Seele Hackfleisch + Zwiebeln","Seele Hähnchen + Zwiebeln"]],["Vegetarisch",["Falafel im Yufka","Falafel im Brot","Falafelbox","Falafelteller","Vegetarisch im Brot","Vegetarisch Yufka"]],["Pommes",["Pommes"]],["Salat",["Gemischter Salat + Fladenbrot","Thunfisch Salat + Fladenbrot","Nuggets Salat + Fladenbrot"]],["Nuggets",["Nuggets Box","Nuggets Teller"]],["Kinder",["Kinder Kebapbox + Pommes + Tetrapak","Kinder Nuggets (3) + Pommes"]],["Extras",["Extra Käse","Ketchup oder Mayo","Grillgemüse","Brot","Ei","Soße im Behälter"]],["Baklava",["Baklava"]],["Getränke",["Cola","Cola Zero","Fanta","Mezzo Mix","Paulaner","Paulaner Zero","Uludağ","Cockta","Red Bull","Ayran","Wasser still","Wasser mit Gas","Jana Eistee","Orangenlimonade 0,5","Cola Mix 0,5","Tetrapak"]]]</script><link rel="icon" type="image/png" sizes="32x32" href="/icons/kueche-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/kueche-192.png"><link rel="apple-touch-icon" href="/icons/kueche-apple-180.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="DELI Küche"><meta name="theme-color" content="#2b2f36">
 <title>DELI Küche · Online-Bestellungen</title>
 <style>
-:root{--bg:#151617;--surface:#232527;--fg:#f4f5f6;--muted:#b4b8bc;--line:#43474b;--accent:#ffffff;--ok:#8ed19c;--ok-soft:#1e3123;--warn:#ffffff;--warn-soft:#2f2f2f;--late:#ff8a80;--late-soft:#3d1f1c;--paper:#ffffff;--ink:#1d1a18}
+/* 25.12. Ender: Hintergrund weiss statt schwarz */:root{--bg:#ffffff;--surface:#f3f4f5;--fg:#111111;--muted:#55595d;--line:#c4c9cd;--accent:#111111;--ok:#0a7a3a;--ok-soft:#e3f4e7;--warn:#111111;--warn-soft:#eceef0;--late:#b3261e;--late-soft:#fbe6e4;--paper:#ffffff;--ink:#1d1a18}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:12px 16px 40px}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -11,7 +11,7 @@ h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
 .top .sp{flex:1}
 .st{font-size:13px;color:var(--muted)}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:700}
-.btn.on{background:var(--accent);border-color:var(--accent);color:#111}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.tel{background:#3a3e42;border-color:#3a3e42;color:#fff;text-decoration:none}
 .telp{display:inline-block;background:#3a3e42;color:#fff;border-radius:999px;padding:2px 8px;font:800 12px system-ui,sans-serif;margin-left:6px;vertical-align:middle}
 .btn.green{background:#0a7a3a;border-color:#0a7a3a;color:#fff}
@@ -28,12 +28,12 @@ h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
 .loadrow{display:flex;gap:6px;flex-wrap:wrap;font-size:14px}
 .loadrow span{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg)}
 .loadrow span.full{border-color:var(--late);background:var(--late-soft);color:var(--late);font-weight:700}
-.loadrow span.mid{border-color:#fff;background:#43474b;color:#fff;font-weight:700}
+.loadrow span.mid{border-color:#43474b;background:#43474b;color:#fff;font-weight:700}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
 @media (max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}
 .col h2{margin:0 0 8px;font:700 22px "Arial Narrow",Arial,sans-serif;display:flex;gap:8px;align-items:center}
 .col h2 .n{background:var(--line);border-radius:999px;padding:0 10px;font-size:18px}
-.tk{background:var(--paper);color:var(--ink);border-radius:6px;padding:12px;margin-bottom:10px;display:grid;gap:8px;border-left:8px solid #9aa0a6;font-family:ui-monospace,Consolas,monospace;font-size:15px}
+.tk{background:var(--paper);color:var(--ink);border-radius:6px;padding:12px;margin-bottom:10px;display:grid;gap:8px;border:1px solid #9aa0a6;border-left:8px solid #9aa0a6;font-family:ui-monospace,Consolas,monospace;font-size:15px}
 .tk.new{border-left-color:#d40000;animation:flash 1s ease-in-out 6}
 .tk.work{border-left-color:#111}
 .tk.ready{border-left-color:#2e6b3c}
@@ -115,10 +115,10 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
 /* 24.12. Ender: Abholung und Lieferung getrennt */
 .views{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
 .views button{flex:1;min-width:150px;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;font-weight:800;font-size:19px}
-.views button[aria-pressed="true"]{background:#fff;border-color:#fff;color:#111}
+.views button[aria-pressed="true"]{background:#111;border-color:#111;color:#fff}
 .views button[data-view="liefer"][aria-pressed="true"]{background:#0a7a3a;border-color:#0a7a3a;color:#fff}
-.area{border:2px solid #fff;border-radius:14px;margin-bottom:16px;overflow:hidden}
-.area>h2{margin:0;padding:8px 14px;background:#fff;color:#111;font:800 24px system-ui,sans-serif;display:flex;gap:10px;align-items:center}
+.area{border:2px solid #111;border-radius:14px;margin-bottom:16px;overflow:hidden}
+.area>h2{margin:0;padding:8px 14px;background:#111;color:#fff;font:800 24px system-ui,sans-serif;display:flex;gap:10px;align-items:center}
 .area.liefer{border-color:#0a7a3a}.area.liefer>h2{background:#0a7a3a;color:#fff}
 .area>.cols,.area>.empty{padding:10px 12px 2px;margin:0}.area>.empty{padding-bottom:12px}
 .col h2 .n{color:inherit}
@@ -126,10 +126,11 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
 #fDlg .dlg{max-height:100%;overflow-y:auto}#fList,#fStat{display:grid;gap:8px}
 .fd{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}.fd b{font-size:19px;overflow-wrap:anywhere}
 .fd small{display:block;color:var(--muted);font-size:14px}.fd .big{font:800 26px system-ui,sans-serif}
-.frow{display:flex;gap:8px}.frow input{flex:1;min-width:0}.frow button{border:0;border-radius:10px;background:#fff;color:#111;padding:10px 14px;font-weight:800}
+.frow{display:flex;gap:8px}.frow input{flex:1;min-width:0}.frow button{border:0;border-radius:10px;background:#111;color:#fff;padding:10px 14px;font-weight:800}
 #fDlg .acts button.main{background:#0a7a3a;border-color:#0a7a3a;font-size:16px}
 .dlg input.pin{-webkit-text-security:disc}
 .dlg .lnk{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;word-break:break-all;user-select:all}
+/* 25.12. Ender: Kunden-Anzeige in der Kueche (weisser Bildschirm nur mit Nummern) */#cust{position:fixed;inset:0;z-index:40;background:#fff}#custF{width:100%;height:100%;border:0;display:block}#custBack{position:absolute;left:14px;bottom:14px;border:1px solid #c4c9cd;background:#f3f4f5;color:#55595d;border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}#custBack.hot{background:#111;border-color:#111;color:#fff}body.cust{overflow:hidden}
 .btn.cfgb.hasout{background:var(--late-soft);border-color:var(--late);color:var(--late)}
 /* 25.12. Ender: Telefonzeichen + Blau (wie das Symbol der Telefon-App) */
 .hoerer{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23fff%27 d=%27M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z%27/%3E%3C/svg%3E") center/contain no-repeat}
@@ -144,6 +145,7 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
   <button class="btn" id="autoPr">Auto-Druck: aus</button>
    <button class="btn" id="slipBtn">Zettel beim Haken: aus</button>
+  <button class="btn" id="custOpen">Kunden-Anzeige</button>
   <button class="btn" id="telOpen"><i class="hoerer"></i> Telefon-Bestellung</button>
   <button class="btn" id="drvOpen"><i class="moped"></i> Fahrer-App</button>
   <button class="btn stb" id="stampOpen">Stempel</button>
@@ -154,6 +156,7 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
 <div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus)</b><div class="outs" id="outs"></div></div>
 <div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
   <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
+<div id="cust" hidden><iframe id="custF" title="Kunden-Anzeige"></iframe><button id="custBack">Küche</button></div>
 <div class="views" id="views"></div>
 <div id="areas"></div>
 <section class="col" id="doneCol" hidden style="margin-top:12px"><h2>Abgeholt / Storniert</h2><div id="cDone"></div></section>
@@ -471,7 +474,7 @@ let view=LS.get("k_view","alle");
 $("views").onclick=e=>{const b=e.target.closest("[data-view]");if(!b)return;view=b.dataset.view;LS.set("k_view",view);render()};
 // 24.12. Ender: mehrere Fahrer mit Namen, eigener Link, Sterne-Uebersicht (nur mit PIN)
 let drvs=[],drvBusy=false;
-const fSay=(t,bad)=>{$("fMsg").textContent=t;$("fMsg").style.color=bad?"#ff8a80":"var(--ok)"};
+const fSay=(t,bad)=>{$("fMsg").textContent=t;$("fMsg").style.color=bad?"var(--late)":"var(--ok)"};
 function fShow(r){drvs=r.l;$("fPin").placeholder=r.pin?"PIN":"Neue PIN ausdenken (4 bis 8 Zahlen)";
   $("fList").innerHTML=drvs.map(d=>`<div class="fd"><b>${esc(d.n)}</b><div class="acts"><button class="main" data-fs="${esc(d.id)}">Link schicken</button><button data-ff="${esc(d.id)}">Neuer Link</button><button class="cx" data-fx="${esc(d.id)}">Entfernen</button></div></div>`).join("")||`<p class="empty">Noch kein Fahrer eingetragen.</p>`}
 async function fDo(o,done){if(drvBusy)return false;drvBusy=true;fSay("");$("fLink").hidden=true;
@@ -587,10 +590,18 @@ async function load(){
     // 22.12. Auto-Druck: neue Bestellung -> Bon von selbst (nur auf diesem Geraet, wenn eingeschaltet; nie doppelt)
     if(autoPr&&(!wasFirst||prDirect))fresh.forEach(x=>{if(!printedIds.includes(x.id)){printedIds.push(x.id);prQueue.push(x.id)}});
     LS.set("k_printed",printedIds.slice(-200));runPrQueue();
-    if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}
+    if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}custUp();
     $("sync").textContent="Live · zuletzt "+hm(new Date());
   }catch(e){$("sync").textContent="Keine Verbindung – versuche weiter …"}
 }
+// ---------- 25.12. Ender: Kunden-Anzeige. Die Kueche laeuft dahinter weiter (Ton, Auto-Druck). Bleibt nach Neustart an, damit Kunden keine Namen sehen ----------
+const CUST_URL="https://delikebapundpizzahaus-cloud.github.io/abholung/";
+function custShow(on){LS.set("k_cust",on);$("custF").src=on?CUST_URL:"about:blank";$("cust").hidden=!on;document.body.classList.toggle("cust",on);custUp()}
+function custUp(){const n=orders.filter(o=>o.status==="neu").length,bad=orders.some(o=>["neu","in Arbeit","fertig"].includes(o.status)&&(prFail.includes(o.id)||slFail.includes(o.id)));
+  $("custBack").textContent=bad?"Küche · Drucker prüfen":n?"Küche · "+n+" neu":"Küche";$("custBack").classList.toggle("hot",bad||n>0)}
+$("custOpen").onclick=()=>{custShow(true);const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{})};
+$("custBack").onclick=()=>{custShow(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+if(LS.get("k_cust",false)===true)custShow(true);
 load();setInterval(load,5000);
 // ---------- 13.12. Ender: Stempelkarte (1 Stempel je volle 10 €, 10 = 1 Essen bis 10 € + Ayran gratis) ----------
 let sCur=null,sBusy=false,sMsg="",sErr=false,sEurV="";
