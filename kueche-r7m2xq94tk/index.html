@@ -167,6 +167,13 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
 <div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
   <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
 <div id="cust" hidden><iframe id="custF" title="Kunden-Anzeige"></iframe><button id="custBack">Küche</button></div>
+<div class="dlg-bg" id="pDlg" hidden><div class="dlg">
+  <h3 id="pT">Online-Zahlung</h3>
+  <div id="pTxt"></div>
+  <input id="pKey" class="pin" autocomplete="off" placeholder="SumUp-Schlüssel (sup_sk_…)" hidden>
+  <div class="nt" id="pMsg" role="status"></div>
+  <div class="acts"><button class="main" id="pOk"></button><button id="pNo">Abbrechen</button></div>
+</div></div>
 <div class="dlg-bg" id="cuDlg" hidden><div class="dlg">
   <h3>Kunden-Anzeige</h3>
   <div class="rs"><button data-cu="teil">Geteilt<br><small>links Küche ohne Namen, rechts Nummern für Kunden</small></button>
@@ -271,6 +278,9 @@ const LOCAL={
   removeLine(k,id,i){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){o.lines[i].removed=true;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0);if(o.lines.every(l=>l.removed)){o.status="storniert";o.reason="Alle Artikel sind leider aus"}}LS.set("t_orders",a);return true},
   setLineDone(k,id,i,d){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){if(d)o.lines[i].done=true;else delete o.lines[i].done}LS.set("t_orders",a);return true},
   setPickup(k,id,iso){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o)o.pickup=new Date(iso).toISOString();LS.set("t_orders",a);return iso},
+  claimBon(k,id,f){const a=LS.get("t_claim",[]);if(f){LS.set("t_claim",a.filter(x=>x!==id));return true}if(a.includes(id))return false;LS.set("t_claim",a.concat(id));return true},
+  setOnlinePay(k,on){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.onlinePay=!!(on&&c.payKey);LS.set("t_cfg",c);return{on:c.onlinePay}},
+  setSumupKey(k,s){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});if(s){c.payKey=true;c.onlinePay=true}LS.set("t_cfg",c);return{on:!!c.onlinePay}},
   getConfig(){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.cap=5;c.slot=900000;c.load=localLoad(LS.get("t_orders",[]),5);return c},
   setSoldOut(k,l){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.soldOut=l;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setPaused(k,p){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.paused=p;LS.set("t_cfg",c);return LOCAL.getConfig()},
@@ -309,8 +319,15 @@ $("bigBtn").onclick=()=>{big=!big;LS.set("k_big",big);applyBig()};
 $("cfgBtn").onclick=()=>{document.body.classList.toggle("showcfg");$("cfgBtn").classList.toggle("on",document.body.classList.contains("showcfg"))};
 $("showDone").onclick=()=>{showDone=!showDone;$("showDone").classList.toggle("on",showDone);render()};
 // 23.12. Ender: Online bezahlen (SumUp) - geheimen Schluessel hier eintragen, leer = aus
-$("payOpen").onclick=async()=>{const on=!!cfg.onlinePay;const v=prompt(on?"Online-Zahlung ist AN.\nZum Ausschalten: Feld leer lassen und OK.\nAbbrechen = bleibt an.":"Online-Zahlung einschalten:\nGeheimen SumUp-Schlüssel hier einfügen (beginnt mit sup_sk_) und OK.","");if(v===null)return;
-  try{const r=await server("setSumupKey",KEY,v.trim());alert(r.on?"✓ Online-Zahlung ist AN. Kunden sehen jetzt \"Online bezahlen\".":"Online-Zahlung ist AUS.");load()}catch(e){alert((e&&e.message)||"Hat nicht geklappt.")}};
+// 25.12. Ausschalten loescht den Schluessel nicht mehr: ein Tipp aus, ein Tipp wieder an
+$("payOpen").onclick=()=>{const on=!!cfg.onlinePay,has=!!cfg.payKey;$("pT").textContent=on?"Online-Zahlung ausschalten?":"Online-Zahlung einschalten?";
+  $("pTxt").textContent=on?"Kunden können dann nur noch bar oder mit Karte zahlen.":has?"Kunden können dann wieder online bezahlen.":"Einmal den geheimen Schlüssel von SumUp einfügen.";
+  $("pKey").hidden=on||has;$("pKey").value="";$("pMsg").textContent="";$("pOk").textContent=on?"Ausschalten":"Einschalten";$("pOk").disabled=false;$("pDlg").hidden=false};
+$("pNo").onclick=()=>{$("pDlg").hidden=true;$("pKey").value=""};
+$("pOk").onclick=async()=>{const on=!!cfg.onlinePay,has=!!cfg.payKey,v=$("pKey").value.trim();if(!on&&!has&&!v){$("pMsg").textContent="Bitte den Schlüssel einfügen.";return}
+  $("pOk").disabled=true;$("pMsg").textContent="Moment …";
+  try{if(on||has)await server("setOnlinePay",KEY,!on);else await server("setSumupKey",KEY,v);$("pKey").value="";$("pDlg").hidden=true;load()}
+  catch(e){$("pMsg").textContent=(e&&e.message)||"Hat nicht geklappt. Bitte nochmal."}$("pOk").disabled=false};
 $("pause").onclick=async()=>{cfg=await server("setPaused",KEY,!cfg.paused);renderCfg()};
 // 13.12. Ender: Lieferung jederzeit aus-/einschalten (Abholung laeuft weiter)
 async function setDeliv(m){$("dDlg").hidden=true;$("deliv").disabled=true;$("deliv").innerHTML="<i class=\"moped\"></i> Moment …";
@@ -322,7 +339,7 @@ $("deliv").onclick=()=>{if(cfg.delivOff){setDeliv("");return}
 $("dNo").onclick=()=>{$("dDlg").hidden=true};
 $("dDlg").onclick=e=>{const b=e.target.closest("[data-doff]");if(b)setDeliv(b.dataset.doff)};
 function renderCfg(){
-  $("payOpen").textContent=cfg.onlinePay?"Online-Zahlung AN":"Online-Zahlung aus";if(!$("deliv").disabled){$("deliv").innerHTML=cfg.delivOff?"<i class=\"moped\"></i> Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"<i class=\"moped\"></i> Lieferung AN – ausschalten";
+  $("payOpen").textContent=cfg.onlinePay?"Online-Zahlung AN":"Online-Zahlung aus";$("payOpen").classList.toggle("green",!!cfg.onlinePay);if(!$("deliv").disabled){$("deliv").innerHTML=cfg.delivOff?"<i class=\"moped\"></i> Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"<i class=\"moped\"></i> Lieferung AN – ausschalten";
     $("deliv").classList.toggle("red",!!cfg.delivOff);$("deliv").classList.toggle("green",!cfg.delivOff)}
   $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>`<button data-out="${esc(w)}" aria-pressed="${cfg.soldOut.includes(w)}">${cfg.soldOut.includes(w)?"✕ ":""}${esc(w)}</button>`).join("");
   $("pause").textContent=cfg.paused?"PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
@@ -363,7 +380,7 @@ function setSlFail(id,on){slFail=slFail.filter(x=>x!==id);if(on)slFail.push(id);
 // Haken gesetzt: Zettel fuer diese Zeile. Auto-Druck an = direkt an den Drucker, sonst ueber die Druck-App
 async function lineSlip(o,i){
   if(!slipsOn||!slipTexts(o,i).length)return;
-  if(!prDirect||!autoPr){printBon(o.id,i);return}
+  if(!prDirect||!(autoPr||LS.get("k_direct",false)===true)){printBon(o.id,i);return}
   const x=jobXML(o,i);let ok=false;
   try{ok=await sendBon(x)}
   catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(x)}catch(e2){}}}
@@ -427,8 +444,13 @@ async function autoBon(id){
   let ok=false;
   try{ok=await sendBon(bonXML(o))}
   catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(bonXML(o))}catch(e2){}}}
-  setPrFail(id,!ok);if(!ok){beep();render()}
+  setPrFail(id,!ok);if(!ok){claimBon(id,true);beep();render()}
 }
+// 25.12. Auto-Druck auf PC UND Tablet an: nur das erste Geraet druckt. Keine Verbindung -> lieber drucken als gar kein Bon.
+async function claimBon(id,frei){try{return await server("claimBon",KEY,id,!!frei)!==false}catch(e){return true}}
+async function autoOnce(id){if(await claimBon(id)){await autoBon(id);return}
+  // anderes Geraet druckt; hat es dort nicht geklappt, uebernimmt dieses nach 1 Minute
+  setTimeout(async()=>{const o=orders.find(x=>x.id===id);if(autoPr&&o&&["neu","in Arbeit"].includes(o.status)&&await claimBon(id))autoBon(id)},60000)}
 function printBon(id,was){
   const o=orders.find(x=>x.id===id);if(!o)return;
   if(!isSlip(was)&&prFail.includes(id)){setPrFail(id,false);render()}
@@ -599,7 +621,7 @@ $("autoPr").onclick=async()=>{
   autoPr=!autoPr;LS.set("k_autopr",autoPr);
   // beim Einschalten: was schon da ist, nicht nochmal drucken
   if(autoPr)orders.forEach(o=>{if(!printedIds.includes(o.id))printedIds.push(o.id)});LS.set("k_printed",printedIds.slice(-200));applyAutoPr()};
-async function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();try{await autoBon(id)}catch(e){}setTimeout(()=>{prBusy=false;runPrQueue()},prDirect?500:6000)}
+async function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();try{await autoOnce(id)}catch(e){}setTimeout(()=>{prBusy=false;runPrQueue()},prDirect?500:6000)}
 async function load(){
   try{
     const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);
