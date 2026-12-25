@@ -144,7 +144,7 @@ footer{margin-top:24px;font-size:13px;color:var(--muted)}
 .sinfo{text-align:center;font-size:18px;font-weight:700}
 .sinfo.win{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:12px}
 .srules{font-size:14px;color:var(--muted);display:grid;gap:4px;margin:0;padding-left:18px}
-body.tel header{border-bottom:6px solid #1d3f73}body.tel header h1{color:#1d3f73}
+body.tel header{border-bottom:6px solid #1d3f73}body.tel header h1{color:#1d3f73}/* 25.12. Ender: Sosse im Becher weiss auf schwarz, wie in der Kueche */body.tel .bl.cup{width:fit-content;background:#111;color:#fff;border-radius:6px;padding:3px 8px;margin:3px 0}
 /* 22.12. Ender: 2 Knoepfe oben - Abholen / Lieferung */
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .modes button{display:grid;justify-items:center;gap:2px;border:3px solid var(--line);background:var(--surface);color:var(--fg);border-radius:16px;padding:14px 8px;font-family:var(--display);font-size:22px;font-weight:800;line-height:1.15}
@@ -310,7 +310,7 @@ function bonLines(l){
   // 19.11. Ender: Pommes kommt in eine eigene Schale -> eigene Zeile, nicht unter EXTRA
   const ex=(l.extras||[]).filter(x=>x!=="Pommes");
   if(ex.length)out.push(["ex","EXTRA: "+ex.join(", ").toUpperCase()]);
-  if(l.cups&&l.cups.length)out.push(["ex","SOSSE IM BECHER: "+l.cups.join(", ").toUpperCase()]);
+  if(l.cups&&l.cups.length)out.push(["ex cup","SOSSE IM BECHER: "+l.cups.join(", ").toUpperCase()]);
   if((l.extras||[]).includes("Pommes"))out.push(["pom","+ POMMES IN EXTRA SCHALE"]);
   if(!l.cfg&&l.add&&pfandOf(l.name))out.push(["ex","INKL. "+eur(l.add*(l.qty||1))+" PFAND"]);
   return out;
