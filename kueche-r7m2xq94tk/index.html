@@ -343,7 +343,7 @@ function setSlFail(id,on){slFail=slFail.filter(x=>x!==id);if(on)slFail.push(id);
 // Haken gesetzt: Zettel fuer diese Zeile. Auto-Druck an = direkt an den Drucker, sonst ueber die Druck-App
 async function lineSlip(o,i){
   if(!slipsOn||!slipTexts(o,i).length)return;
-  if(!isAndroid||!autoPr){printBon(o.id,i);return}
+  if(!prDirect||!autoPr){printBon(o.id,i);return}
   const x=jobXML(o,i);let ok=false;
   try{ok=await sendBon(x)}
   catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(x)}catch(e2){}}}
@@ -386,6 +386,8 @@ function bonXML(o){
 // Das Tablet muss dem Drucker-Zertifikat vertrauen (EPSONB26417, installiert 25.12.).
 const PRN_URL="https://epsonb26417.local/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000";
 const isAndroid=/Android/i.test(navigator.userAgent);
+// 25.12. PC im Laden: auch direkt an den Drucker, sobald er beim Einschalten von Auto-Druck geantwortet hat (gilt nur fuer dieses Geraet)
+let prDirect=isAndroid||LS.get("k_direct",false)===true;
 let prFail=LS.get("k_prfail",[]);
 function setPrFail(id,on){prFail=prFail.filter(x=>x!==id);if(on)prFail.push(id);LS.set("k_prfail",prFail.slice(-50))}
 // Druckauftraege nacheinander schicken, nie zwei gleichzeitig
@@ -401,7 +403,7 @@ async function sendRaw(xml){
 }
 async function autoBon(id){
   const o=orders.find(x=>x.id===id);if(!o)return;
-  if(!isAndroid){printBon(id);return}
+  if(!prDirect){printBon(id);return}
   let ok=false;
   try{ok=await sendBon(bonXML(o))}
   catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(bonXML(o))}catch(e2){}}}
@@ -414,6 +416,7 @@ function printBon(id,was){
   if(/Android/i.test(navigator.userAgent)){
     location.href="tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&cut=feed&fit-to-width=yes&paper-width=80&data="+encodeURIComponent(jobXML(o,was));
     return}
+  if(prDirect){sendBon(jobXML(o,was)).catch(()=>false).then(ok=>{if(!ok){isSlip(was)?setSlFail(id,true):setPrFail(id,true);beep();render()}});return}
   let el=$("bonPrint");if(!el){el=document.createElement("div");el.id="bonPrint";document.body.appendChild(el)}
   const row=([k,t])=>k==="hr"?"<hr>":`<div class="${k==="big"||k==="mid"?k:""}" style="${k==="b"?"font-weight:700":""}">${esc(t)}</div>`;
   el.innerHTML=isSlip(was)?slipTexts(o,was).map((L,i)=>`<div class="${i?"slip":""}">${L.map(row).join("")}</div>`).join(""):bonText(o).map(row).join("")+
@@ -565,14 +568,14 @@ let autoPr=!!LS.get("k_autopr",false),printedIds=LS.get("k_printed",[]),prQueue=
 function applyAutoPr(){$("autoPr").textContent=autoPr?"Auto-Druck: AN":"Auto-Druck: aus";$("autoPr").classList.toggle("on",autoPr);$("autoPr").classList.toggle("green",autoPr)}
 applyAutoPr();
 $("autoPr").onclick=async()=>{
-  // Einschalten am Tablet: erst pruefen, ob der Drucker antwortet (dabei fragt Chrome einmal nach der Erlaubnis)
-  if(!autoPr&&isAndroid){const b=$("autoPr");b.disabled=true;b.textContent="Suche Drucker …";let ok=false;
+  // Einschalten: erst pruefen, ob der Drucker antwortet (dabei fragt Chrome einmal nach der Erlaubnis)
+  if(!autoPr){const b=$("autoPr");b.disabled=true;b.textContent="Suche Drucker …";let ok=false;
     try{ok=await sendBon('<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"></epos-print>')}catch(e){}
-    b.disabled=false;if(!ok){applyAutoPr();alert("Drucker nicht gefunden. Ist er an und im gleichen WLAN wie das Tablet?");return}}
+    b.disabled=false;if(!ok){applyAutoPr();alert("Drucker nicht gefunden. Ist er an und im gleichen WLAN wie dieses Gerät?");return}prDirect=true;LS.set("k_direct",true)}
   autoPr=!autoPr;LS.set("k_autopr",autoPr);
   // beim Einschalten: was schon da ist, nicht nochmal drucken
   if(autoPr)orders.forEach(o=>{if(!printedIds.includes(o.id))printedIds.push(o.id)});LS.set("k_printed",printedIds.slice(-200));applyAutoPr()};
-async function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();try{await autoBon(id)}catch(e){}setTimeout(()=>{prBusy=false;runPrQueue()},isAndroid?500:6000)}
+async function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();try{await autoBon(id)}catch(e){}setTimeout(()=>{prBusy=false;runPrQueue()},prDirect?500:6000)}
 async function load(){
   try{
     const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);
@@ -582,7 +585,7 @@ async function load(){
     if(!first&&o.some(x=>cReplies(x)>(lastReplies[x.id]||0)))beep();o.forEach(x=>lastReplies[x.id]=cReplies(x));
     const wasFirst=first;first=false;orders=o;cfg=c;renderCfg();
     // 22.12. Auto-Druck: neue Bestellung -> Bon von selbst (nur auf diesem Geraet, wenn eingeschaltet; nie doppelt)
-    if(autoPr&&(!wasFirst||isAndroid))fresh.forEach(x=>{if(!printedIds.includes(x.id)){printedIds.push(x.id);prQueue.push(x.id)}});
+    if(autoPr&&(!wasFirst||prDirect))fresh.forEach(x=>{if(!printedIds.includes(x.id)){printedIds.push(x.id);prQueue.push(x.id)}});
     LS.set("k_printed",printedIds.slice(-200));runPrQueue();
     if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}
     $("sync").textContent="Live · zuletzt "+hm(new Date());
