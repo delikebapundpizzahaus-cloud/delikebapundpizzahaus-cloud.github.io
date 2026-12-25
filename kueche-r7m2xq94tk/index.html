@@ -56,7 +56,7 @@ h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
 .rm.armed{background:#b3261e;color:#fff}
 .ln.gone b{text-decoration:line-through;color:#999}
 .gtag{font:800 12px system-ui,sans-serif;color:#b3261e}
-.nt{color:#a00000;font-family:system-ui,sans-serif;font-weight:700}#bonPrint{display:none}@media print{@page{size:80mm auto;margin:3mm}body>*{display:none!important}#bonPrint{display:block!important;width:72mm;font:13px/1.3 monospace;color:#000}#bonPrint .big{font-size:22px;font-weight:800}#bonPrint hr{border:0;border-top:1px dashed #000}}.liefp{display:inline-block;background:#0a7a3a;color:#fff;border-radius:999px;padding:2px 8px;font:800 12px system-ui,sans-serif;margin-left:6px;vertical-align:middle}.adr{background:#e7f6ec;color:#0a5a2b;border-radius:8px;padding:8px 10px;font:800 17px system-ui,sans-serif;margin:6px 0}
+.nt{color:#a00000;font-family:system-ui,sans-serif;font-weight:700}#bonPrint{display:none}@media print{@page{size:80mm auto;margin:3mm}body>*{display:none!important}#bonPrint{display:block!important;width:72mm;font:13px/1.3 monospace;color:#000}#bonPrint .big{font-size:22px;font-weight:800}#bonPrint hr{border:0;border-top:1px dashed #000}#bonPrint .mid{font-size:17px;font-weight:700}#bonPrint .slip{break-before:page;page-break-before:always}}.liefp{display:inline-block;background:#0a7a3a;color:#fff;border-radius:999px;padding:2px 8px;font:800 12px system-ui,sans-serif;margin-left:6px;vertical-align:middle}.adr{background:#e7f6ec;color:#0a5a2b;border-radius:8px;padding:8px 10px;font:800 17px system-ui,sans-serif;margin:6px 0}
 .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:system-ui,sans-serif}
 .acts{display:flex;gap:6px;flex-wrap:wrap;font-family:system-ui,sans-serif}
 .acts button{border:1px solid #bbb;background:#fff;color:#1d1a18;border-radius:8px;padding:10px 14px;font-weight:700}
@@ -143,6 +143,7 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
   <button class="btn" id="deliv"><i class="moped"></i> Lieferung …</button>
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
   <button class="btn" id="autoPr">Auto-Druck: aus</button>
+   <button class="btn" id="slipBtn">Zettel beim Haken: aus</button>
   <button class="btn" id="telOpen"><i class="hoerer"></i> Telefon-Bestellung</button>
   <button class="btn" id="drvOpen"><i class="moped"></i> Fahrer-App</button>
   <button class="btn stb" id="stampOpen">Stempel</button>
@@ -336,10 +337,42 @@ function bonText(o){
   L.push(["b",o.pay==="online"?"ONLINE BEZAHLT - nichts kassieren":(o.pay==="karte"?"KARTE":"BAR")+(o.mode==="liefer"?" bei Lieferung":" bei Abholung")]);
   return L;
 }
+// 25.12. Ender: Haken bei einem Essen gesetzt -> sofort der Zettel zum Drauflegen (3x Doener = 3 Zettel; Getraenke und lose Extras ohne Zettel). Schalter gilt nur fuer dieses Geraet.
+let slipsOn=LS.get("k_slips",false)===true,slFail=LS.get("k_slfail",[]);
+function setSlFail(id,on){slFail=slFail.filter(x=>x!==id);if(on)slFail.push(id);LS.set("k_slfail",slFail.slice(-50))}
+// Haken gesetzt: Zettel fuer diese Zeile. Auto-Druck an = direkt an den Drucker, sonst ueber die Druck-App
+async function lineSlip(o,i){
+  if(!slipsOn||!slipTexts(o,i).length)return;
+  if(!isAndroid||!autoPr){printBon(o.id,i);return}
+  const x=jobXML(o,i);let ok=false;
+  try{ok=await sendBon(x)}
+  catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(x)}catch(e2){}}}
+  if(!ok){setSlFail(o.id,true);beep();render()}}
+function applySlips(){$("slipBtn").textContent="Zettel beim Haken: "+(slipsOn?"AN":"aus");$("slipBtn").classList.toggle("on",slipsOn);$("slipBtn").classList.toggle("green",slipsOn)}
+applySlips();
+$("slipBtn").onclick=()=>{slipsOn=!slipsOn;LS.set("k_slips",slipsOn);applySlips()};
+// Umbruch nur zwischen Woertern (gross = 21 Zeichen je Zeile, sonst 42)
+function wrapT(t,n){const r=[];let z="";String(t).split(/\s+/).forEach(w=>{while(w.length>n){if(z){r.push(z);z=""}r.push(w.slice(0,n));w=w.slice(n)}if(!w)return;if(z&&(z+" "+w).length>n){r.push(z);z=w}else z=z?z+" "+w:w});if(z)r.push(z);return r}
+// i = nur diese Zeile, ohne i = alle Essen
+function slipTexts(o,i){
+  const food=o.lines.filter(l=>!l.removed&&!NOFOOD.test(l.name)),sum=food.reduce((a,l)=>a+(Number(l.qty)||1),0),out=[];let c=0;
+  food.forEach(l=>{for(let q=0;q<(Number(l.qty)||1);q++){c++;const L=[],add=(k,t)=>wrapT(t,k==="big"?21:42).forEach(x=>L.push([k,x]));
+    add("big","Nr. "+o.no+" "+(o.mode==="liefer"?"LIEFERUNG":"ABHOLUNG"));
+    add("b",o.name+" - "+(o.mode==="liefer"?"ca. ":"")+hm(new Date(o.pickup))+" Uhr");
+    L.push(["hr",""]);add("big",l.name);bonLines(l).forEach(([k,t])=>add("mid",t));L.push(["hr",""]);
+    if(o.note)add("b","HINWEIS beachten, steht auf dem Bon");
+    add("b","Essen "+c+" von "+sum);if(typeof i!=="number"||o.lines[i]===l)out.push(L)}});
+  return out}
 const REVIEW_URL="https://g.page/r/CXRQeSHImx7VEBE/review";
 const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const XML0='<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="de"/><text smooth="true"/>';
+const slipXML=(o,i)=>slipTexts(o,i).map(L=>L.map(([k,t])=>k==="hr"?'<text dw="false" dh="false" em="false">------------------------------------------&#10;</text>':
+  '<text dw="'+(k==="big")+'" dh="'+(k!=="b")+'" em="true"/><text>'+xe(t)+'&#10;</text>').join("")+'<feed line="3"/><cut type="feed"/>').join("");
+// was: leer = Bon, "zettel" = alle Zettel, Zahl = Zettel fuer diese Zeile
+const isSlip=w=>w==="zettel"||typeof w==="number";
+function jobXML(o,was){return isSlip(was)?XML0+slipXML(o,was)+'</epos-print>':bonXML(o)}
 function bonXML(o){
-  let x='<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="de"/><text smooth="true"/>';
+  let x=XML0;
   bonText(o).forEach(([k,t])=>{
     if(k==="hr"){x+='<text dw="false" dh="false" em="false">------------------------------------------&#10;</text>';return}
     x+=k==="big"?'<text dw="true" dh="true" em="true"/>':k==="b"?'<text dw="false" dh="false" em="true"/>':'<text dw="false" dh="false" em="false"/>';
@@ -355,7 +388,10 @@ const PRN_URL="https://epsonb26417.local/cgi-bin/epos/service.cgi?devid=local_pr
 const isAndroid=/Android/i.test(navigator.userAgent);
 let prFail=LS.get("k_prfail",[]);
 function setPrFail(id,on){prFail=prFail.filter(x=>x!==id);if(on)prFail.push(id);LS.set("k_prfail",prFail.slice(-50))}
-async function sendBon(xml){
+// Druckauftraege nacheinander schicken, nie zwei gleichzeitig
+let prChain=Promise.resolve();
+function sendBon(xml){const p=prChain.then(()=>sendRaw(xml));prChain=p.catch(()=>{});return p}
+async function sendRaw(xml){
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
   try{
     const r=await fetch(PRN_URL,{method:"POST",headers:{"Content-Type":"text/xml; charset=utf-8"},signal:ac.signal,
@@ -371,14 +407,16 @@ async function autoBon(id){
   catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(bonXML(o))}catch(e2){}}}
   setPrFail(id,!ok);if(!ok){beep();render()}
 }
-function printBon(id){
+function printBon(id,was){
   const o=orders.find(x=>x.id===id);if(!o)return;
-  if(prFail.includes(id)){setPrFail(id,false);render()}
+  if(!isSlip(was)&&prFail.includes(id)){setPrFail(id,false);render()}
+  if(was==="zettel"&&slFail.includes(id)){setSlFail(id,false);render()}
   if(/Android/i.test(navigator.userAgent)){
-    location.href="tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&cut=feed&fit-to-width=yes&paper-width=80&data="+encodeURIComponent(bonXML(o));
+    location.href="tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&cut=feed&fit-to-width=yes&paper-width=80&data="+encodeURIComponent(jobXML(o,was));
     return}
   let el=$("bonPrint");if(!el){el=document.createElement("div");el.id="bonPrint";document.body.appendChild(el)}
-  el.innerHTML=bonText(o).map(([k,t])=>k==="hr"?"<hr>":`<div class="${k==="big"?"big":""}" style="${k==="b"?"font-weight:700":""}">${esc(t)}</div>`).join("")+
+  const row=([k,t])=>k==="hr"?"<hr>":`<div class="${k==="big"||k==="mid"?k:""}" style="${k==="b"?"font-weight:700":""}">${esc(t)}</div>`;
+  el.innerHTML=isSlip(was)?slipTexts(o,was).map((L,i)=>`<div class="${i?"slip":""}">${L.map(row).join("")}</div>`).join(""):bonText(o).map(row).join("")+
     '<div style="text-align:center;margin-top:8px;font-weight:700">Hat\'s geschmeckt? Bewerte uns bei Google<br><img src="/img/qr-bewerten.png" alt="" style="width:34mm;height:34mm"><br>Danke!</div>';
   window.print();
 }
@@ -401,6 +439,7 @@ function ticket(o,first){
   ${open&&act.length>1?`<div class="lnc" style="font-size:15px;color:${nDone===act.length?"#0a7a3a":"#444"}">${nDone} von ${act.length} fertig${nDone===act.length?" ✓ alles fertig":""}</div>`:""}
   ${o.mode==="liefer"?`<div class="adr"><i class="moped"></i> <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(o.nav||adrFull(o))}">${esc(adrFull(o))} · Route</a></div>`:""}
   ${prFail.includes(o.id)&&o.status!=="storniert"?`<div class="nt">Bon nicht gedruckt – bitte auf „Bon drucken“ tippen</div>`:""}
+  ${slFail.includes(o.id)&&o.status!=="storniert"?`<div class="nt">Zettel nicht gedruckt – bitte auf „Zettel drucken“ tippen</div>`:""}
   ${o.note?`<div class="nt">Hinweis: ${esc(o.note)}</div>`:""}
   ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
   ${(o.msgs||[]).length?`<div class="msgs">${o.msgs.map(m=>`<div class="m ${m.f}">${m.f==="c"?"Kunde: ":"Wir: "}${esc(m.t)}<small>${hm(new Date(m.at))} Uhr</small></div>`).join("")}</div>`:""}
@@ -409,7 +448,7 @@ function ticket(o,first){
     ${open?`<button class="tbtn" data-tm="${o.id}">Zeit ändern</button>`:""}${o.drv&&o.status==="fertig"?`<button data-rel="${o.id}">Fahrer wechseln</button>`:""}
     ${o.src!=="tel"&&o.status!=="storniert"?`<button data-msg="${o.id}">Nachricht</button>`:""}
     ${["neu","in Arbeit","fertig"].includes(o.status)?`<button class="cx" data-cx="${o.id}">Stornieren</button>`:""}
-    ${o.status!=="storniert"?`<button data-print="${o.id}">Bon drucken</button>`:""}
+    ${o.status!=="storniert"?`<button data-print="${o.id}">Bon drucken</button>${act.some(l=>!NOFOOD.test(l.name))?`<button data-print="${o.id}" data-was="zettel">Zettel drucken</button>`:""}`:""}
     ${["abgeholt","storniert"].includes(o.status)?`<button data-id="${o.id}" data-to="neu">Zurückholen</button>`:""}</div></article>`;
 }
 function render(){
@@ -467,12 +506,13 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-to]");
   if(b){b.disabled=true;await server("setStatus",KEY,b.dataset.id,b.dataset.to,"");seen.add(b.dataset.id);LS.set("k_seen",[...seen]);load();return}
   const rl=e.target.closest("[data-rel]");if(rl){if(confirm("Lieferung wieder freigeben? Dann kann ein anderer Fahrer sie nehmen.")){rl.disabled=true;await server("releaseDriver",KEY,rl.dataset.rel);load()}return}
-  const pr=e.target.closest("[data-print]");if(pr){printBon(pr.dataset.print);return}
+  const pr=e.target.closest("[data-print]");if(pr){printBon(pr.dataset.print,pr.dataset.was);return}
   // 22.12. Haken pro Artikel: sofort sichtbar, dann an den Server (alle Geraete sehen ihn)
   const ck=e.target.closest("[data-ck]");
   if(ck){const o=orders.find(x=>x.id===ck.dataset.ck),i=Number(ck.dataset.i),d=ck.dataset.d==="1";if(!o||!o.lines[i])return;
     if(d)o.lines[i].done=true;else delete o.lines[i].done;paused=Date.now();render();
-    try{await server("setLineDone",KEY,o.id,i,d)}catch(err){alert("Haken hat nicht geklappt. Bitte nochmal tippen.")}
+    const saved=server("setLineDone",KEY,o.id,i,d);saved.catch(()=>{});if(d)lineSlip(o,i);
+    try{await saved}catch(err){alert("Haken hat nicht geklappt. Bitte nochmal tippen.")}
     paused=0;load();return}
   const mg=e.target.closest("[data-msg]");if(mg){openMsg(mg.dataset.msg);return}
   const tm=e.target.closest("[data-tm]");if(tm){openTime(tm.dataset.tm);return}
