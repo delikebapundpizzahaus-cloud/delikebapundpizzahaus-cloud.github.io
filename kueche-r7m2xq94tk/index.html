@@ -131,6 +131,16 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
 .dlg input.pin{-webkit-text-security:disc}
 .dlg .lnk{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;word-break:break-all;user-select:all}
 /* 25.12. Ender: Kunden-Anzeige in der Kueche (weisser Bildschirm nur mit Nummern) */#cust{position:fixed;inset:0;z-index:40;background:#fff}#custF{width:100%;height:100%;border:0;display:block}#custBack{position:absolute;left:14px;bottom:14px;border:1px solid #c4c9cd;background:#f3f4f5;color:#55595d;border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}#custBack.hot{background:#111;border-color:#111;color:#fff}body.cust{overflow:hidden}
+/* 25.12. Ender: geteilt - links Kueche (ohne Namen/Telefon/Adresse), rechts Kunden-Anzeige */
+body.split{padding-right:calc(36vw + 16px)}body.split #cust{left:auto;width:36vw;border-left:3px solid #111;z-index:8}body.split #custBack{display:none}
+body.split .dlg-bg,body.split #mDlg{right:36vw}
+body.split .bigonly{display:inline-block}body.split .panel.cfgp{display:none}body.split.showcfg .panel.cfgp{display:grid}
+body.split .top,body.big.split .top{zoom:1}body.split .btn{padding:9px 11px;font-size:15px}
+body.split .cols{gap:8px}body.big.split .cols{zoom:1.12;grid-template-columns:repeat(3,minmax(0,1fr))}
+body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
+.priv{border:1px solid #111;background:#fff;color:#111;border-radius:8px;padding:6px 10px;margin-top:6px;font:700 14px system-ui,sans-serif}
+@media (max-width:1500px){body.split .cols,body.big.split .cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){body.split{padding-right:16px;padding-bottom:calc(42vh + 16px)}body.split #cust{top:auto;left:0;width:100%;height:42vh;border-left:0;border-top:3px solid #111}body.split .dlg-bg,body.split #mDlg{right:0;bottom:42vh}}
 .btn.cfgb.hasout{background:var(--late-soft);border-color:var(--late);color:var(--late)}
 /* 25.12. Ender: Telefonzeichen + Blau (wie das Symbol der Telefon-App) */
 .hoerer{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23fff%27 d=%27M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z%27/%3E%3C/svg%3E") center/contain no-repeat}
@@ -157,6 +167,13 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
 <div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
   <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
 <div id="cust" hidden><iframe id="custF" title="Kunden-Anzeige"></iframe><button id="custBack">Küche</button></div>
+<div class="dlg-bg" id="cuDlg" hidden><div class="dlg">
+  <h3>Kunden-Anzeige</h3>
+  <div class="rs"><button data-cu="teil">Geteilt<br><small>links Küche ohne Namen, rechts Nummern für Kunden</small></button>
+  <button data-cu="voll">Ganzer Bildschirm<br><small>nur Nummern für Kunden</small></button>
+  <button data-cu="aus">Aus<br><small>nur Küche, mit Namen und Telefon</small></button></div>
+  <div class="acts"><button id="cuNo">Abbrechen</button></div>
+</div></div>
 <div class="views" id="views"></div>
 <div id="areas"></div>
 <section class="col" id="doneCol" hidden style="margin-top:12px"><h2>Abgeholt / Storniert</h2><div id="cDone"></div></section>
@@ -431,6 +448,10 @@ const adrFull=o=>String(o.address||"")+(/,/.test(o.address||"")?"":", Echterding
 // 14.11. Ender: Reihenfolge nach "Fertig bis" (Lieferung muss 20 Min vor der Lieferzeit fertig sein), bei gleicher Zeit wer zuerst bestellt hat
 const readyAt=o=>new Date(new Date(o.pickup).getTime()-(o.mode==="liefer"?1200000:0));
 const byReady=(a,b)=>readyAt(a)-readyAt(b)||new Date(a.created)-new Date(b.created);
+// 25.12. Ender: geteilter Bildschirm -> Kundendaten erst nach Antippen, 10 Sekunden lang
+let custM="aus",privId=null,privT=0;
+const hid=o=>custM!=="aus"&&privId!==o.id;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-priv]");if(!b)return;privId=b.dataset.priv;clearTimeout(privT);privT=setTimeout(()=>{privId=null;render()},10000);render()});
 function ticket(o,first){
   const pk=readyAt(o),mins=Math.round((pk-Date.now())/60000);
   const cls=o.status==="neu"?"new":o.status==="in Arbeit"?"work":o.status==="fertig"?"ready":"";
@@ -439,16 +460,16 @@ function ticket(o,first){
   const next=o.status==="neu"?["in Arbeit","Annehmen · In Arbeit"]:o.status==="in Arbeit"?["fertig","Fertig"]:o.status==="fertig"?["abgeholt",(o.mode==="liefer"?"Geliefert":"Abgeholt")+(o.pay==="online"?" (schon bezahlt)":" + kassiert")]:null;
   const open=["neu","in Arbeit","fertig"].includes(o.status),act=o.lines.filter(l=>!l.removed),nDone=act.filter(l=>l.done).length;
   return `<article class="tk ${cls}${late?" late":""}${!seen.has(o.id)&&o.status==="neu"?" new":""}">${first?`<div class="nextp">▶ ALS NÄCHSTES</div>`:""}
-  <div class="th"><div><div class="no">Nr. ${o.no}${newReply(o)?`<span class="newmsg">NEUE ANTWORT</span>`:""}${o.src==="tel"?`<span class="telp"><i class="hoerer"></i> TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp"><i class="moped"></i> LIEFERUNG</span>`:""}</div><div class="who">${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">Tel. ${esc(o.phone)}</a>`:""}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb"><i class="moped"></i> Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
-  ${o.drv&&o.status==="fertig"?`<div class="drv"><i class="moped"></i> ${o.drvN?esc(o.drvN):"Fahrer"} unterwegs seit ${hm(new Date(o.drv))}</div>`:""}
+  <div class="th"><div><div class="no">Nr. ${o.no}${newReply(o)?`<span class="newmsg">NEUE ANTWORT</span>`:""}${o.src==="tel"?`<span class="telp"><i class="hoerer"></i> TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp"><i class="moped"></i> LIEFERUNG</span>`:""}</div><div class="who">${hid(o)?`<button class="priv" data-priv="${o.id}">Kunde zeigen</button>`:`${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">Tel. ${esc(o.phone)}</a>`:""}`}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb"><i class="moped"></i> Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
+  ${o.drv&&o.status==="fertig"?`<div class="drv"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} unterwegs seit ${hm(new Date(o.drv))}</div>`:""}
   <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
   ${open&&act.length>1?`<div class="lnc" style="font-size:15px;color:${nDone===act.length?"#0a7a3a":"#444"}">${nDone} von ${act.length} fertig${nDone===act.length?" ✓ alles fertig":""}</div>`:""}
-  ${o.mode==="liefer"?`<div class="adr"><i class="moped"></i> <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(o.nav||adrFull(o))}">${esc(adrFull(o))} · Route</a></div>`:""}
+  ${o.mode==="liefer"&&!hid(o)?`<div class="adr"><i class="moped"></i> <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(o.nav||adrFull(o))}">${esc(adrFull(o))} · Route</a></div>`:""}
   ${prFail.includes(o.id)&&o.status!=="storniert"?`<div class="nt">Bon nicht gedruckt – bitte auf „Bon drucken“ tippen</div>`:""}
   ${slFail.includes(o.id)&&o.status!=="storniert"?`<div class="nt">Zettel nicht gedruckt – bitte auf „Zettel drucken“ tippen</div>`:""}
-  ${o.note?`<div class="nt">Hinweis: ${esc(o.note)}</div>`:""}
+  ${o.note?`<div class="nt">Hinweis: ${hid(o)&&o.mode==="liefer"?"bitte „Kunde zeigen“ tippen":esc(o.note)}</div>`:""}
   ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
-  ${(o.msgs||[]).length?`<div class="msgs">${o.msgs.map(m=>`<div class="m ${m.f}">${m.f==="c"?"Kunde: ":"Wir: "}${esc(m.t)}<small>${hm(new Date(m.at))} Uhr</small></div>`).join("")}</div>`:""}
+  ${(o.msgs||[]).length&&!hid(o)?`<div class="msgs">${o.msgs.map(m=>`<div class="m ${m.f}">${m.f==="c"?"Kunde: ":"Wir: "}${esc(m.t)}<small>${hm(new Date(m.at))} Uhr</small></div>`).join("")}</div>`:""}
   <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${o.pay==="online"?"ONLINE BEZAHLT – nichts kassieren":(o.pay==="karte"?"KARTE":"BAR")+" "+(o.mode==="liefer"?"bei Lieferung":"bei Abholung")}</b></div>
   <div class="acts">${next?`<button class="main" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
     ${open?`<button class="tbtn" data-tm="${o.id}">Zeit ändern</button>`:""}${o.drv&&o.status==="fertig"?`<button data-rel="${o.id}">Fahrer wechseln</button>`:""}
@@ -546,7 +567,7 @@ let readMsgs=LS.get("k_readmsg",{}),mId=null,lastReplies={};
 const cReplies=o=>(o.msgs||[]).filter(m=>m.f==="c").length;
 const newReply=o=>cReplies(o)>(readMsgs[o.id]||0);
 function openMsg(id){const o=orders.find(x=>x.id===id);if(!o)return;mId=id;readMsgs[id]=cReplies(o);LS.set("k_readmsg",readMsgs);render();
-  $("mT").textContent="Nachricht an "+o.name+" (Nr. "+o.no+")";
+  $("mT").textContent=hid(o)?"Nachricht an Nr. "+o.no:"Nachricht an "+o.name+" (Nr. "+o.no+")";
   const q=["Welche Soße möchtest du? Knoblauch, Cocktail, Joghurt oder scharf?","Das ist leider aus. Was möchtest du stattdessen?","Bitte ruf uns kurz an: 0711 44038178","Wir finden die Adresse nicht. Bitte genaue Beschreibung (Hausnummer, Klingel).","Wir sind gleich da!"];
   $("mQ").innerHTML=q.map(x=>`<button data-mq="${esc(x)}">${esc(x)}</button>`).join("");
   $("mIn").value="";$("mMsg").textContent="Der Kunde sieht die Nachricht auf seiner Bestellseite und kann antworten.";$("mOk").disabled=false;$("mDlg").hidden=false}
@@ -596,12 +617,16 @@ async function load(){
 }
 // ---------- 25.12. Ender: Kunden-Anzeige. Die Kueche laeuft dahinter weiter (Ton, Auto-Druck). Bleibt nach Neustart an, damit Kunden keine Namen sehen ----------
 const CUST_URL="https://delikebapundpizzahaus-cloud.github.io/abholung/";
-function custShow(on){LS.set("k_cust",on);$("custF").src=on?CUST_URL:"about:blank";$("cust").hidden=!on;document.body.classList.toggle("cust",on);custUp()}
+function custShow(m){const was=custM;custM=m;privId=null;LS.set("k_cust",m);const on=m!=="aus";if(!on)$("custF").src="about:blank";else if(was==="aus")$("custF").src=CUST_URL;$("cust").hidden=!on;
+  document.body.classList.toggle("cust",m==="voll");document.body.classList.toggle("split",m==="teil");$("custOpen").classList.toggle("on",on);render();custUp()}
 function custUp(){const n=orders.filter(o=>o.status==="neu").length,bad=orders.some(o=>["neu","in Arbeit","fertig"].includes(o.status)&&(prFail.includes(o.id)||slFail.includes(o.id)));
   $("custBack").textContent=bad?"Küche · Drucker prüfen":n?"Küche · "+n+" neu":"Küche";$("custBack").classList.toggle("hot",bad||n>0)}
-$("custOpen").onclick=()=>{custShow(true);const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{})};
-$("custBack").onclick=()=>{custShow(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
-if(LS.get("k_cust",false)===true)custShow(true);
+$("custOpen").onclick=()=>{$("cuDlg").hidden=false};$("cuNo").onclick=()=>{$("cuDlg").hidden=true};
+$("cuDlg").onclick=e=>{const b=e.target.closest("[data-cu]");if(!b)return;$("cuDlg").hidden=true;const m=b.dataset.cu,el=document.documentElement;
+  if(m==="voll"){LS.set("k_custb",custM==="aus"?"aus":"teil");if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{})}
+  custShow(m)};
+$("custBack").onclick=()=>{custShow(LS.get("k_custb","teil")==="aus"?"aus":"teil");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+{const m=LS.get("k_cust",false);if(m===true||m==="voll")custShow("voll");else if(m==="teil")custShow("teil")}
 load();setInterval(load,5000);
 // ---------- 13.12. Ender: Stempelkarte (1 Stempel je volle 10 €, 10 = 1 Essen bis 10 € + Ayran gratis) ----------
 let sCur=null,sBusy=false,sMsg="",sErr=false,sEurV="";
