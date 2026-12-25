@@ -140,6 +140,7 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
   <button class="btn" id="deliv"><i class="moped"></i> Lieferung …</button>
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
   <button class="btn" id="autoPr">Auto-Druck: aus</button>
+  <button class="btn" id="telOpen">Telefon-Bestellung</button>
   <button class="btn" id="drvOpen"><i class="moped"></i> Fahrer-App</button>
   <button class="btn stb" id="stampOpen">Stempel</button>
   <button class="btn" id="offerOpen">Angebot</button>
@@ -407,6 +408,8 @@ function fShow(r){drvs=r.l;$("fPin").placeholder=r.pin?"PIN":"Neue PIN ausdenken
 async function fDo(o,done){if(drvBusy)return false;drvBusy=true;fSay("");$("fLink").hidden=true;
   try{fShow(o?await server("saveDriver",KEY,o):await server("getDrivers",KEY));if(done)fSay(done);return true}
   catch(e){fSay((e&&e.message)||"Hat nicht geklappt. Bitte nochmal.",true);return false}finally{drvBusy=false}}
+// 25.12. Ender: Telefon-Bestellung mit einem Tipp aus der Kueche
+$("telOpen").onclick=()=>window.open(APPURL+"?tel=1&k="+encodeURIComponent(KEY),"deli_tel");
 $("drvOpen").onclick=()=>{$("fDlg").hidden=false;$("fList").innerHTML="";$("fStat").innerHTML="";$("fPin").value="";$("fName").value="";fDo(null)};
 $("fNo").onclick=()=>{$("fDlg").hidden=true;$("fStat").innerHTML="";$("fPin").value=""};
 $("fAdd").onclick=async()=>{const n=$("fName").value.trim();if(!n){fSay("Bitte einen Namen eingeben.",true);return}if(await fDo({n},"✓ "+n+" ist eingetragen. Jetzt den Link schicken."))$("fName").value=""};
