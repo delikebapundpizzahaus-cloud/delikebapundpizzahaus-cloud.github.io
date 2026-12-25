@@ -349,8 +349,31 @@ function bonXML(o){
     '<symbol type="qrcode_model_2" level="level_m" width="5">'+REVIEW_URL+'</symbol><text>&#10;Danke!&#10;</text><text align="left"/>';
   return x+'<feed line="3"/><cut type="feed"/></epos-print>';
 }
+// 25.12. Auto-Druck am Tablet: Bon direkt an den Drucker im WLAN (Chrome oeffnet die Druck-App nur nach einem Tipp).
+// Das Tablet muss dem Drucker-Zertifikat vertrauen (EPSONB26417, installiert 25.12.).
+const PRN_URL="https://epsonb26417.local/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000";
+const isAndroid=/Android/i.test(navigator.userAgent);
+let prFail=LS.get("k_prfail",[]);
+function setPrFail(id,on){prFail=prFail.filter(x=>x!==id);if(on)prFail.push(id);LS.set("k_prfail",prFail.slice(-50))}
+async function sendBon(xml){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
+  try{
+    const r=await fetch(PRN_URL,{method:"POST",headers:{"Content-Type":"text/xml; charset=utf-8"},signal:ac.signal,
+      body:'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'+xml+'</s:Body></s:Envelope>'});
+    return /<response[^>]*success="true"/.test(await r.text());
+  }finally{clearTimeout(t)}
+}
+async function autoBon(id){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  if(!isAndroid){printBon(id);return}
+  let ok=false;
+  try{ok=await sendBon(bonXML(o))}
+  catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(bonXML(o))}catch(e2){}}}
+  setPrFail(id,!ok);if(!ok){beep();render()}
+}
 function printBon(id){
   const o=orders.find(x=>x.id===id);if(!o)return;
+  if(prFail.includes(id)){setPrFail(id,false);render()}
   if(/Android/i.test(navigator.userAgent)){
     location.href="tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&cut=feed&fit-to-width=yes&paper-width=80&data="+encodeURIComponent(bonXML(o));
     return}
@@ -377,6 +400,7 @@ function ticket(o,first){
   <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
   ${open&&act.length>1?`<div class="lnc" style="font-size:15px;color:${nDone===act.length?"#0a7a3a":"#444"}">${nDone} von ${act.length} fertig${nDone===act.length?" ✓ alles fertig":""}</div>`:""}
   ${o.mode==="liefer"?`<div class="adr"><i class="moped"></i> <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(o.nav||adrFull(o))}">${esc(adrFull(o))} · Route</a></div>`:""}
+  ${prFail.includes(o.id)&&o.status!=="storniert"?`<div class="nt">Bon nicht gedruckt – bitte auf „Bon drucken“ tippen</div>`:""}
   ${o.note?`<div class="nt">Hinweis: ${esc(o.note)}</div>`:""}
   ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
   ${(o.msgs||[]).length?`<div class="msgs">${o.msgs.map(m=>`<div class="m ${m.f}">${m.f==="c"?"Kunde: ":"Wir: "}${esc(m.t)}<small>${hm(new Date(m.at))} Uhr</small></div>`).join("")}</div>`:""}
@@ -500,10 +524,15 @@ $("dlgOk").onclick=async()=>{const r=$("ownReason").value.trim()||cxReason;$("dl
 let autoPr=!!LS.get("k_autopr",false),printedIds=LS.get("k_printed",[]),prQueue=[],prBusy=false;
 function applyAutoPr(){$("autoPr").textContent=autoPr?"Auto-Druck: AN":"Auto-Druck: aus";$("autoPr").classList.toggle("on",autoPr);$("autoPr").classList.toggle("green",autoPr)}
 applyAutoPr();
-$("autoPr").onclick=()=>{autoPr=!autoPr;LS.set("k_autopr",autoPr);
+$("autoPr").onclick=async()=>{
+  // Einschalten am Tablet: erst pruefen, ob der Drucker antwortet (dabei fragt Chrome einmal nach der Erlaubnis)
+  if(!autoPr&&isAndroid){const b=$("autoPr");b.disabled=true;b.textContent="Suche Drucker …";let ok=false;
+    try{ok=await sendBon('<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"></epos-print>')}catch(e){}
+    b.disabled=false;if(!ok){applyAutoPr();alert("Drucker nicht gefunden. Ist er an und im gleichen WLAN wie das Tablet?");return}}
+  autoPr=!autoPr;LS.set("k_autopr",autoPr);
   // beim Einschalten: was schon da ist, nicht nochmal drucken
   if(autoPr)orders.forEach(o=>{if(!printedIds.includes(o.id))printedIds.push(o.id)});LS.set("k_printed",printedIds.slice(-200));applyAutoPr()};
-function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();printBon(id);setTimeout(()=>{prBusy=false;runPrQueue()},6000)}
+async function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();try{await autoBon(id)}catch(e){}setTimeout(()=>{prBusy=false;runPrQueue()},isAndroid?500:6000)}
 async function load(){
   try{
     const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);
@@ -513,7 +542,7 @@ async function load(){
     if(!first&&o.some(x=>cReplies(x)>(lastReplies[x.id]||0)))beep();o.forEach(x=>lastReplies[x.id]=cReplies(x));
     const wasFirst=first;first=false;orders=o;cfg=c;renderCfg();
     // 22.12. Auto-Druck: neue Bestellung -> Bon von selbst (nur auf diesem Geraet, wenn eingeschaltet; nie doppelt)
-    if(autoPr&&!wasFirst)fresh.forEach(x=>{if(!printedIds.includes(x.id)){printedIds.push(x.id);prQueue.push(x.id)}});
+    if(autoPr&&(!wasFirst||isAndroid))fresh.forEach(x=>{if(!printedIds.includes(x.id)){printedIds.push(x.id);prQueue.push(x.id)}});
     LS.set("k_printed",printedIds.slice(-200));runPrQueue();
     if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}
     $("sync").textContent="Live · zuletzt "+hm(new Date());
