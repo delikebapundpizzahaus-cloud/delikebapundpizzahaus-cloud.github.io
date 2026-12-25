@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#ffffff">
+<title>DELI Abholung</title><link rel="icon" href="/icons/kunde-32.png">
+<style>
+/* 25.12. Ender: Anzeige fuer Abholer im Laden (Lenovo-Tablet). Nur Nummern, keine Namen. Weiss, gruen = fertig, kein Blinken. */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#fff;color:#111;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:1.6vh 2.4vw;border-bottom:2px solid #e4e6e8}
+header img{height:9vh;width:auto;display:block}
+#clock{font-size:5vh;font-weight:800;font-variant-numeric:tabular-nums}
+main{flex:1;display:grid;grid-template-columns:2fr 3fr;min-height:0}
+section{display:flex;flex-direction:column;min-width:0;min-height:0;padding:2.4vh 2.4vw}
+#ready{border-left:2px solid #e4e6e8}#ready h1{color:#0a7a3a}
+h1{margin:0;font-size:min(6vh,3.6vw);line-height:1.1;font-weight:900}
+.en{font-size:min(3vh,1.9vw);font-weight:700;margin:.6vh 0 2vh}
+.en{color:#555}
+.nums{flex:1;min-height:0;display:grid;gap:1.6vh 1.4vw;align-content:start;grid-template-columns:repeat(var(--c,2),1fr)}
+.n{display:flex;align-items:center;justify-content:center;border-radius:1.6vh;font-weight:900;font-variant-numeric:tabular-nums;line-height:1;height:var(--h,20vh);font-size:var(--f,13vh)}
+#work .n{background:#f0f1f2;color:#111}
+#ready .n{background:#0a7a3a;color:#fff}
+#off{display:none;flex:1;align-items:center;justify-content:center;text-align:center;font-size:6vh;font-weight:900;line-height:1.3;padding:4vh}
+body.off main{display:none}body.off #off{display:flex}
+@media(orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:3fr 2fr}#ready{order:-1;border-left:0;border-bottom:2px solid #e4e6e8}h1{font-size:min(5vh,7.4vw)}.en{font-size:min(2.6vh,4vw)}.n{height:var(--hp,12vh);font-size:var(--fp,8vh)}header img{height:7vh}#clock{font-size:4vh}}
+</style></head><body>
+<header><img src="/img/logo-deli.png" alt="Deli Kebap und Pizza Haus"><div id="clock"></div></header>
+<main>
+<section id="work"><h1>In Vorbereitung</h1><div class="en">Preparing</div><div class="nums" id="a"></div></section>
+<section id="ready"><h1>Fertig zum Abholen</h1><div class="en">Ready for pick-up</div><div class="nums" id="f"></div></section>
+</main>
+<div id="off"><div>Bitte an der Theke fragen<br><span style="font-size:.6em;color:#555">Please ask at the counter</span></div></div>
+<script>
+const API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";
+const $=i=>document.getElementById(i);
+let okAt=Date.now(),busy=false;
+// Je mehr Nummern, desto kleiner die Felder - es passt immer alles auf den Bildschirm
+function fill(id,l,wide){
+  const el=$(id),n=l.length,c=wide?(n<=4?2:n<=9?3:n<=16?4:6):(n<=3?1:n<=8?2:n<=15?3:5),rows=Math.max(wide?2:3,Math.ceil(n/c));
+  const h=(64-(rows-1)*1.6)/rows,hp=((wide?36:19)-(rows-1)*1.6)/rows;
+  el.style.setProperty("--c",c);el.style.setProperty("--h",h+"vh");el.style.setProperty("--hp",hp+"vh");
+  const w=(wide?54:34)/c;el.style.setProperty("--f",`min(${h*.72}vh,${w*.42}vw)`);el.style.setProperty("--fp",`min(${hp*.72}vh,${90/c*.42}vw)`);
+  el.replaceChildren(...l.map(x=>{const d=document.createElement("div");d.className="n";d.textContent=x;return d}))}
+function clock(){$("clock").textContent=new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"});
+  // Kein Internet: lieber nichts zeigen als eine alte Nummer
+  document.body.classList.toggle("off",Date.now()-okAt>90000)}
+async function load(){
+  if(busy)return;busy=true;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);
+  try{const r=await fetch(API,{method:"POST",credentials:"omit",signal:ac.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"board",args:[]})}),d=await r.json();
+    if(d&&d.ok&&d.r){okAt=Date.now();fill("a",d.r.a||[],false);fill("f",d.r.f||[],true)}
+  }catch(e){}finally{clearTimeout(t);busy=false;clock()}}
+// Bildschirm bleibt an; einmal antippen = ganzer Bildschirm
+let wl=null;async function wake(){try{if(navigator.wakeLock&&!document.hidden)wl=await navigator.wakeLock.request("screen")}catch(e){}}
+document.addEventListener("click",()=>{wake();if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){wake();load()}});
+clock();wake();load();setInterval(clock,5000);setInterval(load,8000);
+</script></body></html>
