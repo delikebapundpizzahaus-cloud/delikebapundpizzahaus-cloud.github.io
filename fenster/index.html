@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>DELI Fenster</title><link rel="icon" href="../icons/kunde-32.png">
+<style>
+/* 26.12.2026 Ender: 2. Fernseher, von aussen sichtbar. Fertige Abhol-Nummern + Werbung geteilt. Nur Nummern, keine Namen.
+   Absichtlich altes JavaScript/CSS, weil der Samsung von 2014 ein sehr altes Internet-Programm hat.
+   ?hoch=1  = Fernseher steht hochkant, SAMSUNG rechts   ?hoch=2 = SAMSUNG links   ?probe=5,12 = Beispiel-Nummern */
+html,body{margin:0;height:100%;background:#fff;overflow:hidden}
+#s{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#fff;color:#111;font-family:"Open Sans","Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;-webkit-transform-origin:0 0;transform-origin:0 0}
+#p{position:absolute;left:0;top:0;width:840px;height:1080px}
+#w{position:absolute;left:840px;top:0;width:1080px;height:1080px;overflow:hidden}
+.h #p{width:1080px;height:840px}.h #w{left:0;top:840px}
+#p:after{content:"";position:absolute;right:0;top:0;bottom:0;width:4px;background:#111}
+.h #p:after{left:0;right:0;top:auto;width:auto;height:4px}
+#w img{position:absolute;left:0;top:0;width:1080px;height:1080px;opacity:0;-webkit-transition:opacity .4s;transition:opacity .4s}
+#w img.on{opacity:1}
+#k{position:absolute;left:44px;right:44px;top:34px;color:#0a7a3a;font-weight:800;font-size:78px;line-height:1.08;letter-spacing:-1px;white-space:nowrap}
+#k span{display:block;color:#555;font-size:40px;letter-spacing:0;margin-top:6px}
+#n{position:absolute;left:44px;top:190px}
+#n div{position:absolute;background:#0a7a3a;color:#fff;font-weight:800;text-align:center;border-radius:24px}
+#o{position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;font-weight:800}
+#o .l{height:150px;margin-top:70px}#o .q{width:430px;height:430px;margin-top:40px}
+#o b{display:block;font-size:76px;line-height:1.1;margin-top:46px;letter-spacing:-1px}#o i{display:block;font-style:normal;font-size:44px;color:#555;margin-top:12px}
+.h #o .l{height:110px;margin-top:40px}.h #o .q{width:360px;height:360px;margin-top:20px}.h #o b{margin-top:24px}
+.leer #k,.leer #n{display:none}.voll #o{display:none}
+</style></head><body>
+<div id="s" class="leer"><div id="p">
+<div id="k">Fertig zum Abholen<span>Ready for pick-up</span></div><div id="n"></div>
+<div id="o"><img class="l" src="../img/logo-deli.png" alt=""><b>Online bestellen,<br>hier abholen</b><img class="q" src="qr.png" alt=""><i>0711 44038178</i></div>
+</div><div id="w"></div></div>
+<script>
+var API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";
+// [Bild, erster Tag, letzter Tag] - abgelaufene Aktionen verschwinden von selbst
+var ADS=[["pizza","","2027-01-15"],["pizza2","2027-01-16",""],["doener","",""],["familie","","2027-01-31"],["liefern","",""],["pide","","2027-01-15"],["lahmacun","",""],["zeiten","",""]];
+var Q=location.search,H=(/hoch=([12])/.exec(Q)||[])[1],probe=/probe=([0-9,]*)/.exec(Q);
+var s=document.getElementById("s"),w=document.getElementById("w"),nn=document.getElementById("n"),okAt=0,last=null;
+if(H){s.style.width="1080px";s.style.height="1920px"}
+function cls(l){s.className=(H?"h ":"")+l}
+function fit(){var a=window.innerWidth,b=window.innerHeight,t,k;
+  if(!H){k=Math.min(a/1920,b/1080);t="translate("+(a-1920*k)/2+"px,"+(b-1080*k)/2+"px) scale("+k+")"}
+  else{k=Math.min(a/1920,b/1080);t=H=="1"?"translate("+(a+1920*k)/2+"px,"+(b-1080*k)/2+"px) rotate(90deg) scale("+k+")":"translate("+(a-1920*k)/2+"px,"+(b+1080*k)/2+"px) rotate(-90deg) scale("+k+")"}
+  s.style.webkitTransform=t;s.style.transform=t}
+function show(l){
+  var key=l.join(",");if(key===last)return;last=key;
+  if(!l.length){cls("leer");return}
+  var W=H?992:752,A=H?610:850,g=22,best=null,c,r,x,y,f,i,d;nn.innerHTML="";
+  // groesste Schrift suchen, bei der alle Nummern Platz haben
+  for(c=1;c<=8;c++){r=Math.max(Math.ceil(l.length/c),H?2:3);x=(W-g*(c-1))/c;y=(A-g*(r-1))/r;f=Math.min(y*.74,x*.46);if(!best||f>best.f)best={c:c,x:x,y:y,f:f}}
+  for(i=0;i<l.length;i++){d=document.createElement("div");d.innerHTML=String(Number(l[i]));d.style.cssText="left:"+(i%best.c)*(best.x+g)+"px;top:"+Math.floor(i/best.c)*(best.y+g)+"px;width:"+best.x+"px;height:"+best.y+"px;line-height:"+best.y+"px;font-size:"+best.f+"px";nn.appendChild(d)}
+  cls("voll")}
+function load(){
+  if(probe){show(probe[1]?probe[1].split(","):[]);return}
+  var q=new XMLHttpRequest();q.open("POST",API,true);q.timeout=20000;q.setRequestHeader("Content-Type","text/plain;charset=utf-8");
+  q.onreadystatechange=function(){if(q.readyState!==4)return;try{var d=JSON.parse(q.responseText);if(d&&d.ok&&d.r){okAt=new Date().getTime();show(d.r.f||[])}}catch(e){}
+    // Kein Internet: lieber keine Nummer als eine alte
+    if(new Date().getTime()-okAt>90000)show([])};
+  q.send('{"fn":"board","args":[]}')}
+var idx=-1,cur=null;
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function next(){
+  var t=today(),i,a;for(i=0;i<ADS.length;i++){idx=(idx+1)%ADS.length;a=ADS[idx];if((!a[1]||t>=a[1])&&(!a[2]||t<=a[2]))break}
+  var m=new Image();m.onload=function(){w.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){w.removeChild(alt)},600)},60)};m.src=a[0]+".jpg?v=1"}
+fit();window.onresize=fit;load();next();setInterval(load,8000);setInterval(next,10000);
+// jede Nacht um 4 Uhr einmal frisch laden (neue Werbung, neue Preise)
+setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getMinutes()<2&&new Date().getTime()-okAt<60000)location.reload()},110000);
+</script></body></html>
