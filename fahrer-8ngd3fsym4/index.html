@@ -53,8 +53,16 @@ body.lock{overflow:hidden}
 #rp input{font:inherit;font-size:26px;font-weight:800;padding:12px;border:2px solid #111;border-radius:12px;width:100%;background:#fff;color:#111}#rp #rN{font-size:18px;font-weight:600}
 .su{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.su span{min-width:0;overflow-wrap:anywhere}.su b{white-space:nowrap}
 .nt.red{background:#fbe6e4;color:#b3261e}
+/* 27.12. Ender: Meine Woche */
+header b{min-width:90px}#sync{max-width:92px;text-align:right}
+#wkB{flex:none;border:2px solid #fff;background:none;color:#fff;border-radius:12px;font-weight:800;font-size:16px;padding:8px 12px;min-height:44px}
+#wk{position:fixed;inset:0;z-index:9;overflow-y:auto;background:#f2f3f4;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+.wn{display:flex;align-items:center;gap:8px}.wn b{flex:1;text-align:center;font-size:19px}.wn button{flex:none;width:56px;height:52px;border:0;border-radius:12px;background:#111;color:#fff;font-size:26px;font-weight:800;line-height:1}.wn button:disabled{opacity:.25}
+.wd{background:#fff;border-radius:14px;border:1px solid #c4c9cd}.wd>summary{list-style:none;padding:12px 14px;font-weight:400}.wd>summary::-webkit-details-marker{display:none}
+.wd>summary::after{content:"Ansehen";display:block;color:#444;text-decoration:underline;font-size:15px;margin-top:2px}.wd[open]>summary::after{content:"Zuklappen"}.wd .t{font-size:19px}.wd .s{color:#444;font-size:16px}.wd .ok{color:#0a5a2b;font-weight:700}.wd .no{color:#b3261e;font-weight:700}.wd .w0{color:#6b7075;padding:12px 14px;display:flex;justify-content:space-between}
+.wl{border-top:1px solid #dfe2e4;padding:12px 14px!important;overflow-wrap:anywhere}.wl .t{font-size:17px}.wl.x .t,.wl.x .a{text-decoration:line-through;color:#6b7075}.wl .a{font-weight:700;padding:2px 0}.wl small{color:#444;font-size:15px;display:block}
 </style></head><body>
-<header><b><i class="moped"></i> <span id="who">DELI Fahrer</span></b><span id="sync">Verbinde …</span></header>
+<header><b><i class="moped"></i> <span id="who">DELI Fahrer</span></b><button id="wkB">Meine Woche</button><span id="sync">Verbinde …</span></header>
 <div id="err" hidden></div>
 <button id="ton" hidden></button>
 <div id="hint" hidden></div>
@@ -62,6 +70,7 @@ body.lock{overflow:hidden}
 <div id="bar" hidden></div>
 <div id="al" hidden role="alertdialog" aria-label="Neue Lieferung"></div>
 <div id="rp" hidden></div>
+<div id="wk" hidden></div>
 <script>
 const KEY=new URLSearchParams(location.search).get("k")||"";
 const $=id=>document.getElementById(id);
@@ -92,11 +101,11 @@ function act(fn,a){const y=list.find(o=>o.id===a),x={fn,a,s:y?y.status:"",at:new
 const noNet=()=>{$("sync").textContent="Kein Netz"+(q.length?" · "+q.length+" noch nicht gesendet":"")};
 async function flush(){if(busy)return;busy=true;
   try{while(q.length){const x=q[0];
-    try{await server(x.fn,KEY,x.a,x.s)}catch(e){if(e instanceof Net){noNet();break}if(/^Kein Zugang/.test(e.message)){denied(e);break}fail(e.message)}
+    try{await server(x.fn,KEY,x.a,x.s,x.at)}catch(e){if(e instanceof Net){noNet();break}if(/^Kein Zugang/.test(e.message)){denied(e);break}fail(e.message)}
     q.shift();qs()}}finally{busy=false}
   if(!q.length)load()}
 let zu=false;
-function denied(e){zu=true;list=[];day=miss=null;ring(false);$("al").hidden=$("rp").hidden=$("ton").hidden=$("hint").hidden=true;$("sync").textContent="";$("bar").hidden=true;$("m").innerHTML=`<div class="empty" style="margin-top:14px"><b>${esc(e.message)}</b><br>Bitte in der Küche nach dem neuen Link fragen.</div>`}
+function denied(e){zu=true;list=[];day=miss=null;ring(false);$("al").hidden=$("rp").hidden=$("wk").hidden=$("wkB").hidden=$("ton").hidden=$("hint").hidden=true;$("sync").textContent="";$("bar").hidden=true;$("m").innerHTML=`<div class="empty" style="margin-top:14px"><b>${esc(e.message)}</b><br>Bitte in der Küche nach dem neuen Link fragen.</div>`}
 function fail(t){$("err").textContent=t;$("err").hidden=false;clearTimeout(fail.t);fail.t=setTimeout(()=>{$("err").hidden=true},8000)}
 const nav=o=>o.nav||o.address;
 function maps(l){const p=new URLSearchParams({api:"1",travelmode:"driving",dir_action:"navigate",destination:nav(l[l.length-1])});
@@ -144,7 +153,7 @@ let ringT=0,alH="";
 function alarm(){const w=miss?[]:frei().filter(o=>!o.nein),inRep=!$("rp").hidden,l=inRep?[]:w,
     h=l.length?`<div class="ab"><h1>${l.length===1?"Neue Lieferung":l.length+" neue Lieferungen"}</h1>${ac&&ac.state==="running"?"":`<div class="nt red">Ton ist aus – hier tippen</div>`}${l.map(o=>`<div class="c ready">${ready(o)}${head(o)}${items(o)}<div class="bs">${takeB(o)}<button class="b gr w" data-no="${esc(o.id)}">Nicht jetzt</button></div></div>`).join("")}</div>`:"";
   if(h!==alH){alH=h;$("al").innerHTML=h}
-  $("al").hidden=!l.length;document.body.classList.toggle("lock",!!l.length||inRep);if($("rA"))$("rA").hidden=!w.length;ring(!!w.length)}
+  $("al").hidden=!l.length;document.body.classList.toggle("lock",!!l.length||inRep||!$("wk").hidden);if($("rA"))$("rA").hidden=!w.length;ring(!!w.length)}
 function ring(on){if(on&&!ringT){ding();ringT=setInterval(ding,3500)}if(!on&&ringT){clearInterval(ringT);ringT=0;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}}
 function ding(){if(document.hidden)return;try{navigator.vibrate&&navigator.vibrate([500,150,500,150,500])}catch(e){}
   if(!ac||ac.state!=="running")return;[[0,880],[.3,1175],[.6,880],[.9,1175],[1.2,880],[1.5,1175]].forEach(([d,f])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type="square";o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.6,t);g.gain.setValueAtTime(.6,t+.2);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.start(t);o.stop(t+.3)})}
@@ -203,8 +212,31 @@ async function sendRep(){const x=repCalc(),say=t=>{$("rE").textContent=t;$("rE")
   try{await server("driverReport",KEY,{day:rep.day,wechsel:x.w,gezaehlt:x.g,note,n:rep.n,bar:rep.bar});LS.set("f_wechsel",$("rW").value.trim());ver++;repBusy=false;miss=null;closeRep();load();return}
   catch(e){say(e instanceof Net?"Keine Verbindung. Bitte nochmal tippen.":e.message);if(/geändert/.test(e.message)){for(let i=0;i<130&&loading;i++)await zz(250);await load();const d=rep.day,v=["rW","rG","rN"].map(i=>$(i).value);openRep(d);if(!rep){repBusy=false;closeRep();return}["rW","rG","rN"].forEach((i,j)=>{$(i).value=v[j]});say(e.message)}}
   repBusy=false;$("rOk").textContent="Abgeben und Bon drucken";repCalc()}
+// ---------- 27.12. Ender: Meine Woche - was habe ich geliefert (Mo bis So, zurueckblaettern) ----------
+let wkD=null,wkN=0;
+const WT=["Mo","Di","Mi","Do","Fr","Sa","So"],mal=(n,a,b)=>n+" "+(n===1?a:b),plusD=(d,n)=>{const x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const payT=(p,s)=>p==="online"?"online bezahlt":p==="karte"?"Karte":"bar";
+function wkHead(t){return `<div class="wn"><button data-wk="prev" aria-label="Woche davor"${wkD&&wkD.prev?"":" disabled"}>‹</button><b>${t}</b><button data-wk="next" aria-label="Woche danach"${wkD&&wkD.next?"":" disabled"}>›</button></div>`}
+const wkZu=`<button class="b gr" data-wk="zu">Zurück zu den Lieferungen</button>`;
+async function openWeek(d){const n=++wkN;$("wk").hidden=false;$("wk").innerHTML=`<div class="ab"><h1>Meine Woche</h1><div class="empty">Moment …</div>${wkZu}</div>`;$("wk").scrollTop=0;alarm();
+  if(q.length){flush();for(let i=0;i<80&&busy;i++)await zz(250);if(n!==wkN||$("wk").hidden)return} // letzte Tipps zuerst senden, sonst fehlt eine Lieferung
+  try{const r=await server("driverWeek",KEY,d||"");if(n!==wkN||$("wk").hidden)return;wkD=r;wkShow()}
+  catch(e){if(n!==wkN||$("wk").hidden)return;if(/^Kein Zugang/.test(e.message)){denied(e);return}
+    $("wk").innerHTML=`<div class="ab"><h1>Meine Woche</h1><div class="nt red">${e instanceof Net?"Keine Verbindung.":esc(e.message)}</div><button class="b ok" data-wk="neu" data-d="${esc(d||"")}">Nochmal versuchen</button>${wkZu}</div>`}}
+function wkSum(l){const s={n:0,bar:0,karte:0,online:0};l.forEach(x=>{s.n+=x.n;["bar","karte","online"].forEach(p=>s[p]+=ct(x[p]))});return s}
+function wkShow(){const w=wkD,s=wkSum(w.days),row=(t,v)=>`<div class="su"><span>${t}</span><b>${eur(v/100)}</b></div>`;
+  $("wk").innerHTML=`<div class="ab"><h1>Meine Woche</h1>${q.length?`<div class="nt red">Noch nicht alles gesendet. Die letzten Lieferungen können hier fehlen.</div>`:""}${wkHead(dm(w.mon)+" bis "+dm(w.sun))}
+    <div class="c"><div class="ad">${mal(s.n,"Lieferung","Lieferungen")}</div><div>${row("Bar kassiert",s.bar)}${row("Karte",s.karte)}${row("Schon online bezahlt",s.online)}</div></div>
+    ${w.days.map((x,i)=>{const t=WT[i]+" "+dm(x.day)+(x.day===w.today?" · heute":"");if(!x.l.length&&!x.rep)return `<div class="wd"><div class="w0"><span>${t}</span><span>${x.day>w.today?"":"nichts"}</span></div></div>`;
+      const g=[["bar","Bar"],["karte","Karte"],["online","Online"]].filter(p=>x[p[0]+"N"]).map(p=>p[1]+" "+eur(x[p[0]])).join(" · ");
+      const b=x.rep&&x.rep.ok?`<div class="${x.rep.diff?"no":"ok"}">Bericht abgegeben${x.rep.diff?" · "+(x.rep.diff<0?"es fehlten ":"zu viel: ")+eur(Math.abs(x.rep.diff)):" · stimmt"}</div>`:x.miss?`<div class="no">${x.day===w.today?"Bericht noch nicht abgegeben":"Bericht fehlt"}</div>`:"";
+      return `<details class="wd"${x.day===w.today?" open":""}><summary><div class="t"><span>${t}</span><span>${mal(x.n,"Lieferung","Lieferungen")}</span></div>${g?`<div class="s">${g}</div>`:""}${b}</summary>${x.l.map(o=>`<div class="wl${o.status==="storniert"?" x":""}"><div class="t"><span>Nr. ${esc(o.no)} · ${o.dat?hm(o.dat)+" Uhr geliefert":"für "+hm(o.pickup)+" Uhr"}</span><span>${eur(o.total)}</span></div><div class="a">${esc(o.a)}</div>${o.name?`<small>${esc(o.name)}</small>`:""}${tel(o.phone)?`<small><a href="tel:${tel(o.phone)}" style="color:#0a5a2b;font-weight:700">Tel. ${esc(o.phone)}</a></small>`:""}<small>${o.items.map(esc).join(", ")}</small><small>${o.status==="storniert"?"Storniert":payT(o.pay)}</small></div>`).join("")}</details>`}).join("")}
+    ${wkZu}</div>`}
+function closeWeek(){wkN++;$("wk").hidden=true;$("wk").innerHTML="";wkD=null;alarm()}
+$("wkB").onclick=()=>openWeek("");
 document.addEventListener("click",e=>{
   if(!zu)audio();
+  const wb=e.target.closest("[data-wk]");if(wb){const a=wb.dataset.wk;if(a==="zu")closeWeek();else if(a==="neu")openWeek(wb.dataset.d);else if(wkD)openWeek(plusD(wkD.mon,a==="prev"?-7:7));return}
   const c=(s,k)=>{const b=e.target.closest(s);return b&&b.dataset[k]};let v;
   if(e.target.closest("#rOk")){sendRep();return}
   if(e.target.closest("#rNo")){if(!repBusy)closeRep();return}
@@ -221,11 +253,12 @@ document.addEventListener("click",e=>{
 document.addEventListener("toggle",e=>{const i=e.target.dataset&&e.target.dataset.dt;if(i){if(e.target.open)open.add(i);else open.delete(i)}},true);
 async function load(){if(loading){again=true;return}if(q.length&&list.length){flush();return}
   loading=true;const v=ver;
-  try{const d=await server("listDeliveries",KEY),l=d.l;zu=false;$("who").textContent=d.n;document.title="DELI Fahrer · "+d.n;
+  try{const d=await server("listDeliveries",KEY),l=d.l;zu=false;$("wkB").hidden=false;$("who").textContent=d.n;document.title="DELI Fahrer · "+d.n;
     if(v!==ver){again=true;return} // inzwischen getippt -> alte Antwort nicht anzeigen
     if(!me){me=d.id;q=LS.get("f_q_"+me,[])}
     list=l;day=d.day||null;miss=d.miss||null;pk=d.pk||"";q.forEach(local);
-    render();tidy();$("sync").textContent="Live · "+hm(new Date());
+    render();tidy();if(wkD&&!$("wk").hidden&&day&&day.day!==wkD.today)openWeek(""); // neuer Tag
+    $("sync").textContent="Live · "+hm(new Date());
     // Anmeldung fuer den Alarm ab und zu auffrischen
     if(canPush&&Notification.permission==="granted"&&(!pushOn||Date.now()-pushT>6*3600000)&&Date.now()-pushErr>120000)subscribe();else tonUp();
     if(q.length)flush()}
