@@ -287,7 +287,7 @@ const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Str
 const isClosed=d=>CLOSED.includes(dkey(d));
 const hoursFor=d=>EXTRA[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")]||HOURS[d.getDay()];
 // 24.12. Ender: Pfand 0,25 € auf Dosen und Flaschen (wie SumUp: alles ausser Ayran und Tetrapak); steckt in line.add, so rechnen Server und Kueche mit
-const PFAND=.25,PFRE=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5)( · |$)/,pfandOf=n=>PFRE.test(n)?PFAND:0;
+const PFAND=.25,PFRE=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\))( · |$)/,pfandOf=n=>PFRE.test(n)?PFAND:0;
 function cfgFor(c,n){
   if(/^Familienpizza/.test(n))return null;
   if(["Kebap","Yufka","Lahmacun","Teller","Menü"].includes(c))return "full";
@@ -367,7 +367,7 @@ function server(fn,...args){
   });
 }
 // 14.11. Ender: hoechstens CFG.cap Produkte (ohne Getraenke/Extras) pro 15 Minuten - gleiche Rechnung wie Code.gs
-const NOFOOD=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Ayran|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Tetrapak|Extra Käse|Ketchup oder Mayo|Grillgemüse|Brot|Ei|Soße im Behälter)( · |$)/;
+const NOFOOD=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Ayran|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\)|Tetrapak|Extra Käse|Ketchup oder Mayo|Grillgemüse|Brot|Ei|Soße im Behälter)( · |$)/;
 const foodN=lines=>lines.filter(l=>!l.removed&&!NOFOOD.test(l.name)).reduce((s,l)=>s+l.qty,0);
 const openK=k=>{const d=new Date(k*900000),h=hoursFor(d),m=d.getHours()*60+d.getMinutes();return (m>=h[0]&&m<=h[1]-10)||(LIEF&&delivK(d))};
 function placeSlots(used,ready,created,n,cap){const S=900000,s=Math.floor(ready/S),min=Math.min(s,Math.max(Math.ceil(created/S),s-Math.max(3,Math.ceil(n/cap))+1)),t=[];let left=n;
@@ -438,7 +438,7 @@ function renderModes(){const el=$("modes");if(!el)return;el.hidden=TEL||!LIEF;if
   const off=DOFF(),l=isL();
   el.innerHTML=`<button type="button" data-mode="abhol" aria-pressed="${!l}"><span class="mi bag" role="img" aria-label="Tüte"></span>Abholen<small>Pick-up · Tübinger Str. 8</small></button>`+
     `<button type="button" data-mode="liefer" aria-pressed="${l}" ${off==="immer"?"disabled":""}><span class="mi moped" role="img" aria-label="Roller"></span>Lieferung<small>${off==="immer"?"Im Moment keine Lieferung":off?"Heute keine Lieferung":"Delivery · bis ca. 8 km"}</small></button>`}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||b.disabled)return;
+document.addEventListener("click",e=>{const b=e.target.closest("#modes [data-mode]");if(!b||b.disabled)return;
   dmode=b.dataset.mode;pickupSel="";renderModes();renderOpen();
   if(sheetMode==="cart")renderCart();
   toast(dmode==="liefer"?"Lieferung gewählt · Delivery":"Abholen gewählt · Pick-up")});
