@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><script>window.DELI_API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";</script><link rel="icon" type="image/png" sizes="32x32" href="/icons/chef-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/chef-192.png"><link rel="apple-touch-icon" href="/icons/chef-apple-180.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="DELI Chef"><meta name="theme-color" content="#ffffff">
+<title>DELI Chef</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f3f4;color:#111;font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:0 0 calc(40px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+header{background:#fff;border-bottom:1px solid #c4c9cd;padding:10px 16px;display:flex;align-items:center;gap:12px}
+header img{height:42px;width:auto;display:block}header b{flex:1;font-size:19px}#sync{font-size:13px;color:#444;text-align:right}
+main{max-width:680px;margin:0 auto;padding:12px}
+h2{font-size:19px;margin:22px 2px 8px}
+[hidden]{display:none!important}
+.b{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:#111;color:#fff;font-weight:800;font-size:19px}
+.b:disabled{opacity:.5}
+.err{background:#fbe6e4;color:#b3261e;border-radius:12px;padding:10px 12px;font-weight:700}
+#pin{background:#fff;border-radius:16px;padding:20px 16px;margin-top:24px;display:grid;gap:14px}
+#pin h1{margin:0;font-size:24px}#pin input{font-size:30px;font-weight:800;letter-spacing:.3em;text-align:center;padding:12px;border:2px solid #111;border-radius:12px;width:100%;background:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#e1e4e6;border-radius:14px;padding:5px}
+.seg button{border:0;background:none;border-radius:10px;min-height:46px;font-weight:800}.seg button[aria-pressed=true]{background:#111;color:#fff}
+.wn{display:flex;align-items:center;gap:8px;margin:12px 0}.wn b{flex:1;text-align:center;font-size:18px}
+.wn button{flex:none;width:54px;height:48px;border:0;border-radius:12px;background:#fff;font-size:26px;font-weight:800;line-height:1;box-shadow:inset 0 0 0 1px #c4c9cd}.wn button:disabled{opacity:.3}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.chips button{flex:none;border:1px solid #9aa0a6;background:#fff;border-radius:999px;min-height:44px;padding:0 16px;font-weight:700}.chips button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.c{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid #d5d9dc}
+.big{font-size:26px;font-weight:800;line-height:1.2}
+.su{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.su span{min-width:0;overflow-wrap:anywhere}.su b{white-space:nowrap}
+.t{display:flex;justify-content:space-between;gap:10px;font-weight:800;align-items:baseline}.t span:first-child{min-width:0;overflow-wrap:anywhere}.t span:last-child{white-space:nowrap}
+.s{color:#444;font-size:15.5px;overflow-wrap:anywhere}.g{color:#0a5a2b;font-weight:700}.r{color:#b3261e;font-weight:700}
+details.c{padding:0}details.c>summary{list-style:none;padding:12px 14px;cursor:pointer}details.c>summary::-webkit-details-marker{display:none}
+details.c>summary::after{content:"Alles ansehen";display:block;color:#444;text-decoration:underline;font-size:15px}details.c[open]>summary::after{content:"Zuklappen"}
+.in{border-top:1px solid #dfe2e4;padding:12px 14px;display:grid;gap:12px}.in h3{margin:0 0 2px;font-size:13px;color:#555;font-weight:700}
+.in a{color:#0a5a2b;font-weight:800;overflow-wrap:anywhere}
+.act{border-left:7px solid #0a7a3a}.wait{border-left:7px solid #9aa0a6}.bad{border-left:7px solid #b3261e}
+#q{width:100%;border:1px solid #9aa0a6;border-radius:12px;padding:12px;background:#fff;margin-bottom:10px}
+.empty{background:#fff;border-radius:14px;padding:20px;text-align:center;color:#444}
+</style></head><body>
+<header><img src="/img/logo-deli.png" alt="DELI"><b>Chef-Ansicht</b><span id="sync"></span></header>
+<main>
+<form id="pin" hidden><h1>PIN eingeben</h1><input id="pI" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><div id="pE" class="err" hidden></div><button class="b" id="pO">Öffnen</button></form>
+<div id="app" hidden>
+  <div id="live"></div>
+  <div class="seg" id="seg"><button data-m="tag">Tag</button><button data-m="woche">Woche</button><button data-m="monat">Monat</button></div>
+  <div class="wn"><button id="prev" aria-label="Zurück">‹</button><b id="per"></b><button id="next" aria-label="Weiter">›</button></div>
+  <div class="chips" id="chips"></div>
+  <div id="err" class="err" hidden></div>
+  <div id="sum"></div>
+  <h2 id="lH">Lieferungen</h2>
+  <input id="q" type="search" autocomplete="off" placeholder="Suchen: Name, Straße, Nummer, Essen">
+  <div id="list"></div>
+</div>
+</main>
+<script>
+const KEY=new URLSearchParams(location.search).get("k")||"",$=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ct=n=>Math.round(Number(n)*100),eur=c=>(c/100).toFixed(2).replace(".",",")+" €",mal=(n,a,b)=>n+" "+(n===1?a:b);
+const hm=d=>new Date(d).toLocaleTimeString("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit"});
+const dm=d=>d.slice(8)+"."+d.slice(5,7)+".",plus=(d,n)=>{const x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const WT=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"],MO=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],wd=d=>new Date(d+"T12:00:00Z").getUTCDay();
+// Tag wie im Laden: bis 4 Uhr nachts zaehlt noch der Vortag
+const shopDay=()=>new Date(Date.now()-4*3600000).toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"});
+const SS={get(k){try{return sessionStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch(e){}}};
+class Net extends Error{}
+async function server(fn,...args){let d;const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+  try{const r=await fetch(window.DELI_API,{method:"POST",credentials:"omit",signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})});d=await r.json()}catch(e){throw new Net("Keine Verbindung")}finally{clearTimeout(t)}
+  if(d&&d.t)throw new Net("Störung");if(!d||!d.ok)throw new Error((d&&d.e)||"Fehler");return d.r}
+let tk=SS.get("c_tk"),mode="tag",day=shopDay(),today=day,D=null,who="",find="",open=new Set(),run=0,flight=0,lastOk=0;
+function range(){if(mode==="tag")return [day,day];
+  if(mode==="woche"){const m=plus(day,-((wd(day)+6)%7));return [m,plus(m,6)]}
+  const f=day.slice(0,8)+"01",n=plus(plus(f,31).slice(0,8)+"01",-1);return [f,n]}
+function askPin(msg){run++;flight=0;tk="";SS.set("c_tk","");D=null;["live","sum","list","chips"].forEach(i=>{$(i).innerHTML=""});$("sync").textContent="";$("app").hidden=true;$("pin").hidden=false;$("pI").value="";$("pE").textContent=msg||"";$("pE").hidden=!msg;$("pI").focus()}
+function noAccess(){askPin();$("pin").innerHTML='<h1>Kein Zugang</h1><div>Bitte in der Küche unter „Fahrer-App“ einen neuen Link schicken lassen.</div>'}
+$("pin").onsubmit=async e=>{e.preventDefault();const p=$("pI").value.trim(),say=t=>{$("pE").textContent=t;$("pE").hidden=false};
+  if(!/^\d{4,8}$/.test(p)){say("Die PIN hat 4 bis 8 Zahlen.");return}
+  $("pO").disabled=true;$("pO").textContent="Moment …";
+  try{tk=(await server("bossLogin",KEY,p)).t;SS.set("c_tk",tk);$("pI").value="";$("pin").hidden=true;today=day=shopDay();load(true)}
+  catch(x){if(/^Kein Zugang/.test(x.message)){noAccess();return}say(x instanceof Net?"Keine Verbindung. Bitte nochmal.":x.message);$("pI").value=""}
+  finally{if($("pO")){$("pO").disabled=false;$("pO").textContent="Öffnen"}}};
+async function load(fresh){if(!tk)return;const n=flight=++run,[f,t]=range();heads();$("app").hidden=false;
+  if(fresh){D=null;$("sum").innerHTML='<div class="empty" style="margin-top:12px">Moment …</div>';$("list").innerHTML="";$("lH").textContent="Lieferungen"}
+  try{const r=await server("bossData",KEY,tk,f,t);if(n!==run)return;D=r;lastOk=Date.now();today=r.today;$("err").hidden=true;$("sync").textContent="Stand "+hm(Date.now());heads();render()}
+  catch(x){if(n!==run)return;if(/^PIN/.test(x.message)){askPin("Bitte die PIN nochmal eingeben.");return}if(/^Kein Zugang/.test(x.message)){noAccess();return}
+    $("err").textContent=x instanceof Net?"Keine Verbindung. "+(D?"Du siehst den letzten Stand.":"Es wird gleich nochmal versucht."):x.message;$("err").hidden=false;if(!D)$("sum").innerHTML=""}
+  finally{if(n===run)flight=0}}
+function heads(){const [f,t]=range();document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+  $("per").textContent=mode==="tag"?(day===today?"Heute, ":"")+WT[wd(day)]+" "+dm(day):mode==="woche"?dm(f)+" bis "+dm(t):MO[Number(day.slice(5,7))-1]+" "+day.slice(0,4);$("next").disabled=t>=today}
+const PAY={bar:"bar",karte:"Karte",online:"online bezahlt"},payK=o=>o.pay==="karte"||o.pay==="online"?o.pay:"bar",mine=x=>!who||(who==="-"?!x.drn:x.drn===who);
+const stand=o=>o.status==="storniert"?["Storniert","r"]:o.status==="abgeholt"?["Geliefert"+(o.dat?" um "+hm(o.dat)+" Uhr":""),"g"]:o.drv?["Unterwegs seit "+hm(o.drv)+" Uhr","g"]:o.drn?["Angenommen, noch nicht losgefahren",""]:o.status==="neu"?["Neu, Küche hat noch nicht angenommen",""]:["Noch kein Fahrer","r"];
+const maps=o=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(o.nav||o.address),tel=p=>String(p||"").replace(/[^\d+]/g,"");
+// Fahrt in Minuten. Ueber 3 Stunden = vergessen zu tippen, zaehlt nicht
+function trip(o){const m=o.drv&&o.dat?(new Date(o.dat)-new Date(o.drv))/60000:-1;return m>=0&&m<=180?m:-1}
+function late(o){if(!o.dat||o.status!=="abgeholt")return "";const m=Math.round((new Date(o.dat)-new Date(o.pickup))/60000);if(m>180||(o.drv&&trip(o)<0))return `<div class="s">Erst später auf „Geliefert“ getippt am ${new Date(o.dat).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"})}</div>`;return m>5?`<div class="r">${m} Minuten später als bestellt</div>`:""}
+function card(o,cls,pre){const [st,c]=stand(o),id=(pre||"")+o.id,row=(t,v)=>v?`<div class="su"><span>${t}</span><b>${hm(v)} Uhr</b></div>`:"",min=Math.round(trip(o));
+  return `<details class="c ${cls||""}" data-o="${esc(id)}"${open.has(id)?" open":""}><summary><div class="t"><span>Nr. ${esc(o.no)} · ${esc(o.by||"ohne Fahrer")}</span><span>${eur(ct(o.total))}</span></div><div>${esc(o.address)}</div><div class="${c||"s"}">${pre||mode!=="tag"?(o.day!==today||!pre?dm(o.day)+" · ":""):""}${st}</div></summary><div class="in">
+    <div><h3>Kunde</h3><b>${esc(o.name)}</b><br>${tel(o.phone)?`<a href="tel:${tel(o.phone)}">${esc(o.phone)}</a>`:"keine Nummer"}<br><a href="${esc(maps(o))}" target="_blank" rel="noopener">${esc(o.address)}</a>${o.note?`<div class="s">Hinweis: ${esc(o.note)}</div>`:""}</div>
+    <div><h3>Bestellung${o.tel?" am Telefon":""}</h3>${o.items.map(x=>`<div>${esc(x)}</div>`).join("")}${o.fee?`<div class="s">Liefergebühr ${eur(ct(o.fee))}</div>`:""}<div class="su"><span>${PAY[payK(o)]}</span><b>${eur(ct(o.total))}</b></div></div>
+    <div><h3>Ablauf</h3>${row("Bestellt",o.created)}${row("Gewünscht für",o.pickup)}${row("Fahrer angenommen",o.tat)}${row("Losgefahren",o.drv)}${row("Geliefert",o.dat)}${min>=0?`<div class="su"><span>Fahrt</span><b>${mal(min,"Minute","Minuten")}</b></div>`:""}${late(o)}${o.status==="storniert"?`<div class="r">Storniert${o.reason?": "+esc(o.reason):""}</div>`:""}</div>
+    ${o.stars||o.fb?`<div><h3>Bewertung</h3>${o.stars?`<div>Fahrer: <b>★ ${o.stars} von 5</b></div>`:""}${o.fb?`<div class="${o.fb.r==="schlecht"?"r":"g"}">${o.fb.r==="schlecht"?"Nicht zufrieden":"Alles gut"}</div>${o.fb.t?`<div>${esc(o.fb.t)}</div>`:""}`:""}</div>`:""}
+  </div></details>`}
+function render(){if(!D)return;const l=D.l.filter(mine),done=l.filter(o=>o.status==="abgeholt"),st=l.filter(o=>o.status==="storniert"),names={};D.drivers.forEach(d=>{names[d.id]=d});
+  // Gerade los
+  const go=D.live.filter(o=>o.drv&&o.status==="fertig"),wa=D.live.filter(o=>!(o.drv&&o.status==="fertig")),byT=(a,b)=>new Date(a.pickup)-new Date(b.pickup);
+  $("live").innerHTML=`<h2 style="margin-top:6px">Gerade unterwegs (${go.length})</h2>`+(go.sort(byT).map(o=>card(o,"act","L")).join("")||'<div class="empty" style="margin-bottom:10px">Gerade ist niemand unterwegs.</div>')+(wa.length?`<h2>Noch offen (${wa.length})</h2>`+wa.sort(byT).map(o=>card(o,o.drn||o.status==="neu"?"wait":"bad","L")).join(""):"")+'<h2>Übersicht</h2>';
+  // Fahrer-Auswahl: aktive und alle, die im Zeitraum etwas hatten
+  const has=new Set(D.l.map(o=>o.drn).concat(D.sums.map(s=>s.drn))),ds=D.drivers.filter(d=>d.on||has.has(d.id));
+  if(who&&who!=="-"&&!ds.some(d=>d.id===who)){who="";return render()}
+  $("chips").innerHTML=[["","Alle"]].concat(ds.map(d=>[d.id,d.n]),has.has("")||who==="-"?[["-","Ohne Fahrer"]]:[]).map(([i,n])=>`<button data-w="${esc(i)}" aria-pressed="${who===i}">${esc(n)}</button>`).join("");
+  // Zahlen
+  const sum=a=>a.reduce((s,o)=>{s[payK(o)]+=ct(o.total);s[payK(o)+"N"]++;s.all+=ct(o.total);return s},{bar:0,karte:0,online:0,barN:0,karteN:0,onlineN:0,all:0}),S=sum(done),line=(t,n,c)=>`<div class="su"><span>${t}${n===""?"":" ("+n+")"}</span><b>${eur(c)}</b></div>`;
+  let h=`<div class="c" style="margin-top:10px"><div class="t big"><span>${mal(done.length,"Lieferung","Lieferungen")}</span><span>${eur(S.all)}</span></div>${line("Bar",S.barN,S.bar)}${line("Karte",S.karteN,S.karte)}${line("Online bezahlt",S.onlineN,S.online)}${st.length?`<div class="su r"><span>Storniert</span><b>${st.length}</b></div>`:""}</div>`;
+  // Fahrer
+  const cards=ds.filter(d=>(!who||who===d.id)&&has.has(d.id)).map(d=>{const a=D.l.filter(o=>o.drn===d.id&&o.status==="abgeholt"),s=sum(a),sr=a.map(o=>o.stars).filter(Boolean),dt=a.map(trip).filter(m=>m>=0);
+    return `<div class="c"><div class="t"><span>${esc(d.n)}${d.on?"":" (entfernt)"}</span><span>${mal(a.length,"Lieferung","Lieferungen")}</span></div>${line("Bar",s.barN,s.bar)}${line("Karte",s.karteN,s.karte)}${line("Online bezahlt",s.onlineN,s.online)}<div class="s">${sr.length?`★ ${(sr.reduce((x,y)=>x+y,0)/sr.length).toFixed(1).replace(".",",")} von 5 (${mal(sr.length,"Bewertung","Bewertungen")})`:"Noch keine Sterne"}${dt.length?` · Fahrt im Schnitt ${Math.round(dt.reduce((x,y)=>x+y,0)/dt.length)} Min.`:""}</div></div>`}).join("");
+  if(cards)h+=`<h2>Fahrer</h2>`+cards;
+  // Bargeld: je Fahrer und Tag
+  const bs=D.sums.filter(mine).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:a.name.localeCompare(b.name));
+  if(bs.length)h+=`<h2>Bargeld und Tagesberichte</h2>`+bs.map(x=>{const r=x.rep,df=r?ct(r.diff):0;
+    return `<div class="c ${r?df||!r.ok?"bad":"act":x.miss?x.day===today?"wait":"bad":"wait"}"><div class="t"><span>${esc(x.name)}</span><span>${dm(x.day)}</span></div>${r?`${line("Bar kassiert","",ct(r.bar))}${line("Wechselgeld vom Laden","",ct(r.wechsel))}${line("Muss da sein","",ct(r.bar)+ct(r.wechsel))}${line("Gezählt","",ct(r.gezaehlt))}<div class="${df?"r":"g"}">${df?(df<0?"Es fehlen ":"Zu viel: ")+eur(Math.abs(df)):"Stimmt genau"}</div>${r.note?`<div>${esc(r.note)}</div>`:""}<div class="s">Abgegeben am ${new Date(r.at).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"})} um ${hm(r.at)} Uhr</div>${r.ok?"":'<div class="r">Danach hat sich noch etwas geändert. Der Bericht muss neu abgegeben werden.</div>'}`:`${line("Bar kassiert",x.barN,ct(x.bar))}<div class="${x.miss&&x.day!==today?"r":"s"}">${x.miss?x.day===today?"Bericht noch nicht abgegeben":"Bericht fehlt":"Damals gab es noch keinen Bericht"}</div>`}</div>`}).join("");
+  $("sum").innerHTML=h;listing()}
+function listing(){if(!D)return;const f=find.trim().toLowerCase(),fd=f.replace(/[^\d+]/g,"").replace(/^(\+49|0)/,""),l=D.l.filter(mine).filter(o=>!f||[("nr. "+o.no),o.name,o.address,o.by,o.items.join(" "),o.note].join(" ").toLowerCase().includes(f)||(fd.length>3&&tel(o.phone).includes(fd))).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:b.no-a.no);
+  $("lH").textContent="Lieferungen ("+l.length+")";$("list").innerHTML=l.map(o=>card(o,o.status==="storniert"?"bad":"")).join("")||`<div class="empty">${f?"Nichts gefunden.":"Keine Lieferungen in diesem Zeitraum."}</div>`}
+$("q").oninput=()=>{find=$("q").value;listing()};
+$("seg").onclick=e=>{const b=e.target.closest("[data-m]");if(b&&b.dataset.m!==mode){mode=b.dataset.m;if(day>today)day=today;load(true)}};
+$("chips").onclick=e=>{const b=e.target.closest("[data-w]");if(b){who=b.dataset.w;render()}};
+function step(n){const [f,t]=range();day=mode==="monat"?(n<0?plus(f,-1).slice(0,8)+"01":plus(t,1)):plus(mode==="woche"?f:day,mode==="woche"?7*n:n);if(day>today)day=today;load(true)}
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+document.addEventListener("toggle",e=>{const i=e.target.dataset&&e.target.dataset.o;if(i){if(e.target.open)open.add(i);else open.delete(i)}},true);
+// Von selbst neu: alle 20 Sekunden, solange der heutige Tag dabei ist. Neuer Tag -> weiter auf heute
+// "Gerade unterwegs" steht immer oben, darum auch bei alten Tagen neu laden (jede Minute und beim Zurueckkommen)
+function tick(now){if(document.hidden||!tk||flight)return;const n=shopDay();if(n!==today){if(day===today)day=n;today=n;load(true);return}const [f,t]=range();if(now===true||!D||(f<=today&&t>=today)||Date.now()-lastOk>58000)load(false)}
+setInterval(tick,20000);document.addEventListener("visibilitychange",()=>tick(true));addEventListener("online",()=>tick(true));
+if(!KEY)noAccess();else if(tk)load(true);else askPin();
+</script></body></html>
