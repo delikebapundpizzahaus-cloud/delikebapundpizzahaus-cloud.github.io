@@ -22,12 +22,20 @@ html,body{margin:0;height:100%;background:#fff;overflow:hidden}
 #o .l{height:150px;margin-top:70px}#o .q{width:430px;height:430px;margin-top:40px}
 #o b{display:block;font-size:76px;line-height:1.1;margin-top:46px;letter-spacing:-1px}#o i{display:block;font-style:normal;font-size:44px;color:#555;margin-top:12px}
 .h #o .l{height:110px;margin-top:40px}.h #o .q{width:360px;height:360px;margin-top:20px}.h #o b{margin-top:24px}
+/* 27.12.2026 Ender: 3 Teile (quer): Zeichentrick oben links, Online bestellen/Abholen unten links, Werbung rechts. Laeuft der Film nicht, bleibt es bei 2 Teilen. */
+#z{position:absolute;left:0;top:0;width:840px;height:472px;overflow:hidden;background:#fff;visibility:hidden}
+#z video{position:absolute;left:0;top:0;width:840px;height:473px;opacity:0}#z video.on{opacity:1}
+.drei #z{visibility:visible}.drei #p{top:472px;height:608px;border-top:4px solid #111;-webkit-box-sizing:border-box;box-sizing:border-box}
+.drei #w{border-left:0}
+.drei #k{top:22px;font-size:70px}.drei #k span{font-size:34px;margin-top:2px}.drei #n{top:156px}
+.drei #o{text-align:left}.drei #o .l{position:absolute;left:44px;top:48px;height:150px;margin:0}.drei #o b{position:absolute;left:44px;top:246px;margin:0;font-size:58px;white-space:nowrap}
+.drei #o i{position:absolute;left:44px;top:424px;margin:0;font-size:46px}.drei #o .q{position:absolute;right:38px;top:150px;width:290px;height:290px;margin:0}
 .leer #k,.leer #n{display:none}.voll #o{display:none}
 </style></head><body>
 <div id="s" class="leer"><div id="p">
 <div id="k">Fertig zum Abholen<span>Ready for pick-up</span></div><div id="n"></div>
 <div id="o"><img class="l" src="../img/logo-deli.png" alt=""><b>Online bestellen,<br>hier abholen</b><img class="q" src="qr.png" alt=""><i>0711 44038178</i></div>
-</div><div id="w"></div></div>
+</div><div id="w"></div><div id="z"></div></div>
 <script>
 var API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";
 // [Bild, erster Tag, letzter Tag] - abgelaufene Aktionen verschwinden von selbst
@@ -35,7 +43,7 @@ var ADS=[["pizza","","2027-01-15"],["pizza2","2027-01-16",""],["doener","",""],[
 var Q=location.search,H=(/hoch=([12])/.exec(Q)||[])[1],probe=/probe=([0-9,]*)/.exec(Q);
 var s=document.getElementById("s"),w=document.getElementById("w"),nn=document.getElementById("n"),okAt=0,last=null;
 if(H){s.style.width="1080px";s.style.height="1920px"}
-function cls(l){s.className=(H?"h ":"")+l}
+var drei=false;function cls(l){s.className=(H?"h ":"")+(drei?"drei ":"")+l}
 function fit(){var a=window.innerWidth,b=window.innerHeight,t,k;
   if(!H){k=Math.min(a/1920,b/1080);t="translate("+(a-1920*k)/2+"px,"+(b-1080*k)/2+"px) scale("+k+")"}
   else{k=Math.min(a/1920,b/1080);t=H=="1"?"translate("+(a+1920*k)/2+"px,"+(b-1080*k)/2+"px) rotate(90deg) scale("+k+")":"translate("+(a-1920*k)/2+"px,"+(b+1080*k)/2+"px) rotate(-90deg) scale("+k+")"}
@@ -43,9 +51,9 @@ function fit(){var a=window.innerWidth,b=window.innerHeight,t,k;
 function show(l){
   var key=l.join(",");if(key===last)return;last=key;
   if(!l.length){cls("leer");return}
-  var W=H?992:752,A=H?610:850,g=22,best=null,c,r,x,y,f,i,d;nn.innerHTML="";
+  var W=H?992:752,A=H?610:drei?418:850,g=22,best=null,c,r,x,y,f,i,d;nn.innerHTML="";
   // groesste Schrift suchen, bei der alle Nummern Platz haben
-  for(c=1;c<=8;c++){r=Math.max(Math.ceil(l.length/c),H?2:3);x=(W-g*(c-1))/c;y=(A-g*(r-1))/r;f=Math.min(y*.74,x*.46);if(!best||f>best.f)best={c:c,x:x,y:y,f:f}}
+  for(c=1;c<=8;c++){r=Math.max(Math.ceil(l.length/c),H||drei?2:3);x=(W-g*(c-1))/c;y=(A-g*(r-1))/r;f=Math.min(y*.74,x*.46);if(!best||f>best.f)best={c:c,x:x,y:y,f:f}}
   for(i=0;i<l.length;i++){d=document.createElement("div");d.innerHTML=String(Number(l[i]));d.style.cssText="left:"+(i%best.c)*(best.x+g)+"px;top:"+Math.floor(i/best.c)*(best.y+g)+"px;width:"+best.x+"px;height:"+best.y+"px;line-height:"+best.y+"px;font-size:"+best.f+"px";nn.appendChild(d)}
   cls("voll")}
 function load(){
@@ -60,6 +68,21 @@ function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+
 function next(){
   var t=today(),i,a;for(i=0;i<ADS.length;i++){idx=(idx+1)%ADS.length;a=ADS[idx];if((!a[1]||t>=a[1])&&(!a[2]||t<=a[2]))break}
   var m=new Image();m.onload=function(){w.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){w.removeChild(alt)},600)},60)};m.src=a[0]+".jpg?v=1"}
+// Zeichentrick: 3 Filmteile nacheinander, zwei Player wechseln sich ab, damit keine Luecke entsteht. Ohne Ton.
+var FILM=["film1.mp4","film2.mp4","film3.mp4"],v=[],vi=0,fi=0,vt=-1,still=0;
+function dreiAn(an){if(drei===an)return;drei=an;var l=last?last.split(","):[];last=null;show(l)}
+function start(e){try{var p=e.play();if(p&&p["catch"])p["catch"](function(){})}catch(x){}}
+function lade(e,n){e.src=FILM[n]+"?v=1";e.load()}
+function weiter(){var alt=v[vi],neu;vi=1-vi;neu=v[vi];fi=(fi+1)%FILM.length;vt=-1;still=0;start(neu);
+  setTimeout(function(){neu.className="on";alt.className="";setTimeout(function(){lade(alt,(fi+1)%FILM.length)},300)},80)}
+function film(){var i,e,z=document.getElementById("z");for(i=0;i<2;i++){e=document.createElement("video");if(!e.canPlayType||!e.canPlayType('video/mp4; codecs="avc1.64001f"'))return;
+    e.muted=true;e.setAttribute("muted","");e.setAttribute("playsinline","");e.preload="auto";e.onended=weiter;e.onplaying=function(){dreiAn(true)};z.appendChild(e);v.push(e)}
+  v[0].className="on";lade(v[0],0);lade(v[1],1);start(v[0]);
+  // Haengt der Film: erst neu anstossen, dann neu laden, nach 60 s ohne Film wieder 2 Teile
+  setInterval(function(){var e=v[vi];if(e.currentTime!==vt){vt=e.currentTime;still=0;return}still++;if(still%4===0){lade(e,fi)}start(e);if(still>=12)dreiAn(false)},5000)}
+if(!H)film();
+// Einmal anklicken = ganzer Bildschirm
+document.onclick=function(){var d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen()["catch"](function(){})};
 fit();window.onresize=fit;load();next();setInterval(load,8000);setInterval(next,10000);
 // jede Nacht um 4 Uhr einmal frisch laden (neue Werbung, neue Preise)
 setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getMinutes()<2&&new Date().getTime()-okAt<60000)location.reload()},110000);
