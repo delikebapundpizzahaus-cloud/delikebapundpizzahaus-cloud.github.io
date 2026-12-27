@@ -207,6 +207,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <div class="nt" id="fMsg" role="status"></div>
   <div class="lnk" id="fLink" hidden></div>
   <div class="frow"><input id="fPin" class="pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN"><button id="fStars">Sterne ansehen</button></div>
+  <div class="acts"><button id="fBoss">Chef-Link an Ender schicken</button></div>
   <div id="fStat"></div>
   <h3>Tagesberichte</h3><div id="fRep"></div>
   <div class="acts"><button id="fNo">Schließen</button></div>
@@ -540,12 +541,20 @@ $("fList").onclick=async e=>{const b=e.target.closest("button");if(!b)return;con
 const stTxt=s=>s.c?"★ "+String(s.a.toFixed(1)).replace(".",",")+" von 5":"Noch keine Sterne",stCnt=s=>(s.c===1?"1 Bewertung":s.c+" Bewertungen")+" · "+(s.d===1?"1 Lieferung":s.d+" Lieferungen");
 $("fStars").onclick=async()=>{if(drvBusy)return;const pin=$("fPin").value.trim(),neu=$("fPin").placeholder!=="PIN";
   if(!/^\d{4,8}$/.test(pin)){fSay("Die PIN hat 4 bis 8 Zahlen.",true);return}
-  if(neu&&!confirm("Diese PIN ab jetzt für die Sterne benutzen? Bitte gut merken."))return;
+  if(neu&&!confirm("Diese PIN ab jetzt für Sterne und Chef-Ansicht benutzen? Bitte gut merken."))return;
   drvBusy=true;fSay("");$("fStat").innerHTML="";
   try{const l=await server("driverStats",KEY,pin);$("fPin").placeholder="PIN";if($("fDlg").hidden)return;
     l.sort((a,b)=>b.on-a.on||b.m.a-a.m.a||b.m.c-a.m.c);
     $("fStat").innerHTML=l.map(d=>`<div class="fd"><b>${esc(d.n)}${d.on?"":" (entfernt)"}</b><div class="big">${stTxt(d.m)}</div><small>Letzte 30 Tage: ${stCnt(d.m)}${d.m.c&&d.m.c<5?" – noch wenige, bitte abwarten":""}</small><small>Insgesamt: ${stTxt(d.all)} · ${stCnt(d.all)}</small></div>`).join("")||`<p class="empty">Noch kein Fahrer eingetragen.</p>`}
-  catch(e){fSay((e&&e.message)||"Hat nicht geklappt. Bitte nochmal.",true)}finally{drvBusy=false;$("fPin").value=""}};let armedRm=null;
+  catch(e){fSay((e&&e.message)||"Hat nicht geklappt. Bitte nochmal.",true)}finally{drvBusy=false;$("fPin").value=""}};
+// 27.12. Ender: Chef-Ansicht - der Link geht nur per E-Mail an ihn, hier erscheint er nie
+$("fBoss").onclick=async()=>{if(drvBusy)return;const pin=$("fPin").value.trim(),neu=$("fPin").placeholder!=="PIN";
+  if(!/^\d{4,8}$/.test(pin)){fSay(neu?"Bitte oben zuerst eine PIN ausdenken (4 bis 8 Zahlen).":"Bitte oben zuerst die PIN eintippen.",true);$("fPin").focus();return}
+  if(neu&&!confirm("Diese PIN ab jetzt für Sterne und Chef-Ansicht benutzen? Bitte gut merken."))return;
+  drvBusy=true;fSay("Wird geschickt …");
+  try{await server("bossLink",KEY,pin);$("fPin").placeholder="PIN";fSay("✓ Der Link ist per E-Mail an Ender unterwegs.")}
+  catch(e){fSay((e&&e.message)||"Hat nicht geklappt. Bitte nochmal.",true)}finally{drvBusy=false;$("fPin").value=""}};
+let armedRm=null;
 document.addEventListener("click",async e=>{
   // Artikel streichen: 1. Tippen = "Wirklich?", 2. Tippen = gestrichen
   const rm=e.target.closest("[data-rm]");
