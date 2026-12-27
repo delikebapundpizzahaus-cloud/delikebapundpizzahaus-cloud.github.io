@@ -141,6 +141,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
 .priv{border:1px solid #111;background:#fff;color:#111;border-radius:8px;padding:6px 10px;margin-top:6px;font:700 14px system-ui,sans-serif}
 @media (max-width:1500px){body.split .cols,body.big.split .cols{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){body.split{padding-right:16px;padding-bottom:calc(42vh + 16px)}body.split #cust{top:auto;left:0;width:100%;height:42vh;border-left:0;border-top:3px solid #111}body.split .dlg-bg,body.split #mDlg{right:0;bottom:42vh}}
+.rb{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:2px solid #0a7a3a;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:800;font-size:17px}.rb.bad{border-color:var(--late);color:var(--late)}.drv.wait{background:#fff;color:#111;border:2px solid #111}.drv.none{background:var(--late-soft);color:var(--late);border:2px solid var(--late)}#fRep{display:grid;gap:8px}
 .btn.cfgb.hasout{background:var(--late-soft);border-color:var(--late);color:var(--late)}
 /* 25.12. Ender: Telefonzeichen + Blau (wie das Symbol der Telefon-App) */
 .hoerer{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23fff%27 d=%27M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z%27/%3E%3C/svg%3E") center/contain no-repeat}
@@ -181,7 +182,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <button data-cu="aus">Aus<br><small>nur Küche, mit Namen und Telefon</small></button></div>
   <div class="acts"><button id="cuNo">Abbrechen</button></div>
 </div></div>
-<div class="views" id="views"></div>
+<div id="repBox" hidden></div><div class="views" id="views"></div>
 <div id="areas"></div>
 <section class="col" id="doneCol" hidden style="margin-top:12px"><h2>Abgeholt / Storniert</h2><div id="cDone"></div></section>
 <div class="dlg-bg" id="dlg" hidden><div class="dlg">
@@ -207,6 +208,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <div class="lnk" id="fLink" hidden></div>
   <div class="frow"><input id="fPin" class="pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN"><button id="fStars">Sterne ansehen</button></div>
   <div id="fStat"></div>
+  <h3>Tagesberichte</h3><div id="fRep"></div>
   <div class="acts"><button id="fNo">Schließen</button></div>
 </div></div>
 <div class="dlg-bg" id="dDlg" hidden><div class="dlg">
@@ -483,7 +485,7 @@ function ticket(o,first){
   const open=["neu","in Arbeit","fertig"].includes(o.status),act=o.lines.filter(l=>!l.removed),nDone=act.filter(l=>l.done).length;
   return `<article class="tk ${cls}${late?" late":""}${!seen.has(o.id)&&o.status==="neu"?" new":""}">${first?`<div class="nextp">▶ ALS NÄCHSTES</div>`:""}
   <div class="th"><div><div class="no">Nr. ${o.no}${newReply(o)?`<span class="newmsg">NEUE ANTWORT</span>`:""}${o.src==="tel"?`<span class="telp"><i class="hoerer"></i> TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp"><i class="moped"></i> LIEFERUNG</span>`:""}</div><div class="who">${hid(o)?`<button class="priv" data-priv="${o.id}">Kunde zeigen</button>`:`${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">Tel. ${esc(o.phone)}</a>`:""}`}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb"><i class="moped"></i> Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
-  ${o.drv&&o.status==="fertig"?`<div class="drv"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} unterwegs seit ${hm(new Date(o.drv))}</div>`:""}
+  ${o.drv&&o.status==="fertig"?`<div class="drv"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} unterwegs seit ${hm(new Date(o.drv))}</div>`:o.drn&&["in Arbeit","fertig"].includes(o.status)?`<div class="drv wait"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} hat angenommen</div>`:o.nodrv?`<div class="drv none"><i class="moped"></i> ${o.nodrv===2?"Kein Fahrer hat Zeit":"Noch kein Fahrer"}</div>`:""}
   <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
   ${open&&act.length>1?`<div class="lnc" style="font-size:15px;color:${nDone===act.length?"#0a7a3a":"#444"}">${nDone} von ${act.length} fertig${nDone===act.length?" ✓ alles fertig":""}</div>`:""}
   ${o.mode==="liefer"&&!hid(o)?`<div class="adr"><i class="moped"></i> <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(o.nav||adrFull(o))}">${esc(adrFull(o))} · Route</a></div>`:""}
@@ -494,7 +496,7 @@ function ticket(o,first){
   ${(o.msgs||[]).length&&!hid(o)?`<div class="msgs">${o.msgs.map(m=>`<div class="m ${m.f}">${m.f==="c"?"Kunde: ":"Wir: "}${esc(m.t)}<small>${hm(new Date(m.at))} Uhr</small></div>`).join("")}</div>`:""}
   <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${o.pay==="online"?"ONLINE BEZAHLT – nichts kassieren":(o.pay==="karte"?"KARTE":"BAR")+" "+(o.mode==="liefer"?"bei Lieferung":"bei Abholung")}</b></div>
   <div class="acts">${next?`<button class="main" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
-    ${open?`<button class="tbtn" data-tm="${o.id}">Zeit ändern</button>`:""}${o.drv&&o.status==="fertig"?`<button data-rel="${o.id}">Fahrer wechseln</button>`:""}
+    ${open?`<button class="tbtn" data-tm="${o.id}">Zeit ändern</button>`:""}${(o.drn||o.drv)&&["in Arbeit","fertig"].includes(o.status)?`<button data-rel="${o.id}">Fahrer wechseln</button>`:""}
     ${o.src!=="tel"&&o.status!=="storniert"?`<button data-msg="${o.id}">Nachricht</button>`:""}
     ${["neu","in Arbeit","fertig"].includes(o.status)?`<button class="cx" data-cx="${o.id}">Stornieren</button>`:""}
     ${o.status!=="storniert"?`<button data-print="${o.id}">Bon drucken</button>${act.some(l=>!NOFOOD.test(l.name))?`<button data-print="${o.id}" data-was="zettel">Zettel drucken</button>`:""}`:""}
@@ -640,7 +642,7 @@ async function load(){
 // ---------- 25.12. Ender: Kunden-Anzeige. Die Kueche laeuft dahinter weiter (Ton, Auto-Druck). Bleibt nach Neustart an, damit Kunden keine Namen sehen ----------
 const CUST_URL="https://delikebapundpizzahaus-cloud.github.io/abholung/";
 function custShow(m){const was=custM;custM=m;privId=null;LS.set("k_cust",m);const on=m!=="aus";if(!on)$("custF").src="about:blank";else if(was==="aus")$("custF").src=CUST_URL;$("cust").hidden=!on;
-  document.body.classList.toggle("cust",m==="voll");document.body.classList.toggle("split",m==="teil");$("custOpen").classList.toggle("on",on);render();custUp()}
+  document.body.classList.toggle("cust",m==="voll");document.body.classList.toggle("split",m==="teil");$("custOpen").classList.toggle("on",on);render();custUp();setTimeout(repShow,0)}
 function custUp(){const n=orders.filter(o=>o.status==="neu").length,bad=orders.some(o=>["neu","in Arbeit","fertig"].includes(o.status)&&(prFail.includes(o.id)||slFail.includes(o.id)));
   $("custBack").textContent=bad?"Küche · Drucker prüfen":n?"Küche · "+n+" neu":"Küche";$("custBack").classList.toggle("hot",bad||n>0)}
 $("custOpen").onclick=()=>{$("cuDlg").hidden=false};$("cuNo").onclick=()=>{$("cuDlg").hidden=true};
@@ -650,6 +652,49 @@ $("cuDlg").onclick=e=>{const b=e.target.closest("[data-cu]");if(!b)return;$("cuD
 $("custBack").onclick=()=>{custShow(LS.get("k_custb","teil")==="aus"?"aus":"teil");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
 {const m=LS.get("k_cust",false);if(m===true||m==="voll")custShow("voll");else if(m==="teil")custShow("teil")}
 load();setInterval(load,5000);
+// ---------- 27.12. Ender: Tagesbericht der Fahrer - Bon kommt von selbst (Auto-Druck) oder mit Knopf ----------
+let reps={r:[],miss:[]},repTried=new Set(),repBad=new Set(),repRun=new Set(),repAsk=new Set(),repN={};
+// Dieses Geraet merkt sich gedruckte Berichte, auch wenn die Meldung an den Server nicht durchkam
+const repOld=k=>LS.get("k_repdone",[]).includes(k);
+const dmy=d=>d.slice(8)+"."+d.slice(5,7)+".",repK=r=>r.id+"-"+r.rev;
+function repText(r){const L=[],add=(k,t)=>wrapT(t,k==="big"?21:42).forEach(x=>L.push([k,x])),z=(t,n,s)=>L.push(["b",(t+" ("+n+")").padEnd(28," ")+eur(s).padStart(14," ")]),y=(k,t,s)=>L.push([k,t.padEnd(28," ")+eur(s).padStart(14," ")]);
+  add("big","FAHRER-BERICHT");add("big",r.name);add("b","Tag "+dmy(r.day)+r.day.slice(0,4)+"  abgegeben "+hm(new Date(r.at))+" Uhr");L.push(["hr",""]);
+  add("b","Lieferungen: "+r.n);z("Bar",r.barN,r.bar);z("Karte",r.karteN,r.karte);z("Online bezahlt",r.onlineN,r.online);L.push(["hr",""]);
+  y("","Bar kassiert",r.bar);y("","Wechselgeld vom Laden",r.wechsel);y("b","Muss da sein",Math.round((r.bar+r.wechsel)*100)/100);y("b","Gezählt",r.gezaehlt);
+  add("big",r.diff===0?"STIMMT GENAU":(r.diff<0?"ES FEHLEN ":"ZU VIEL ")+eur(Math.abs(r.diff)));if(r.note)add("b","Bemerkung: "+r.note);L.push(["hr",""]);
+  L.push(["",""],["","Fahrer:  ______________________________"],["",""],["","Laden:   ______________________________"]);return L}
+const repXML=r=>XML0+repText(r).map(([k,t])=>k==="hr"?'<text dw="false" dh="false" em="false">------------------------------------------&#10;</text>':
+  '<text dw="'+(k==="big")+'" dh="'+(k==="big")+'" em="'+(k!=="")+'"/><text>'+xe(t)+'&#10;</text>').join("")+'<feed line="3"/><cut type="feed"/></epos-print>';
+async function repTell(r){try{await server("reportPrinted",KEY,r.id,r.rev)}catch(e){}}
+async function repDone(r){const k=repK(r);r.printed=new Date().toISOString();repBad.delete(k);repAsk.delete(k);if(!repOld(k))LS.set("k_repdone",LS.get("k_repdone",[]).concat(k).slice(-60));repShow();await repTell(r)}
+// Druckt anderswo: nach 1 Minute nochmal nachsehen. Druck kaputt: hoechstens 3 Versuche, alle 3 Minuten
+async function repAuto(r){const k=repK(r);if(repTried.has(k)||repRun.has(k)||repAsk.has(k))return;repTried.add(k);
+  if(!await claimBon("fr"+k)){setTimeout(()=>repTried.delete(k),60000);return}
+  if(repRun.has(k))return;repRun.add(k);repShow();let ok=false;
+  try{ok=await sendBon(repXML(r))}catch(e){if(e.name!=="AbortError"){await new Promise(x=>setTimeout(x,3000));try{ok=await sendBon(repXML(r))}catch(e2){}}}
+  repRun.delete(k);if(ok)await repDone(r);else{claimBon("fr"+k,true);repN[k]=(repN[k]||0)+1;if(repN[k]<3)setTimeout(()=>repTried.delete(k),180000);repBad.add(k);beep();repShow()}}
+async function repPrint(id){const r=reps.r.find(x=>x.id===id);if(!r)return;const k=repK(r);if(repRun.has(k))return;
+  if(!r.printed&&!repAsk.has(k)){repRun.add(k);repTried.add(k);repShow();const mine=await claimBon("fr"+k);repRun.delete(k);repShow();
+    if(!mine&&!confirm("Der Bon wird vielleicht gerade an einem anderen Gerät gedruckt. Trotzdem drucken?"))return}
+  if(prDirect&&(autoPr||LS.get("k_direct",false)===true)){repRun.add(k);repShow();const ok=await sendBon(repXML(r)).catch(()=>false);repRun.delete(k);if(ok)repDone(r);else{claimBon("fr"+k,true);repBad.add(k);beep();repShow()}return}
+  // Ohne Rueckmeldung vom Drucker: erst als gedruckt merken, wenn jemand "Bon ist da" tippt
+  if(!r.printed)repAsk.add(k);repShow();
+  if(isAndroid){location.href="tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&cut=feed&fit-to-width=yes&paper-width=80&data="+encodeURIComponent(repXML(r));return}
+  let el=$("bonPrint");if(!el){el=document.createElement("div");el.id="bonPrint";document.body.appendChild(el)}
+  el.innerHTML=repText(r).map(([k,t])=>k==="hr"?"<hr>":`<div class="${k==="big"?"big":""}" style="white-space:pre-wrap;${k==="b"?"font-weight:700":""}">${esc(t)||"&nbsp;"}</div>`).join("");window.print()}
+// Oben nur ein kurzer Hinweis ohne Betrag (Kunden koennen den Monitor sehen), Betraege stehen im Fenster "Fahrer-App"
+function repShow(){const w=reps.r.filter(r=>!r.printed),a=reps.miss.filter(m=>m.alt),el=$("repBox");
+  el.innerHTML=w.map(r=>`<div class="rb${repBad.has(repK(r))?" bad":""}"><span>Fahrer-Bericht ${custM==="aus"?esc(r.name)+" ":""}${dmy(r.day)}${repBad.has(repK(r))?" – Bon nicht gedruckt":""}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${repAsk.has(repK(r))?`<button class="btn green" data-rpok="${esc(r.id)}">Bon ist da</button><button class="btn" data-rp="${esc(r.id)}">Nochmal drucken</button>`:repRun.has(repK(r))?`<button class="btn" disabled>Druckt …</button>`:`<button class="btn green" data-rp="${esc(r.id)}">Bon drucken</button>`}</span></div>`).join("")+
+    a.map(m=>`<div class="rb bad"><span>Fahrer-Bericht vom ${dmy(m.day)} fehlt noch${custM==="aus"?": "+esc(m.n):""}</span></div>`).join("");
+  el.hidden=!el.innerHTML;
+  // Kunden sehen den Bildschirm mit: keine Namen und Betraege
+  if(custM!=="aus"){$("fRep").innerHTML=`<p class="empty">Nicht zu sehen, solange die Kunden-Anzeige an ist.</p>`;return}
+  $("fRep").innerHTML=reps.r.map(r=>`<div class="fd"><b>${esc(r.name)} · ${dmy(r.day)}</b><div>${r.n} ${r.n===1?"Lieferung":"Lieferungen"} · Bar ${eur(r.bar)} · Karte ${eur(r.karte)} · Online ${eur(r.online)}</div><div>Wechselgeld ${eur(r.wechsel)} · Gezählt ${eur(r.gezaehlt)}</div><div style="font-weight:800;color:${r.diff?"var(--late)":"var(--ok)"}">${r.diff?(r.diff<0?"Es fehlen ":"Zu viel ")+eur(Math.abs(r.diff)):"Stimmt genau"}</div>${r.note?`<small>${esc(r.note)}</small>`:""}<div class="acts"><button data-rp="${esc(r.id)}">${r.printed?"Bon nochmal drucken":"Bon drucken"}</button></div></div>`).join("")+
+    reps.miss.map(m=>`<div class="fd"><b>${esc(m.n)} · ${dmy(m.day)}</b><div style="font-weight:800;color:var(--late)">${m.alt?"Bericht fehlt":"Bericht noch nicht abgegeben"}</div></div>`).join("")||`<p class="empty">Noch kein Bericht.</p>`}
+async function repLoad(){try{const x=await server("reportList",KEY);x.r.forEach(r=>{if(!r.printed&&repOld(repK(r))){r.printed=new Date().toISOString();repTell(r)}});reps=x;repShow();
+  if(autoPr&&prDirect)for(const r of x.r)if(!r.printed&&Date.now()-new Date(r.at)<36*3600000)await repAuto(r)}catch(e){}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rp]"),d=e.target.closest("[data-rpok]");if(b)repPrint(b.dataset.rp);if(d){const r=reps.r.find(x=>x.id===d.dataset.rpok);if(r)repDone(r)}});
+repLoad();setInterval(repLoad,20000);
 // ---------- 13.12. Ender: Stempelkarte (1 Stempel je volle 10 €, 10 = 1 Essen bis 10 € + Ayran gratis) ----------
 let sCur=null,sBusy=false,sMsg="",sErr=false,sEurV="";
 const sN=v=>{const x=Number(String(v||"").replace(",","."));return x>0&&x<=500?Math.floor(x/10+1e-9):0};
