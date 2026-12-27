@@ -22,14 +22,13 @@ html,body{margin:0;height:100%;background:#fff;overflow:hidden}
 #o .l{height:150px;margin-top:70px}#o .q{width:430px;height:430px;margin-top:40px}
 #o b{display:block;font-size:76px;line-height:1.1;margin-top:46px;letter-spacing:-1px}#o i{display:block;font-style:normal;font-size:44px;color:#555;margin-top:12px}
 .h #o .l{height:110px;margin-top:40px}.h #o .q{width:360px;height:360px;margin-top:20px}.h #o b{margin-top:24px}
-/* 27.12.2026 Ender: 3 Teile NEBENEINANDER (quer): Online bestellen/Abholen | Zeichentrick + Kids-Menue (Mitte, Wunsch Ender) | Werbung. Laeuft der Film nicht, wird es zu 2 Teilen. */
-#z{position:absolute;left:560px;top:0;width:740px;height:1080px;overflow:hidden;background:#fff;display:none}
-#z video{position:absolute;left:0;top:0;width:740px;height:417px;opacity:0}#z video.on{opacity:1}
-#z img{position:absolute;left:0;top:416px;width:740px;height:664px}
-.drei #z{display:block}.drei #p{width:560px}.drei #w{left:1300px;width:620px}.drei #w img{width:620px}
+/* 27.12.2026 Ender: 3 Teile NEBENEINANDER (quer): Online bestellen/Abholen | Zeichentrick (Mitte, volle Hoehe, ohne Kids-Bild) | Werbung. Laeuft der Film nicht, wird es zu 2 Teilen. */
+#z{position:absolute;left:460px;top:0;width:1000px;height:1080px;overflow:hidden;background:#fff;display:none}
+#z video{position:absolute;left:0;top:0;width:1000px;height:1080px;object-fit:fill;opacity:0}#z video.on{opacity:1}
+.drei #z{display:block}.drei #p{width:460px}.drei #w{left:1460px;width:460px}.drei #w img{width:460px}
 .drei #w:after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#111}
-.drei #k{left:40px;right:20px;top:44px;font-size:80px;line-height:1.05;white-space:normal}.drei #k span{font-size:42px;margin-top:10px}.drei #n{left:40px;top:300px}
-.drei #o .l{height:190px;margin-top:80px}.drei #o b{font-size:60px;margin-top:60px;white-space:nowrap}.drei #o .q{width:380px;height:380px;margin-top:50px}.drei #o i{font-size:48px;margin-top:30px}
+.drei #k{left:30px;right:14px;top:44px;font-size:68px;line-height:1.05;white-space:normal}.drei #k span{font-size:36px;margin-top:10px}.drei #n{left:30px;top:260px}
+.drei #o .l{height:170px;margin-top:90px}.drei #o b{font-size:50px;margin-top:70px;white-space:nowrap}.drei #o .q{width:350px;height:350px;margin-top:50px}.drei #o i{font-size:44px;margin-top:36px}
 .leer #k,.leer #n{display:none}.voll #o{display:none}
 </style></head><body>
 <div id="s" class="leer"><div id="p">
@@ -51,7 +50,7 @@ function fit(){var a=window.innerWidth,b=window.innerHeight,t,k;
 function show(l){
   var key=l.join(",");if(key===last)return;last=key;
   if(!l.length){cls("leer");return}
-  var W=H?992:drei?476:752,A=H?610:drei?740:850,g=22,best=null,c,r,x,y,f,i,d;nn.innerHTML="";
+  var W=H?992:drei?400:752,A=H?610:drei?780:850,g=22,best=null,c,r,x,y,f,i,d;nn.innerHTML="";
   // groesste Schrift suchen, bei der alle Nummern Platz haben
   for(c=1;c<=8;c++){r=Math.max(Math.ceil(l.length/c),H?2:3);x=(W-g*(c-1))/c;y=(A-g*(r-1))/r;f=Math.min(y*.74,x*.46);if(!best||f>best.f)best={c:c,x:x,y:y,f:f}}
   for(i=0;i<l.length;i++){d=document.createElement("div");d.innerHTML=String(Number(l[i]));d.style.cssText="left:"+(i%best.c)*(best.x+g)+"px;top:"+Math.floor(i/best.c)*(best.y+g)+"px;width:"+best.x+"px;height:"+best.y+"px;line-height:"+best.y+"px;font-size:"+best.f+"px";nn.appendChild(d)}
@@ -67,17 +66,17 @@ var idx=-1,cur=null;
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function next(){
   var t=today(),i,a;for(i=0;i<ADS.length;i++){idx=(idx+1)%ADS.length;a=ADS[idx];if((!a[1]||t>=a[1])&&(!a[2]||t<=a[2]))break}
-  var m=new Image();m.onload=function(){w.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){w.removeChild(alt)},600)},60)};m.src=(drei?"s-":"")+a[0]+".jpg?v=1"}
+  var m=new Image();m.onload=function(){w.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){w.removeChild(alt)},600)},60)};m.src=(drei?"s-":"")+a[0]+(drei?".jpg?v=2":".jpg?v=1")}
 // Zeichentrick: 3 Filmteile nacheinander, zwei Player wechseln sich ab, damit keine Luecke entsteht. Ohne Ton.
 var FILM=["film1.mp4","film2.mp4","film3.mp4"],v=[],vi=0,fi=0,vt=-1,still=0;
 function dreiAn(an){if(drei===an)return;drei=an;var l=last?last.split(","):[];last=null;show(l);next()}
 function start(e){try{var p=e.play();if(p&&p["catch"])p["catch"](function(){})}catch(x){}}
-function lade(e,n){e.src=FILM[n]+"?v=1";e.load()}
+function lade(e,n){e.src=FILM[n]+"?v=2";e.load()}
 function weiter(){var alt=v[vi],neu;vi=1-vi;neu=v[vi];fi=(fi+1)%FILM.length;vt=-1;still=0;start(neu);
   setTimeout(function(){neu.className="on";alt.className="";setTimeout(function(){lade(alt,(fi+1)%FILM.length)},300)},80)}
-function film(){var i,e,z=document.getElementById("z");for(i=0;i<2;i++){e=document.createElement("video");if(!e.canPlayType||!e.canPlayType('video/mp4; codecs="avc1.64001f"'))return;
+function film(){var i,e,z=document.getElementById("z");for(i=0;i<2;i++){e=document.createElement("video");if(!e.canPlayType||!e.canPlayType('video/mp4; codecs="avc1.640028"'))return;
     e.muted=true;e.setAttribute("muted","");e.setAttribute("playsinline","");e.preload="auto";e.onended=weiter;e.onplaying=function(){dreiAn(true)};z.appendChild(e);v.push(e)}
-  var q=new Image(),qn=1;q.onerror=function(){setTimeout(function(){qn++;q.src="s-kids.jpg?v=1&n="+qn},4000)};q.src="s-kids.jpg?v=1";z.appendChild(q);drei=true;cls("leer");
+  drei=true;cls("leer");
   v[0].className="on";lade(v[0],0);lade(v[1],1);start(v[0]);
   // Haengt der Film: erst neu anstossen, dann neu laden, nach 60 s ohne Film wieder 2 Teile
   setInterval(function(){var e=v[vi];if(e.currentTime!==vt){vt=e.currentTime;still=0;return}still++;if(still%4===0){lade(e,fi)}start(e);if(still>=12)dreiAn(false)},5000)}
