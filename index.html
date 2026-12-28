@@ -676,7 +676,7 @@ const FBWHY=["Essen war kalt","Geschmack","Etwas hat gefehlt / falsch","Zu lange
 function fbHTML(){
   const g=`<a class="fbl" href="${REVIEW_URL}" target="_blank" rel="noopener">Bewertung bei Google schreiben · Review on Google</a>`;
   if(fbStep==="ask")return `<div class="fb"><b>Hat alles gepasst? · Was everything good?</b><div class="fbb"><button data-fb="gut">👍 Ja, lecker!</button><button data-fb="schlecht">👎 Nicht so gut</button></div></div>`;
-  if(fbStep==="gut")return `<div class="fb"><b>Danke! Das freut uns 😊</b><div>Hilf uns mit einer Google-Bewertung – dauert nur 1 Minute.<br><small>Please rate us on Google – takes 1 minute.</small></div><a class="big" href="${REVIEW_URL}" target="_blank" rel="noopener">⭐ Bei Google bewerten</a></div>`;
+  if(fbStep==="gut")return `<div class="fb"><b>Fünf Sterne machen uns glücklich. Ehrliche auch. 😊</b><div>Wir freuen uns auf deine Bewertung.<br><small>Five stars make us happy. Honest ones too.</small></div><a class="big" href="${REVIEW_URL}" target="_blank" rel="noopener">⭐ Bei Google bewerten</a></div>`;
   // 06.12. Ender: bei "nicht gut" genau nachfragen + Verbesserungsvorschlag
   if(fbStep==="schlecht")return `<div class="fb"><b>Das tut uns leid! Was hat nicht gepasst?</b><div>Deine Nachricht geht direkt an den Chef, damit er es gutmachen kann.<br><small>What went wrong? Your message goes straight to the owner.</small></div>
     <div class="fbc">${FBWHY.map(w=>`<button data-fbw="${esc(w)}" aria-pressed="${fbWhy.includes(w)}">${esc(w)}</button>`).join("")}</div>
