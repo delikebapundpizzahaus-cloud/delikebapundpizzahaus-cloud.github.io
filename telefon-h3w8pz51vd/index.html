@@ -1123,18 +1123,25 @@ function nachtrag(){if(!spaet||sending)return;const c=anrufe.find(x=>x.id===spae
 async function anrufCheck(){
   if(anLauf||document.hidden)return;anLauf=true;
   try{anrufe=await server("calls",TELK);anZ=0}catch(e){anZ=Math.min(anZ+1,10);if(anZ>2)anrufe=[]}
-  anLauf=false;zeigAnrufe();nachtrag()}
+  anLauf=false;zeigAnrufe();holAn();nachtrag()}
 an.addEventListener("click",e=>{let b;if(sending)return;
   if(b=e.target.closest("[data-anweg]")){weg.add(b.dataset.anweg);zeigAnrufe();return}
-  if(!(b=e.target.closest("[data-an]")))return;const c=anrufe.find(x=>x.id===b.dataset.an);if(!c)return;
+  if(!(b=e.target.closest("[data-an]")))return;const c=anrufe.find(x=>x.id===b.dataset.an);if(c)nimm(c)});
+function nimm(c){
   if(sheetMode==="cart")keep();
   // neue Nummer: schon Getipptes zu diesem Anruf bleibt stehen; war vorher ein anderer Anrufer drin, wird alles ersetzt
   if(c.n||cust.phone.replace(/\D/g,"")){cust={name:c.n||"",phone:c.p};addr=c.a||"";ort=ZONES[c.o]?c.o:""}else cust.phone=c.p;
   err="";spaet=c.d?null:{id:c.id,p:c.p};
-  weg.add(c.id);zeigAnrufe();if(sheetMode==="cart")renderCart();renderBar();toast("Kunde übernommen")});
+  weg.add(c.id);zeigAnrufe();if(sheetMode==="cart")renderCart();renderBar();toast("Kunde übernommen")}
+// 28.12. Aus der Kueche angetippt (Adresse endet auf #an=Nummer des Anrufs): diesen Anrufer uebernehmen, sobald die Liste da ist
+let ausKueche="";
+function hashAn(){const m=/^#an=(\w+)$/.exec(location.hash);if(!m)return;ausKueche=m[1];history.replaceState(null,"",location.pathname+location.search);holAn();anrufCheck()}
+function holAn(){if(!ausKueche||sending)return;const c=anrufe.find(x=>x.id===ausKueche);if(c){ausKueche="";nimm(c)}}
+addEventListener("hashchange",hashAn);
 document.addEventListener("click",e=>{if(e.target.closest("[data-kdweg]")&&!sending){spaet=null;cust={name:"",phone:""};addr="";ort="";renderBar()}});
 if(window.DELI_API){(function lauf(){anrufCheck().then(()=>setTimeout(lauf,anZ?Math.min(60000,4000*anZ*anZ):4000))})();document.addEventListener("visibilitychange",anrufCheck)}
-else window.ANRUF={set(l){anrufe=l.map(c=>({d:1,...c}));zeigAnrufe();nachtrag()},check:anrufCheck};
+else window.ANRUF={set(l){anrufe=l.map(c=>({d:1,...c}));zeigAnrufe();holAn();nachtrag()},check:anrufCheck};
+hashAn();
 // Test-Zugang nur ohne Server
 if(!window.DELI_API)window.KASSE={T,lineOf,neu,mixes,mixOf,vDead,MIX,get cart(){return cart}};
 render=function(){if(sheetMode==="pick")renderPick();else if(sheetMode==="cart"){if($("nm"))keep();renderCart()}else if(sheetMode==="done")renderDone()};
