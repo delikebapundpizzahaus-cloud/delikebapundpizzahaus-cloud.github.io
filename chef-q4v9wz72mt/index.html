@@ -104,7 +104,7 @@ function render(){if(!D)return;const l=D.l.filter(mine),done=l.filter(o=>o.statu
   if(who&&who!=="-"&&!ds.some(d=>d.id===who)){who="";return render()}
   $("chips").innerHTML=[["","Alle"]].concat(ds.map(d=>[d.id,d.n]),has.has("")||who==="-"?[["-","Ohne Fahrer"]]:[]).map(([i,n])=>`<button data-w="${esc(i)}" aria-pressed="${who===i}">${esc(n)}</button>`).join("");
   // Zahlen
-  const sum=a=>a.reduce((s,o)=>{s[payK(o)]+=ct(o.total);s[payK(o)+"N"]++;s.all+=ct(o.total);return s},{bar:0,karte:0,online:0,barN:0,karteN:0,onlineN:0,all:0}),S=sum(done),line=(t,n,c)=>`<div class="su"><span>${t}${n===""?"":" ("+n+")"}</span><b>${eur(c)}</b></div>`;
+  const sum=a=>a.reduce((s,o)=>{s[payK(o)]+=ct(o.total)-ct(o.rest||0);s.bar+=ct(o.rest||0);s[payK(o)+"N"]++;s.all+=ct(o.total);return s},{bar:0,karte:0,online:0,barN:0,karteN:0,onlineN:0,all:0}),S=sum(done),line=(t,n,c)=>`<div class="su"><span>${t}${n===""?"":" ("+n+")"}</span><b>${eur(c)}</b></div>`;
   let h=`<div class="c" style="margin-top:10px"><div class="t big"><span>${mal(done.length,"Lieferung","Lieferungen")}</span><span>${eur(S.all)}</span></div>${line("Bar",S.barN,S.bar)}${line("Karte",S.karteN,S.karte)}${line("Online bezahlt",S.onlineN,S.online)}${st.length?`<div class="su r"><span>Storniert</span><b>${st.length}</b></div>`:""}</div>`;
   // Fahrer
   const cards=ds.filter(d=>(!who||who===d.id)&&has.has(d.id)).map(d=>{const a=D.l.filter(o=>o.drn===d.id&&o.status==="abgeholt"),s=sum(a),sr=a.map(o=>o.stars).filter(Boolean),dt=a.map(trip).filter(m=>m>=0);
