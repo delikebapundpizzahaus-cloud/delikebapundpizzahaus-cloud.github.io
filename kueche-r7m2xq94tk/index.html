@@ -132,6 +132,11 @@ a.lk{color:inherit;text-decoration:underline;font-weight:800}
 .dlg input.pin{-webkit-text-security:disc}
 .dlg .lnk{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;word-break:break-all;user-select:all}
 /* 25.12. Ender: Kunden-Anzeige in der Kueche (weisser Bildschirm nur mit Nummern) */#cust{position:fixed;inset:0;z-index:40;background:#fff}#custF{width:100%;height:100%;border:0;display:block}#custBack{position:absolute;left:14px;bottom:14px;border:1px solid #c4c9cd;background:#f3f4f5;color:#55595d;border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}#custBack.hot{background:#111;border-color:#111;color:#fff}body.cust{overflow:hidden}
+/* 28.12. Ender: Monitor zum Zubereiten - links was gemacht werden muss (ohne Name, Telefon, Adresse, Preis), rechts fertige Nummern. Angenommen wird am Tablet. */
+#mon{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 30vw;color:#111;font-family:system-ui,"Segoe UI",Arial,sans-serif}#mon section{min-width:0;min-height:0;display:flex;flex-direction:column;padding:2vh 1.4vw}#mon h2{margin:0 0 1.4vh;font-size:min(5.4vh,3.2vw);font-weight:900;line-height:1.1}
+#monR{border-left:3px solid #111}#monR h2{color:#0a7a3a}#monR h2 small{display:block;font-size:.5em;color:#555;font-weight:700}#monF{flex:1;min-height:0;display:grid;gap:1.4vh 1vw;align-content:start}#monF b{display:grid;place-items:center;background:#0a7a3a;color:#fff;border-radius:1.6vh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#monL{flex:1;min-height:0;overflow:hidden;column-gap:1vw;column-fill:auto;font-size:var(--z,24px)}.mk{break-inside:avoid;border:2px solid #111;border-radius:.5em;margin:0 0 .6em;overflow:hidden;background:#fff}.mk.late{border-color:#b3261e}.mk .mh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.5em;padding:.2em .55em;background:#111;color:#fff;font-weight:900;font-size:1.12em}.mk.li .mh{background:#0a7a3a}.mk.late .mh{background:#b3261e}.mh small{font-size:.55em;font-weight:800}.mh span{white-space:nowrap}#mon .bl.no{font:inherit;font-weight:800;font-size:.92em}
+.ml{padding:.3em .55em;border-top:1px solid #ccc}.ml b{font-size:1.08em}.ml .bl{font-size:.92em}.ml.done{background:#e3f4e7;color:#0a7a3a}.mnt{padding:.3em .55em;border-top:1px solid #ccc;color:#a00000;font-weight:800}#monM{font-weight:900;font-size:3vh;line-height:44px;min-height:48px;padding-left:max(210px,12vw)}#monL .empty{font-size:3.4vh}
 /* 25.12. Ender: geteilt - links Kueche (ohne Namen/Telefon/Adresse), rechts Kunden-Anzeige */
 body.split{padding-right:calc(36vw + 16px)}body.split #cust{left:auto;width:36vw;border-left:3px solid #111;z-index:8}body.split #custBack{display:none}
 body.split .dlg-bg,body.split #mDlg{right:36vw}
@@ -168,7 +173,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
 <div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus)</b><div class="outs" id="outs"></div></div>
 <div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
   <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
-<div id="cust" hidden><iframe id="custF" title="Kunden-Anzeige"></iframe><button id="custBack">Küche</button></div>
+<div id="cust" hidden><iframe id="custF" title="Kunden-Anzeige"></iframe><div id="mon" hidden><section><h2>Zubereiten</h2><div id="monL"></div><div id="monM"></div></section><section id="monR"><h2>Fertig zum Abholen<small>Ready for pick-up</small></h2><div id="monF"></div></section></div><button id="custBack">Küche</button></div>
 <div class="dlg-bg" id="pDlg" hidden><div class="dlg">
   <h3 id="pT">Online-Zahlung</h3>
   <div id="pTxt"></div>
@@ -180,6 +185,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <h3>Kunden-Anzeige</h3>
   <div class="rs"><button data-cu="teil">Geteilt<br><small>links Küche ohne Namen, rechts Nummern für Kunden</small></button>
   <button data-cu="voll">Ganzer Bildschirm<br><small>nur Nummern für Kunden</small></button>
+  <button data-cu="koch">Zubereiten + Fertig<br><small>ganzer Bildschirm: links was gemacht werden muss, rechts fertige Nummern. Annehmen am Tablet</small></button>
   <button data-cu="aus">Aus<br><small>nur Küche, mit Namen und Telefon</small></button></div>
   <div class="acts"><button id="cuNo">Abbrechen</button></div>
 </div></div>
@@ -658,16 +664,27 @@ async function load(){
 }
 // ---------- 25.12. Ender: Kunden-Anzeige. Die Kueche laeuft dahinter weiter (Ton, Auto-Druck). Bleibt nach Neustart an, damit Kunden keine Namen sehen ----------
 const CUST_URL="https://delikebapundpizzahaus-cloud.github.io/abholung/";
-function custShow(m){const was=custM;custM=m;privId=null;LS.set("k_cust",m);const on=m!=="aus";if(!on)$("custF").src="about:blank";else if(was==="aus")$("custF").src=CUST_URL;$("cust").hidden=!on;
-  document.body.classList.toggle("cust",m==="voll");document.body.classList.toggle("split",m==="teil");$("custOpen").classList.toggle("on",on);render();custUp();setTimeout(repShow,0)}
+function custShow(m){const was=custM;custM=m;privId=null;LS.set("k_cust",m);const on=m!=="aus",ko=m==="koch";if(!on||ko)$("custF").src="about:blank";else if(was==="aus"||was==="koch")$("custF").src=CUST_URL;$("cust").hidden=!on;$("custF").hidden=ko;$("mon").hidden=!ko;
+  document.body.classList.toggle("cust",m==="voll"||ko);document.body.classList.toggle("split",m==="teil");$("custOpen").classList.toggle("on",on);render();custUp();setTimeout(repShow,0)}
 function custUp(){const n=orders.filter(o=>o.status==="neu").length,bad=orders.some(o=>["neu","in Arbeit","fertig"].includes(o.status)&&(prFail.includes(o.id)||slFail.includes(o.id)));
-  $("custBack").textContent=bad?"Küche · Drucker prüfen":n?"Küche · "+n+" neu":"Küche";$("custBack").classList.toggle("hot",bad||n>0)}
+  $("custBack").textContent=bad?"Küche · Drucker prüfen":n?"Küche · "+n+" neu":"Küche";$("custBack").classList.toggle("hot",bad||n>0);monUp()}
+addEventListener("resize",()=>monUp());
+// 28.12. Monitor: nur "In Arbeit" (am Tablet angenommen). Schrift wird kleiner, bis alles passt; der Rest wird gezaehlt, nie still weggelassen
+function monUp(){if(custM!=="koch")return;const L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),box=$("monL");
+  const card=o=>{const pk=readyAt(o),li=o.mode==="liefer";return `<div class="mk${li?" li":""}${pk<Date.now()?" late":""}"><div class="mh"><span>Nr. ${o.no} ${li?"<small>LIEFERUNG</small>":""}</span><span><small>bis</small> ${hm(pk)}</span></div>${o.lines.filter(l=>!l.removed).map(l=>`<div class="ml${l.done?" done":""}"><b>${l.done?"✓ ":""}${l.qty}× ${esc(l.name)}</b>${bonLines(l).filter(x=>!/PFAND/i.test(x[1])).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>`).join("")}${o.note?`<div class="mnt">Hinweis: ${li?"bitte am Tablet lesen":esc(o.note)}</div>`:""}</div>`};
+  $("monM").textContent="";
+  const fits=()=>box.scrollWidth<=box.clientWidth+2&&box.scrollHeight<=box.clientHeight+2;let n=L.length;
+  if(!n)box.innerHTML='<p class="empty">Gerade nichts zu tun.</p>';
+  else{const put=()=>{box.innerHTML=L.slice(0,n).map(card).join("")};put();let ok=false;for(const [z,c] of [[3.6,2],[3,2],[3,3],[2.5,3],[2.2,3],[2.2,4]]){box.style.setProperty("--z",z+"vh");box.style.columnCount=c;if(fits()){ok=true;break}}
+    while(!ok&&n>1){n--;put();$("monM").textContent="+ "+(L.length-n)+" weitere am Tablet";ok=fits()}}
+  const f=orders.filter(o=>o.status==="fertig"&&(o.mode||"abhol")==="abhol"&&new Date(o.pickup).getTime()>Date.now()-72e5).map(o=>Number(o.no)).sort((a,b)=>a-b),c=f.length<=4?1:f.length<=10?2:3,r=Math.max(4,Math.ceil(f.length/c)),h=(76-(r-1)*1.4)/r,F=$("monF");
+  F.style.gridTemplateColumns="repeat("+c+",1fr)";F.style.fontSize="min("+h*.7+"vh,"+26/c*.42+"vw)";F.innerHTML=f.map(x=>`<b style="height:${h}vh">${x}</b>`).join("")}
 $("custOpen").onclick=()=>{$("cuDlg").hidden=false};$("cuNo").onclick=()=>{$("cuDlg").hidden=true};
 $("cuDlg").onclick=e=>{const b=e.target.closest("[data-cu]");if(!b)return;$("cuDlg").hidden=true;const m=b.dataset.cu,el=document.documentElement;
-  if(m==="voll"){LS.set("k_custb",custM==="aus"?"aus":"teil");if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{})}
+  if(m==="voll"||m==="koch"){if(custM!=="voll"&&custM!=="koch")LS.set("k_custb",custM);if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{})}
   custShow(m)};
 $("custBack").onclick=()=>{custShow(LS.get("k_custb","teil")==="aus"?"aus":"teil");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
-{const m=LS.get("k_cust",false);if(m===true||m==="voll")custShow("voll");else if(m==="teil")custShow("teil")}
+{const m=LS.get("k_cust",false);if(m===true||m==="voll")custShow("voll");else if(m==="koch")custShow("koch");else if(m==="teil")custShow("teil")}
 load();setInterval(load,5000);
 // ---------- 27.12. Ender: Tagesbericht der Fahrer - Bon kommt von selbst (Auto-Druck) oder mit Knopf ----------
 let reps={r:[],miss:[]},repTried=new Set(),repBad=new Set(),repRun=new Set(),repAsk=new Set(),repN={};
