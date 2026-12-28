@@ -165,7 +165,7 @@ body.tel header{border-bottom:6px solid #1d3f73}body.tel header h1{color:#1d3f73
 </div></header>
 
 <main class="wrap">
-  <div class="modes" id="modes" hidden></div>
+  <div class="modes" id="modes" hidden></div><p class="note" id="lpNote" style="margin:8px 0 0" hidden></p>
   <button type="button" class="jubinote" style="margin-top:12px" id="jubiNote" hidden onclick="var b=document.querySelector('[data-cat=&quot;Pizza&quot;]');if(b)b.click()"><span class="jt"><span class="jb">🎉 5 Jahre Deli</span><span class="jd">Jubiläums-Preise bis 15.01.2027</span></span><span class="jp"><span><small>Pizza Margherita 32 cm</small><b>9,00 €</b></span><span><small>andere Pizzen 32 cm</small><b>ab 9,90 €</b></span><span><small>Pide ohne Kebap</small><b>9,00 €</b></span><span><small>Kebap-Pizza / -Pide</small><b>ab 11 €</b></span></span><span class="jo" id="jubiOffer" hidden></span><span class="jc">Danke an alle Stammkunden! · Anniversary prices<span>Jetzt bestellen ›</span></span></button>
   <div class="offer" id="offerNote" hidden></div>
   <p class="open" id="openState" style="margin-top:12px"></p>
@@ -324,7 +324,13 @@ const eur=n=>n.toFixed(2).replace(".",",")+" €";
 const pad=n=>String(n).padStart(2,"0");
 const hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const unit=l=>l.price+(l.add||0);
+const unit=l=>l.price+(l.add||0)+lz(l.name);
+// 28.12. Ender: ab 01.01.2027 kostet jedes Hauptgericht bei LIEFERUNG 1 € mehr (Abholung/Laden gleich). Pizza + Pide erst ab 16.01., Familienpizza ab 01.02.
+// Im Warenkorb steht immer der Ladenpreis, der Euro kommt nur bei Lieferung dazu (auch beim Senden an die Kueche)
+const abD=s=>new Date()>=new Date(s+"T00:00+01:00"),LPAN=()=>abD("2027-01-01");
+const lzN=n=>!LPAN()||NOFOOD.test(n)||/^(Pommes|Baklava|Pide Extra-Zutat)( · |$)/.test(n)?0:/^Familienpizza/.test(n)?+abD("2027-02-01"):/^(Pizza|Pide)( |$)/.test(n)?+abD("2027-01-16"):1;
+const lz=n=>isL()?lzN(n):0;
+const LPTXT=()=>"Bei Lieferung kostet jedes Hauptgericht 1 € mehr als bei Abholung."+(abD("2027-02-01")?"":abD("2027-01-16")?" Familienpizza bis 31. Januar ohne Aufpreis.":" Pizza und Pide bis 15. Januar ohne Aufpreis.");
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>e.hidden=true,1800)}
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // Telefon-Bestellung (vom Küchen-Tablet geöffnet, mit Küchen-Schlüssel)
@@ -400,7 +406,7 @@ const itemOut=(it,c)=>it.half?false:pOut(it.n)?true:it.v?it.v.every(([l])=>isOut
 // 14.11. Ender: Kunde soll gleich oben sehen, was gerade aus ist
 function renderOutNote(){const l=(CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]).concat(prodsOut());$("outNote").textContent=l.length?"⚠️ Im Moment nicht verfügbar: "+l.join(", ")+" · Currently not available":""}
 const partOut=(it,c)=>{const t=it.v?it.v.map(([l])=>it.n+" "+l):it.half?halfOptions(c).map(([n])=>c+" "+n):[it.n];return (CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]&&t.some(x=>x.includes(CFG.out[w])))};
-async function loadConfig(){try{CFG=await server("getConfig");renderOffer();renderOpen();renderOutNote();renderCats();if(sheetMode&&!typing())render()}catch(e){}}
+async function loadConfig(){try{CFG=await server("getConfig");renderOffer();renderOpen();renderOutNote();renderCats();renderBar();if(sheetMode&&!typing()){if(sheetMode==="cart")keep();render()}}catch(e){}}
 const typing=()=>{const a=document.activeElement;return!!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox"&&$("sheet").contains(a)};
 
 // ---------- Öffnungszeiten / Abholzeiten ----------
@@ -437,13 +443,13 @@ function pickTxt(){const n=new Date(),h=hoursFor(n),m=n.getHours()*60+n.getMinut
   if(s&&sameDay(s,n))return m<h[0]?`Abholung heute ${u(h[0])}–${u(h[1])} Uhr · Pick-up today`:`Abholung heute bis ${u(h[1])} Uhr · Pick-up only`;
   return s?`Auch keine Abholung mehr. Wieder ${dayLabel(s)} ab ${hm(s)} Uhr · Pick-up closed now`:"Auch keine Abholung · Pick-up closed";}
 // 22.12. Ender: 2 Knoepfe oben (Abholen / Lieferung); gleiche Wahl wie im Warenkorb
-function renderModes(){const el=$("modes");if(!el)return;el.hidden=TEL||!LIEF;if(el.hidden)return;
+function renderModes(){const el=$("modes");if(!el)return;$("lpNote").hidden=TEL||!LPAN()||DOFF()==="immer";$("lpNote").innerHTML=isL()?"<b>Du siehst die Lieferpreise.</b> "+LPTXT():"<b>Du siehst die Preise für Abholung.</b> "+LPTXT();el.hidden=TEL||!LIEF;if(el.hidden)return;
   if(DOFF()==="immer"&&dmode==="liefer")dmode="abhol";
   const off=DOFF(),l=isL();
   el.innerHTML=`<button type="button" data-mode="abhol" aria-pressed="${!l}"><span class="mi bag" role="img" aria-label="Tüte"></span>Abholen<small>Pick-up · Tübinger Str. 8</small></button>`+
     `<button type="button" data-mode="liefer" aria-pressed="${l}" ${off==="immer"?"disabled":""}><span class="mi moped" role="img" aria-label="Roller"></span>Lieferung<small>${off==="immer"?"Im Moment keine Lieferung":off?"Heute keine Lieferung":"Delivery · bis ca. 8 km"}</small></button>`}
 document.addEventListener("click",e=>{const b=e.target.closest("#modes [data-mode]");if(!b||b.disabled)return;
-  dmode=b.dataset.mode;pickupSel="";renderModes();renderOpen();
+  dmode=b.dataset.mode;pickupSel="";renderModes();renderOpen();renderCats();renderBar();
   if(sheetMode==="cart")renderCart();
   toast(dmode==="liefer"?"Lieferung gewählt · Delivery":"Abholen gewählt · Pick-up")});
 function renderOpen(){
@@ -477,7 +483,7 @@ function renderCats(){
   $("items").innerHTML=g.items.map((it,i)=>{
     const old=J?(it.half?OLDHALF[cat]:OLDP[it.n]):0,tag=old?`<span class="jt2">Jubiläum</span>`:"";
     const now$=v=>old?`<s>${it.v?"ab ":""}${eur(old)}</s><span class="jz">${v}</span>${tag}`:v;
-    const price=it.half?(HALFP[cat]?now$(eur(HALFP[cat]))+" · ":"")+"zwei Hälften · two halves":it.v?now$("ab "+eur(Math.min(...it.v.map(v=>v[1]))))+(FAMI()&&/^Familienpizza/.test(it.n)?" · Einführungspreis bis 31.01.":""):now$(eur(it.p));const pfT=pfandOf(it.n)?" + "+eur(PFAND)+" Pfand":"";
+    const price=it.half?(HALFP[cat]?now$(eur(HALFP[cat]+lz(cat+" ½")))+" · ":"")+"zwei Hälften · two halves":it.v?now$("ab "+eur(Math.min(...it.v.map(v=>v[1]))+lz(it.n)))+(FAMI()&&/^Familienpizza/.test(it.n)?" · Einführungspreis bis 31.01.":""):now$(eur(it.p+lz(it.n)));const pfT=pfandOf(it.n)?" + "+eur(PFAND)+" Pfand":"";
     const dp=DPHOTO[it.n],out=itemOut(it,cat),po=out?[]:partOut(it,cat);
     return `<button class="item${dp?"":" np"}${out?" out":""}" data-i="${i}" ${out?"disabled":""}>${dp?`<img src="${dp}" alt="">`:""}<span><b>${esc(it.n)}${cat==="Pizza"&&!/^Familienpizza/.test(it.n)?" 32 cm":""}</b><small>${out?"Gerade aus · Sold out":price+pfT}</small>${po.length?`<small class="o">${esc(po.join(", "))} gerade aus</small>`:""}</span><span class="plus" aria-hidden="true">${out?"–":"+"}</span></button>`}).join("");
 }
@@ -518,19 +524,19 @@ function renderPick(){
     <div class="bt">Extra</div>${tiles(exFor(b.name,EXTRAS),b.extras,"extra","add")}
     <div class="bt">Soße im Becher <span>· Sauce in a cup</span></div>${tiles(CUPS,b.cups,"cup","add")}
     <div class="lbon">${bonLines(b).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>
-    <button class="big" data-add>${editIdx>=0?"Änderung speichern":"In den Warenkorb · Add"} · ${eur(b.price+addOf(b))}</button>`;
+    <button class="big" data-add>${editIdx>=0?"Änderung speichern":"In den Warenkorb · Add"} · ${eur(b.price+addOf(b)+lz(b.name))}</button>`;
     return;
   }
   if(half){
     s.innerHTML=`<div class="sh"><h2>${half.cat} halb/halb: ${half.a?`2. Hälfte (1. ist ${esc(half.a[0])})`:"1. Hälfte wählen"}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
-    <div class="vbtns">${halfOptions(half.cat).map(([n,p,src],i)=>{const o=isOut(half.cat+" "+n)||pOut(src);return `<button data-h="${i}" ${o?"disabled":""}>½ ${esc(n)}<small>${o?"Gerade aus":eur(p)}</small></button>`}).join("")}</div>
-    <p class="note">${HALFP[half.cat]?`${half.cat} halb/halb kostet ${eur(HALFP[half.cat])}.`:"Es zählt der Preis der teureren Hälfte."}</p>`;
+    <div class="vbtns">${halfOptions(half.cat).map(([n,p,src],i)=>{const o=isOut(half.cat+" "+n)||pOut(src);return `<button data-h="${i}" ${o?"disabled":""}>½ ${esc(n)}<small>${o?"Gerade aus":eur(p+lz(half.cat+" ½"))}</small></button>`}).join("")}</div>
+    <p class="note">${HALFP[half.cat]?`${half.cat} halb/halb kostet ${eur(HALFP[half.cat]+lz(half.cat+" ½"))}.`:"Es zählt der Preis der teureren Hälfte."}</p>`;
     return;
   }
   if(variant){
     s.innerHTML=`<div class="sh"><h2>${esc(variant.n)}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <div class="bt">Welche Sorte? <span>· Choose</span></div>
-    <div class="vbtns">${variant.v.map(([l,p],i)=>{const vp=VPHOTO[variant.n+"|"+l];const o=isOut(variant.n+" "+l);return `<button data-v="${i}" ${o?"disabled":""}>${vp?`<img src="${vp}" alt="">`:""}${esc(l)}<small>${o?"Gerade aus · Sold out":eur(p)+(pfandOf(variant.n)?" + "+eur(PFAND)+" Pfand":"")}</small></button>`}).join("")}</div>`;
+    <div class="vbtns">${variant.v.map(([l,p],i)=>{const vp=VPHOTO[variant.n+"|"+l];const o=isOut(variant.n+" "+l);return `<button data-v="${i}" ${o?"disabled":""}>${vp?`<img src="${vp}" alt="">`:""}${esc(l)}<small>${o?"Gerade aus · Sold out":eur(p+lz(variant.n))+(pfandOf(variant.n)?" + "+eur(PFAND)+" Pfand":"")}</small></button>`}).join("")}</div>`;
   }
 }
 function openSheet(m){sheetMode=m;$("sheetBg").hidden=false;document.body.style.overflow="hidden";render();$("sheet").scrollTop=0}
@@ -585,7 +591,7 @@ function plusBox(){if(TEL||!foodN(cart))return"";const all=MENU.flatMap(g=>g.ite
   return L.length?`<div class="plusb"><b>Noch etwas dazu? · Anything else?</b><div>${L.map(i=>`<button data-plus="${esc(i.n)}">+ ${esc(i.n)} <span>${eur(i.p+pfandOf(i.n))}</span></button>`).join("")}</div>${L.some(i=>pfandOf(i.n))?`<small>${L.some(i=>i.n==="Pommes"||!pfandOf(i.n))?"Dosen und Flaschen ":""}inkl. ${eur(PFAND)} Pfand · incl. deposit</small>`:""}</div>`:""}
 function renderCart(){
   const fn=foodN(cart),sd=CFG.paused&&!TEL?[]:(isL()?lSlotDays(3,WAIT()+20):slotDays(3,WAIT())).map(g=>TEL?g:g.filter(d=>fits(d,fn))).filter(g=>g.length);
-  const s=$("sheet"),sl=sd.flat(),sum=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sum),low=isL()&&sum<zone().min;
+  const s=$("sheet"),sl=sd.flat(),sum=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sum),low=isL()&&sum<zone().min;shownC=isL()+"|"+eur(sum+fee);
   const outs=cart.filter(lineOut);
   if(!sl.find(d=>d.toISOString()===pickupSel))pickupSel=sl[0]?sl[0].toISOString():"";
   s.innerHTML=`<div class="sh"><h2>Warenkorb · Cart</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
@@ -595,7 +601,7 @@ function renderCart(){
     ${l.cfg?`<div class="lh"><div class="lbon" style="flex:1">${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div><button class="ledit" data-edit="${i}">Ändern</button></div>`:l.add&&pfandOf(l.name)?`<small class="note" style="margin:0">inkl. ${eur(l.add*l.qty)} Pfand · incl. deposit</small>`:""}</div>`).join(""):`<p class="note">Noch leer.</p>`}</div>${plusBox()}
   <div class="total"><span>Summe</span><span>${eur(sum)}</span></div>
   ${LIEF?`<div class="chips"><button class="chip" data-dm="abhol" aria-pressed="${!isL()}"><i class="bag"></i> Abholung · Pick-up</button><button class="chip" data-dm="liefer" aria-pressed="${isL()}" ${DOFF()==="immer"?'disabled style="opacity:.45"':""}><i class="moped"></i> Lieferung · Delivery</button></div>${DOFF()?`<p class="note" style="margin:0"><b><i class="moped"></i> ${DOFF()==="immer"?"Im Moment können wir leider nicht liefern.</b> "+pickTxt()+" · No delivery at the moment":"Heute können wir leider nicht liefern.</b> "+pickTxt()+" · Lieferung wieder ab dem nächsten Liefertag. · No delivery today"}</p>`:""}`:""}
-  ${isL()?`<div class="lief"><p class="note" style="margin:0">${new Date()<LSTART?"<b>Wir liefern ab Montag 30.11.</b> ":""}Lieferung Mo–Do 14–21 · Fr–Sa 14–01 · So 15–21 Uhr. <b>Echterdingen</b> ab 25 € (ab 50 € gratis) · <b>Nachbarorte</b> (Leinfelden, Stetten, Bernhausen usw.) ab 30 € (ab 60 € gratis) · sonst 3 € Liefergebühr · <b>weiter weg</b> (Möhringen, Vaihingen, Degerloch, Birkach …) ab 40 €, 5 € Liefergebühr, ab 80 € gratis. <b>Lieferpreis = Ladenpreis</b> – kein Aufschlag auf die Gerichte.</p>
+  ${isL()?`<div class="lief"><p class="note" style="margin:0">${new Date()<LSTART?"<b>Wir liefern ab Montag 30.11.</b> ":""}Lieferung Mo–Do 14–21 · Fr–Sa 14–01 · So 15–21 Uhr. <b>Echterdingen</b> ab 25 € (ab 50 € gratis) · <b>Nachbarorte</b> (Leinfelden, Stetten, Bernhausen usw.) ab 30 € (ab 60 € gratis) · sonst 3 € Liefergebühr · <b>weiter weg</b> (Möhringen, Vaihingen, Degerloch, Birkach …) ab 40 €, 5 € Liefergebühr, ab 80 € gratis. ${LPAN()?"<b>"+LPTXT()+"</b>":"<b>Lieferpreis = Ladenpreis</b> – kein Aufschlag auf die Gerichte."}</p>
     <div class="bt">Ort <span>· Town</span></div><div class="chips">${Object.keys(ZONES).map(z=>`<button class="chip" data-ort="${z}" aria-pressed="${ort===z}">${z}</button>`).join("")}</div>
     ${TEL?"":`<p class="note" style="margin:0">📞 <b>Dein Ort ist nicht dabei?</b> Ruf uns an: <a href="tel:+4971144038178"><b>0711 44038178</b></a> – wir schauen gern, ob wir auch zu dir liefern können. · Outside this area? Call us!</p>`}
     ${low?`<p class="err">Lieferung${ort?" nach "+ort:""} erst ab ${zone().min} € · noch ${eur(zone().min-sum)} fehlen. Oder Abholung wählen.</p>`:`<div class="total" style="font-size:16px"><span>Liefergebühr</span><span>${fee?eur(fee):"gratis"}</span></div>${fee&&!TEL&&zone().free-sum<=15?`<p class="note" style="margin:0;color:#0a7a3a"><b>Noch ${eur(zone().free-sum)}, dann ist die Lieferung gratis.</b> · Free delivery from ${zone().free} €</p>`:""}<div class="total"><span>Gesamt</span><span>${eur(sum+fee)}</span></div>`}
@@ -622,15 +628,18 @@ function onCart(e){
   if(b=e.target.closest("[data-dec]")){const i=+b.dataset.dec;cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1);saveCart();keep();renderCart();return}
   if(b=e.target.closest("[data-edit]")){keep();editIdx=+b.dataset.edit;const l=cart[editIdx];builder={name:l.name,price:l.price,cfg:l.cfg,ohne:[...(l.ohne||[])],sauces:[...(l.sauces||[])],extras:exFor(l.name,l.extras||[]),cups:[...(l.cups||[])]};sheetMode="pick";renderPick();$("sheet").scrollTop=0;return}
   if(b=e.target.closest("[data-pay]")){keep();pay=b.dataset.pay;renderCart();return}
-  if(b=e.target.closest("[data-dm]")){keep();dmode=b.dataset.dm;pickupSel="";renderModes();renderCart();return}
+  if(b=e.target.closest("[data-dm]")){keep();dmode=b.dataset.dm;pickupSel="";renderModes();renderCats();renderBar();renderCart();return}
   if(b=e.target.closest("[data-ort]")){keep();ort=b.dataset.ort;renderCart();return}
   if(e.target.closest("[data-send]"))send();
 }
-let noteDraft="",waOk=!TEL&&LS.get("deli_wa",false)===true;
+let shownC="",noteDraft="",waOk=!TEL&&LS.get("deli_wa",false)===true;
 function keep(){if($("wa"))waOk=$("wa").checked;const g=id=>$(id)?$(id).value:null;if(g("nm")!==null)cust.name=g("nm");if(g("ph")!==null)cust.phone=g("ph");if(g("em")!==null)cust.mail=g("em").trim();if(g("nt")!==null)noteDraft=g("nt");if(g("pk"))pickupSel=g("pk");if(g("ad")!==null)addr=g("ad")}
 async function send(){
   keep();err="";
-  if(cust.name.trim().length<2)err="Bitte deinen Namen eingeben.";
+  // Nur senden, was der Kunde gerade sieht (Lieferung ausgeschaltet oder neuer Preis, waehrend der Warenkorb offen ist)
+  const L=isL(),sub=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sub);
+  if(shownC!==L+"|"+eur(sub+fee))err=!L&&shownC.startsWith("true")?"Lieferung geht gerade nicht. Jetzt ist Abholung gewählt – bitte prüfen oder anrufen: 0711 44038178":"Der Preis hat sich gerade geändert. Bitte kurz prüfen und nochmal tippen.";
+  else if(cust.name.trim().length<2)err="Bitte deinen Namen eingeben.";
   else if((!TEL||isL())&&cust.phone.replace(/\D/g,"").length<6)err=isL()?"Für die Lieferung brauchen wir die Telefonnummer.":"Bitte deine Telefonnummer eingeben.";
   else if(!TEL&&cust.mail&&!mailOk(cust.mail))err="Bitte E-Mail-Adresse prüfen oder leer lassen.";
   else if(isL()&&(addr.trim().length<5||!/\d/.test(addr)))err="Bitte Straße und Hausnummer eingeben.";
@@ -640,14 +649,15 @@ async function send(){
   if(!TEL){LS.set("deli_cust",cust);LS.set("deli_wa",waOk);if(isL()){LS.set("deli_addr",addr);LS.set("deli_ort",ort)}}sending=true;renderCart();
   try{
     if(pay==="online"&&!PAYON())pay="bar";
+    const lines=cart.map(l=>({name:l.name,price:l.price+lz(l.name),add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}));
     const push=TEL?"":await nfAuto(),mail=TEL?"":cust.mail||"";
-    const r=await server("saveOrder",{mail,push,name:cust.name,phone:cust.phone,note:noteDraft,pay:pay,pickup:pickupSel,tel:TELK,mode:isL()?"liefer":"abhol",address:isL()?addr.trim():"",ort:isL()?ort:"",inEcht:isL()&&ort==="Echterdingen",wa:!TEL&&waOk,
-      lines:cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}))});
-    const sub=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sub),sum=typeof r.total==="number"?r.total:sub+fee;
+    const r=await server("saveOrder",{mail,push,name:cust.name,phone:cust.phone,note:noteDraft,pay:pay,pickup:pickupSel,tel:TELK,mode:L?"liefer":"abhol",address:L?addr.trim():"",ort:L?ort:"",inEcht:L&&ort==="Echterdingen",wa:!TEL&&waOk,
+      lines});
+    const sum=typeof r.total==="number"?r.total:sub+fee;
     const stN=Math.floor((sum-(Number(r.fee)||fee||0))/10+1e-9);if(!TEL&&!LS.get("deli_stamp","")){stampPh=cust.phone;stampD=null}
-    nfErr="";nfMail="";LS.set(P+"last",{id:r.id,no:r.no,mail,push:!!push,pickup:r.pickup,stN,sum,fee,pay:pay,payUrl:r.payUrl||"",name:cust.name,mode:isL()?"liefer":"abhol",address:isL()?addr.trim()+", "+ort:""});
+    nfErr="";nfMail="";LS.set(P+"last",{id:r.id,no:r.no,mail,push:!!push,pickup:r.pickup,stN,sum,fee,pay:pay,payUrl:r.payUrl||"",name:cust.name,mode:L?"liefer":"abhol",address:L?addr.trim()+", "+ort:""});
     if(!TEL)LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
-    cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort=""}
+    cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort="";renderCats()}
     if(r.payUrl){location.href=r.payUrl;return}lastDone=null;doneDrv="";doneLess=[];fbStep="ask";fbWhy=[];fbTxt={t:"",v:""};showDone();
   }catch(e2){sending=false;err=(e2&&e2.message)||"Senden hat nicht geklappt. Bitte nochmal tippen oder anrufen: 0711 44038178";renderCart()}
 }
@@ -986,6 +996,7 @@ const Z=["Schuss Zitrone","Zwiebel","Tomate","Salat","Weißkraut","Rotkraut","Ru
 const KS=["Cocktail","Knoblauch","Scharf","Joghurt","Ohne Soße"],KE=["Mais","Jalapeños","Chilipulver","Käse","Grillgemüse","Brot","Ei","Pommes"],KB=["Knoblauch","Cocktail","Scharf","Joghurt"],TZ=["Spinat","Kräuterbutter","Zwiebel","Tomate","Petersilie"];
 const INGN=ING.map(x=>x[0]),kz=n=>n==="Schuss Zitrone"?"Zitrone":n==="Chilipulver"?"Chili":n,ep=n=>EXTRAS.find(x=>x[0]===n)[2];
 let tab="Alle",K=null; // K = offene Auswahl
+const vz=v=>lz(v.half?v.half+" ½":v.n); // Lieferung: + 1 €
 const has=(t,x)=>t.o.split(" ").includes(x);
 const nameOut=n=>isOut(n)||prodsOut().some(p=>n===p||n.startsWith(p+" · "));
 const vOut=v=>v.half?halfOptions(v.half).filter(h=>!isOut(v.half+" "+h[0])&&!pOut(h[2])).length<2:nameOut(v.n);
@@ -1021,7 +1032,7 @@ $("kasL").appendChild($("sheetBg"));$("sheetBg").style.position="absolute";$("sh
 renderCats=function(){
   $("kasTabs").innerHTML=TABS.map(x=>`<button data-tab="${x}" aria-pressed="${x===tab}">${x}</button>`).join("");
   $("kasT").innerHTML=T.map((t,i)=>{if(tab!=="Alle"&&t.g!==tab)return"";
-    const img=KIMG[t.t[0]+" "+(t.d||t.i)]||(t.d?DPHOTO[t.d]:CPHOTO[t.i]),o=t.v.every(v=>vDead(t,v)),ps=t.v.map(v=>v.p),lo=Math.min(...ps),pf=t.v.every(v=>!v.half&&pfandOf(v.n));
+    const img=KIMG[t.t[0]+" "+(t.d||t.i)]||(t.d?DPHOTO[t.d]:CPHOTO[t.i]),o=t.v.every(v=>vDead(t,v)),ps=t.v.map(v=>v.p+vz(v)),lo=Math.min(...ps),pf=t.v.every(v=>!v.half&&pfandOf(v.n));
     return `<button class="kt${img?" p":""}" data-t="${i}" ${o?"disabled":""}>${img?`<img src="${img}" alt="">`:""}<b>${esc(t.t)}</b><small class="${o?"o":""}">${o?"Gerade aus":(ps.some(p=>p!==lo)?"ab ":"")+eur(lo)}</small>${t.bar?`<i style="background:${t.bar}"></i>`:""}</button>`}).join("");
 };
 renderOutNote=function(){const l=(CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]).concat(prodsOut());$("kasOut").textContent=l.length?"Gerade aus: "+l.join(", "):"";renderBar()};
@@ -1049,7 +1060,7 @@ const vimg=v=>{if(v.half)return"";const p=v.n.split(" · ");return VPHOTO[p[0]+"
 renderPick=function(){
   const s=$("sheet");s.classList.remove("kform");if(!K){closeSheet();return}
   const t=T[K.t],v=t.v[K.v],l=lineOf(K),h=[];
-  const vp=v=>vDead(t,v)?"Gerade aus":eur(v.p)+(!v.half&&pfandOf(v.n)?" + "+eur(PFAND)+" Pfand":"");
+  const vp=v=>vDead(t,v)?"Gerade aus":eur(v.p+vz(v))+(!v.half&&pfandOf(v.n)?" + "+eur(PFAND)+" Pfand":"");
   if(t.v.length>1||!t.o)h.push(gruppe(t.o?"Bitte wählen":"Antippen = in die Bestellung",t.v.map((x,i)=>knopf("v",i,x.l,K.v===i,{s:vp(x),d:vDead(t,x),i:vimg(x)})),"kv"));
   const mitP=n=>ep(n)?"+ "+eur(ep(n)):"gratis";
   if(t.o){
@@ -1061,11 +1072,11 @@ renderPick=function(){
     h.push(gruppe("Extras",(has(t,"E")?exFor(t.g==="PIDE"?"Pide ":l?l.name:"",KE):[]).map(n=>knopf("e",n,kz(n)+(n==="Pommes"?" in Schale":""),K.extras.includes(n),{i:PHOTO[n],s:mitP(n),d:n==="Pommes"&&isOut("Pommes")&&!K.extras.includes(n)})),"kx"));if(!has(t,"E"))h.pop();
     if(has(t,"N"))h.push(gruppe("Nur diese",NUR.map(n=>knopf("n",n,"nur "+kz(n),K.nur&&!K.ohne.includes(n)))));
     const mx=v?mixes(t,v):(t.mix||[]);
-    if(mx.length)h.push(gruppe("Gemischt",mx.map(m=>{const x=v&&mixOf(v,m);return knopf("m",m,MIX[m][0].replace(" Sorten",""),K.mix===m,{s:x?eur(x.p):"",d:nameOut(x?x.n:MIX[m][0])})})));
+    if(mx.length)h.push(gruppe("Gemischt",mx.map(m=>{const x=v&&mixOf(v,m);return knopf("m",m,MIX[m][0].replace(" Sorten",""),K.mix===m,{s:x?eur(x.p+lz(x.n)):"",d:nameOut(x?x.n:MIX[m][0])})})));
     if(has(t,"B"))h.push(gruppe("Soße im Becher",KB.map(n=>knopf("b",n,n+" Becher",K.cups.includes(n),{i:PHOTO[n],s:"+ "+eur(1)}))));
   }
   const aus=l&&(nameOut(l.name)||isOut(l.extras.join(" ")));
-  const was=!v?"Bitte oben wählen":!l?"Bitte 2 Sorten wählen":aus?"Gerade aus":(editIdx>=0?"Änderung speichern":"In die Bestellung")+" · "+eur(l.price+l.add);
+  const was=!v?"Bitte oben wählen":!l?"Bitte 2 Sorten wählen":aus?"Gerade aus":(editIdx>=0?"Änderung speichern":"In die Bestellung")+" · "+eur(unit(l));
   s.innerHTML=`<div class="sh"><h2>${esc(t.t)}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>${h.join("")}${t.o?`<div class="kend">${l?`<div><b>${esc(l.name)}</b><div class="lbon">${bonLines(l).map(([c,x])=>`<span class="bl ${c}">${esc(x)}</span>`).join("")}</div></div>`:""}<button class="big" data-a="add" ${!l||aus?"disabled":""}>${was}</button></div>`:""}`;
 };
 const um=(a,x)=>a.includes(x)?a.filter(y=>y!==x):[...a,x];
@@ -1095,11 +1106,11 @@ function edit(i){const l=cart[i];if(!l||!l.k)return;if(sheetMode==="pick"){toast
   const t=T.findIndex(x=>x.t===l.k.tn);if(t<0)return;const v=T[t].v.findIndex(x=>x.l===l.k.vl);
   K={...neu(t),...JSON.parse(JSON.stringify(l.k)),t,v:v<0?null:v};editIdx=i;builder=half=variant=null;openSheet("pick")}
 // Bestellung ganz geleert = Anruf vorbei: nichts vom alten Anrufer uebernehmen
-function leer(){cust={name:"",phone:""};addr="";ort="";noteDraft="";pickupSel="";err="";dmode="abhol";pay="bar";if(sheetMode!=="pick")$("sheet").innerHTML=""}
+function leer(){cust={name:"",phone:""};addr="";ort="";noteDraft="";pickupSel="";err="";dmode="abhol";pay="bar";renderCats();if(sheetMode==="pick")renderPick();else $("sheet").innerHTML="";renderBar()}
 function menge(e){let b;
   if(b=e.target.closest("[data-inc]")){const l=cart[+b.dataset.inc];if(l.qty<20)l.qty++}
   else if(b=e.target.closest("[data-dec]")){const i=+b.dataset.dec;cart[i].qty--;if(cart[i].qty<1){cart.splice(i,1);
-    if(sheetMode==="pick"&&editIdx>=0){if(editIdx===i){saveCart();closeSheet();return true}if(editIdx>i)editIdx--}}}
+    if(sheetMode==="pick"&&editIdx>=0){if(editIdx===i){saveCart();closeSheet();if(!cart.length)leer();return true}if(editIdx>i)editIdx--}}}
   else return false;
   if(sheetMode==="cart")keep();saveCart();if(sheetMode==="cart"){if(cart.length)renderCart();else closeSheet()}if(!cart.length)leer();return true}
 $("kasR").addEventListener("click",e=>{if(sending)return;if(menge(e))return;const b=e.target.closest("[data-edit]");if(b)edit(+b.dataset.edit)});
