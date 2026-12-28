@@ -246,7 +246,7 @@ const MENU = [
   {n:"Kinder Nuggets (3) + Pommes",p:8.9}]},
  {c:"Extras", items:[
   {n:"Extra Käse",p:1},{n:"Ketchup oder Mayo",p:.5},{n:"Grillgemüse",p:1.5},
-  {n:"Brot",p:1.5},{n:"Ei",p:1},{n:"Soße im Behälter",p:1}]},
+  {n:"Brot",p:1.5},{n:"Soße im Behälter",p:1}]},
  {c:"Baklava", items:[
   {n:"Baklava",v:[["1 Stück",1.5],["3 Stück",4],["4 Stück",5]]}]},
  {c:"Getränke", items:[
@@ -269,6 +269,8 @@ if(FAMI())MENU.forEach(g=>g.items.forEach(it=>{if(/^Familienpizza/.test(it.n))it
 const ING=[["Salat","🥬"],["Tomate","🍅"],["Zwiebel","🧅"],["Rotkraut","🟣"],["Weißkraut","⚪"],["Rucola","🌱"],["Petersilie","🌿"],["Gurke","🥒"],["Schuss Zitrone","🍋"]]; // 29.11. Ender: mit/ohne Schuss Zitrone
 const SAUCES=[["Knoblauch","🧄"],["Cocktail","🍤"],["Joghurt","🥛"],["Scharf","🔥"],["Ohne Soße","🚫"]];
 const EXTRAS=[["Pommes","🍟",5],["Käse","🧀",1],["Grillgemüse","🫑",1.5],["Brot","🍞",1.5],["Ei","🥚",1],["Mais","🌽",0],["Jalapeños","🌶️",0],["Chilipulver","🧂",0],["Ketchup","🥫",.5],["Mayo","🫙",.5]];
+// 28.12. Ender: extra Ei nur bei Pizza Sucuk und bei Pide
+const eiOk=n=>n==="Pizza Sucuk"||/^Pide( |$)/.test(n),exFor=(n,l)=>eiOk(n)?l:l.filter(x=>(Array.isArray(x)?x[0]:x)!=="Ei");
 const CUPS=[["Knoblauch","🧄",1],["Cocktail","🍤",1],["Joghurt","🥛",1],["Scharf","🔥",1]];
 // Halb/Halb-Festpreise wie in SumUp (geprüft 06.11.2026)
 // 12.12. Ender: Jubiläums-Preise bis 15.01.2027 (Pizza 9,90 / Pide 12), danach alte Preise 14.5 / 15 zurück
@@ -502,7 +504,7 @@ function tiles(list,sel,kind,mode){
     const on=sel.includes(n),cls=mode==="remove"?(on?"x":"on"):(on?"on":"");
     const pic=PHOTO[n]?`<img class="ph" src="${PHOTO[n]}" alt="">`:`<span class="em">${em}</span>`;
     if(kind==="extra"&&isOut(n))return `<button class="tile" disabled>${pic}${esc(n)}<span class="pr">aus</span></button>`;
-    return `<button class="tile ${cls}" data-k="${kind}" data-n="${esc(n)}" aria-pressed="${on}">${pic}${esc(kind==="extra"&&n==="Pommes"?"Pommes in Schale":n)}${p?`<span class="pr">+${eur(p)}</span>`:""}</button>`}).join("")}</div>`;
+    return `<button class="tile ${cls}" data-k="${kind}" data-n="${esc(n)}" aria-pressed="${on}">${pic}${esc(kind==="extra"&&n==="Pommes"?"Pommes in Schale":n)}${p?`<span class="pr">+${eur(p)}</span>`:kind==="extra"?`<span class="pr">gratis</span>`:""}</button>`}).join("")}</div>`;
 }
 const addOf=b=>b.extras.reduce((s,n)=>s+EXTRAS.find(x=>x[0]===n)[2],0)+b.cups.reduce((s,n)=>s+CUPS.find(x=>x[0]===n)[2],0);
 function renderPick(){
@@ -513,7 +515,7 @@ function renderPick(){
     <div class="bt sauce">Soße <span>· Sauce</span></div>${tiles(SAUCES,b.sauces,"sauce","add")}
     ${b.cfg==="full"?`<div class="mode"><button data-mode="mit" aria-pressed="${b.ohne.length===0}">✓ MIT ALLEM</button><button data-mode="nur" aria-pressed="${b.ohne.length===ING.length}">NUR …</button></div>
     <div class="bt">Zutaten <span>· Grün = kommt rein, Rot = ohne. Antippen zum Wechseln. · Tap to remove</span></div>${tiles(ING,b.ohne,"ohne","remove")}`:""}
-    <div class="bt">Extra</div>${tiles(EXTRAS,b.extras,"extra","add")}
+    <div class="bt">Extra</div>${tiles(exFor(b.name,EXTRAS),b.extras,"extra","add")}
     <div class="bt">Soße im Becher <span>· Sauce in a cup</span></div>${tiles(CUPS,b.cups,"cup","add")}
     <div class="lbon">${bonLines(b).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>
     <button class="big" data-add>${editIdx>=0?"Änderung speichern":"In den Warenkorb · Add"} · ${eur(b.price+addOf(b))}</button>`;
@@ -618,7 +620,7 @@ function onCart(e){
   if(b=e.target.closest("[data-plus]")){const it=MENU.flatMap(g=>g.items).find(i=>i.n===b.dataset.plus);if(it){keep();addLine({name:it.n,price:it.p,add:pfandOf(it.n),qty:1});renderCart()}return}
   if(b=e.target.closest("[data-inc]")){cart[+b.dataset.inc].qty++;saveCart();keep();renderCart();return}
   if(b=e.target.closest("[data-dec]")){const i=+b.dataset.dec;cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1);saveCart();keep();renderCart();return}
-  if(b=e.target.closest("[data-edit]")){keep();editIdx=+b.dataset.edit;const l=cart[editIdx];builder={name:l.name,price:l.price,cfg:l.cfg,ohne:[...(l.ohne||[])],sauces:[...(l.sauces||[])],extras:[...(l.extras||[])],cups:[...(l.cups||[])]};sheetMode="pick";renderPick();$("sheet").scrollTop=0;return}
+  if(b=e.target.closest("[data-edit]")){keep();editIdx=+b.dataset.edit;const l=cart[editIdx];builder={name:l.name,price:l.price,cfg:l.cfg,ohne:[...(l.ohne||[])],sauces:[...(l.sauces||[])],extras:exFor(l.name,l.extras||[]),cups:[...(l.cups||[])]};sheetMode="pick";renderPick();$("sheet").scrollTop=0;return}
   if(b=e.target.closest("[data-pay]")){keep();pay=b.dataset.pay;renderCart();return}
   if(b=e.target.closest("[data-dm]")){keep();dmode=b.dataset.dm;pickupSel="";renderModes();renderCart();return}
   if(b=e.target.closest("[data-ort]")){keep();ort=b.dataset.ort;renderCart();return}
@@ -970,7 +972,7 @@ const T=[
  {t:"N Getränke",g:"GETRÄNKE",i:"Getränke",o:"",v:[...one("Flasche (andere Sorte)","Dose (andere Sorte)","Red Bull","Wasser still","Uludağ","Cola","Fanta","Cola Zero","Mezzo Mix","Paulaner","Paulaner Zero","Cockta"),V("Jana Eistee Pfirsich","Jana Eistee · Pfirsich"),V("Jana Eistee Waldfrucht","Jana Eistee · Waldfrucht"),...one("Wasser mit Gas","Orangenlimonade 0,5","Cola Mix 0,5")]},
  {t:"N Tetrapak",g:"GETRÄNKE",d:"Tetrapak",o:"",v:["Zitrone","Wassermelone","Pfirsich"].map(l=>V(l,"Tetrapak · "+l))},
  {t:"O Vegetarisch",g:"VEGETARISCH",i:"Vegetarisch",o:ALLES,v:[...one("Falafel im Yufka","Falafel im Brot"),V("Falafelteller mit Pommes","Falafelteller · mit Pommes"),...one("Falafelbox","Vegetarisch im Brot","Vegetarisch Yufka"),V("Falafelteller mit Salat","Falafelteller · mit Salat")]},
- {t:"P Extra Zutaten",g:"EXTRA ZUTATENLISTE",i:"Extras",o:"",v:[V("Käse","Extra Käse"),V("Ketchup oder Mayonnaise","Ketchup oder Mayo"),...one("Grillgemüse","Brot","Ei","Soße im Behälter")]},
+ {t:"P Extra Zutaten",g:"EXTRA ZUTATENLISTE",i:"Extras",o:"",v:[V("Käse","Extra Käse"),V("Ketchup oder Mayonnaise","Ketchup oder Mayo"),...one("Grillgemüse","Brot","Soße im Behälter")]},
  {t:"Q Pommes",g:"POMMES",i:"Pommes",o:"S",v:[V("Pommes groß","Pommes")]},
  {t:"R Nuggets",g:"NUGGETS BOX",i:"Nuggets",o:"S Z E B",v:[V("Box mit Salat","Nuggets Box · mit Salat"),V("Box mit Pommes","Nuggets Box · mit Pommes"),V("Teller Pommes + Salat","Nuggets Teller · Pommes + Salat"),V("Teller nur Pommes","Nuggets Teller · nur Pommes"),V("Teller nur Salat","Nuggets Teller · nur Salat"),V("Nuggets Salat mit Fladenbrot","Nuggets Salat + Fladenbrot")]},
  {t:"S Seele",g:"SEELE",i:"Seele",o:"S E B",v:[...["Weichkäse + Spinat","Weichkäse","Scheibenfleisch + Zwiebeln","Hackfleisch + Zwiebeln","Hähnchen + Zwiebeln"].map(l=>V(l,"Seele "+l)),hh("Seele")]},
@@ -1001,6 +1003,7 @@ function lineOf(k){
     cfg=v.half?"s2":cfgFor(catOf(v.n),v.n)||"s2";if(k.z)cfg="full";if(cfg==="full")ohne=INGN.filter(x=>k.ohne.includes(x))}
   else if(has(t,"S"))cfg="s2";
   if(has(t,"T")){if(k.nur){cfg="full";ohne=INGN.filter(x=>k.ohne.includes(x))}else if(k.toh.length)n+=" · ohne "+TZ.filter(x=>k.toh.includes(x)).join(", ")}
+  k.extras=exFor(n,k.extras); // 28.12. Ender: Ei nur bei Pizza Sucuk und Pide
   const add=k.extras.reduce((s,x)=>s+ep(x),0)+k.cups.length+pfandOf(n);
   return{name:n,price:p,add,cfg,ohne,sauces:[...k.sauces],extras:[...k.extras],cups:[...k.cups],k:JSON.parse(JSON.stringify({...k,tn:t.t,vl:v.l}))}}
 const neu=i=>({t:i,v:T[i].v.length===1?0:null,h:[],mix:null,z:false,nur:false,ohne:[],toh:[],sauces:[],extras:[],cups:[]});
@@ -1048,14 +1051,14 @@ renderPick=function(){
   const t=T[K.t],v=t.v[K.v],l=lineOf(K),h=[];
   const vp=v=>vDead(t,v)?"Gerade aus":eur(v.p)+(!v.half&&pfandOf(v.n)?" + "+eur(PFAND)+" Pfand":"");
   if(t.v.length>1||!t.o)h.push(gruppe(t.o?"Bitte wählen":"Antippen = in die Bestellung",t.v.map((x,i)=>knopf("v",i,x.l,K.v===i,{s:vp(x),d:vDead(t,x),i:vimg(x)})),"kv"));
-  const mitP=n=>ep(n)?"+ "+eur(ep(n)):"";
+  const mitP=n=>ep(n)?"+ "+eur(ep(n)):"gratis";
   if(t.o){
     if(v&&v.half)h.push(gruppe("Halb/Halb: 2 Sorten wählen",halfOptions(v.half).map(o=>knopf("h",o[0],"½ "+o[0],K.h.includes(o[0]),{d:isOut(v.half+" "+o[0])||pOut(o[2])}))));
     if(has(t,"S"))h.push(gruppe("Soße",KS.map(n=>knopf("s",n,n==="Ohne Soße"?"ohne Soße":n,K.sauces.includes(n),{i:PHOTO[n],c:n==="Ohne Soße"?"rt":""})).concat(["Ketchup","Mayo"].map(n=>knopf("e",n,n,K.extras.includes(n),{i:PHOTO[n],s:mitP(n)})))));
     const voll=l?l.cfg==="full":K.z||has(t,"Z")&&cfgFor(catOf(t.v[0].n),t.v[0].n)==="full";
     if(has(t,"Z"))h.push(gruppe("Zutaten",[knopf("alles","1","mit allem",voll&&!K.nur&&!K.ohne.length,{c:"gr"})].concat(Z.map(n=>knopf("o",n,"ohne "+kz(n),!K.nur&&K.ohne.includes(n),{c:"rt"})))));
     if(has(t,"T"))h.push(gruppe("Toast Zutaten",TZ.map(n=>knopf("to",n,"ohne "+n,K.toh.includes(n),{c:"rt"}))));
-    h.push(gruppe("Extras",(has(t,"E")?KE:[]).map(n=>knopf("e",n,kz(n)+(n==="Pommes"?" in Schale":""),K.extras.includes(n),{i:PHOTO[n],s:mitP(n),d:n==="Pommes"&&isOut("Pommes")&&!K.extras.includes(n)})),"kx"));if(!has(t,"E"))h.pop();
+    h.push(gruppe("Extras",(has(t,"E")?exFor(t.g==="PIDE"?"Pide ":l?l.name:"",KE):[]).map(n=>knopf("e",n,kz(n)+(n==="Pommes"?" in Schale":""),K.extras.includes(n),{i:PHOTO[n],s:mitP(n),d:n==="Pommes"&&isOut("Pommes")&&!K.extras.includes(n)})),"kx"));if(!has(t,"E"))h.pop();
     if(has(t,"N"))h.push(gruppe("Nur diese",NUR.map(n=>knopf("n",n,"nur "+kz(n),K.nur&&!K.ohne.includes(n)))));
     const mx=v?mixes(t,v):(t.mix||[]);
     if(mx.length)h.push(gruppe("Gemischt",mx.map(m=>{const x=v&&mixOf(v,m);return knopf("m",m,MIX[m][0].replace(" Sorten",""),K.mix===m,{s:x?eur(x.p):"",d:nameOut(x?x.n:MIX[m][0])})})));
