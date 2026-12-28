@@ -2,8 +2,8 @@
     "name":  "DELI Kebap · Online bestellen",
     "short_name":  "DELI Bestellen",
     "display":  "standalone",
-    "background_color":  "#d40000",
-    "theme_color":  "#d40000",
+    "background_color":  "#ffffff",
+    "theme_color":  "#ffffff",
     "icons":  [
                   {
                       "type":  "image/png",
