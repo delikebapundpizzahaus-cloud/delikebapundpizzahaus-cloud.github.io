@@ -271,6 +271,8 @@ const SAUCES=[["Knoblauch","🧄"],["Cocktail","🍤"],["Joghurt","🥛"],["Scha
 const EXTRAS=[["Pommes","🍟",5],["Käse","🧀",1],["Grillgemüse","🫑",1.5],["Brot","🍞",1.5],["Ei","🥚",1],["Mais","🌽",0],["Jalapeños","🌶️",0],["Chilipulver","🧂",0],["Ketchup","🥫",.5],["Mayo","🫙",.5]];
 // 28.12. Ender: extra Ei nur bei Pizza Sucuk und bei Pide
 const eiOk=n=>n==="Pizza Sucuk"||/^Pide( |$)/.test(n),exFor=(n,l)=>eiOk(n)?l:l.filter(x=>(Array.isArray(x)?x[0]:x)!=="Ei");
+// 29.12. Ender: Kebapteller auf Wunsch mit oder ohne Brot, ohne Aufpreis. Steht als Text bei den Extras der Zeile, kostet 0 Euro
+const BROT=[["mit Brot","🍞"],["ohne Brot","🚫"]],isBrot=x=>x==="mit Brot"||x==="ohne Brot",brotOk=n=>/^Teller /.test(n);PHOTO["mit Brot"]=PHOTO.Brot;
 const CUPS=[["Knoblauch","🧄",1],["Cocktail","🍤",1],["Joghurt","🥛",1],["Scharf","🔥",1]];
 // Halb/Halb-Festpreise wie in SumUp (geprüft 06.11.2026)
 // 12.12. Ender: Jubiläums-Preise bis 15.01.2027 (Pizza 9,90 / Pide 12), danach alte Preise 14.5 / 15 zurück
@@ -312,7 +314,8 @@ function bonLines(l){
     else out.push(["nur","NUR "+have.join(", ").toUpperCase()]);
   }
   // 19.11. Ender: Pommes kommt in eine eigene Schale -> eigene Zeile, nicht unter EXTRA
-  const ex=(l.extras||[]).filter(x=>x!=="Pommes");
+  const br=(l.extras||[]).find(isBrot);if(br)out.push([br==="mit Brot"?"all":"no",br.toUpperCase()]);
+  const ex=(l.extras||[]).filter(x=>x!=="Pommes"&&!isBrot(x));
   if(ex.length)out.push(["ex","EXTRA: "+ex.join(", ").toUpperCase()]);
   if(l.cups&&l.cups.length)out.push(["ex cup","SOSSE IM BECHER: "+l.cups.join(", ").toUpperCase()]);
   if((l.extras||[]).includes("Pommes"))out.push(["pom","+ POMMES IN EXTRA SCHALE"]);
@@ -336,7 +339,8 @@ const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 // Telefon-Bestellung (vom Küchen-Tablet geöffnet, mit Küchen-Schlüssel)
 const TELK=(function(){try{return "<?= telk ?>"}catch(e){return ""}})().replace(/^<\?.*\?>$/,"")||(new URLSearchParams(location.search).get("tel")==="1"?(new URLSearchParams(location.search).get("k")||"test"):"");
 const SHOP=window.DELI_SHOP||""; // 28.12. Ender: im Laden bestellen ("laden" = Mitarbeiter, "qr" = Kunde am Handy)
-const TEL=!!TELK,P=SHOP?SHOP+"_":TEL?"tel_":"deli_";
+// 29.12. Ender: Bestellung nachtraeglich aendern (Fenster in der Kueche, gleiche Kacheln wie die Telefon-App, eigener Warenkorb)
+const TEL=!!TELK,EDIT=TEL&&!SHOP&&new URLSearchParams(location.search).get("edit")==="1",P=EDIT?"edit_":SHOP?SHOP+"_":TEL?"tel_":"deli_";
 // 13.11. Lieferung: seit 13.11. nachts fuer alle (Ender "ja fuer alle"). Nur Echterdingen, ab 25 €, bis 49,99 € 3 € Gebühr, ab 50 € gratis
 const LIEF=true; // 29.11. Ender: Lieferung wieder an ab Mo 30.11. (aus: false + build-pages.ps1 ohne -Lieferung)
 // 29.11. Ender: Lieferung ab Montag 30.11.2026, Mo-Do 14-22, Fr-Sa 14-01, So 15-21 (Werte ueber 1440 = nach Mitternacht)
@@ -354,7 +358,7 @@ const zone=()=>ZONES[ort]||ZONES.Echterdingen;
 const NOT_AREA=a=>{const s=a.toLowerCase(),p=s.match(/\b\d{5}\b/);return /\b(waldenbuch|neuhausen|sielmingen|harthausen|scharnhausen|ruit|ostfildern|nellingen|kemnat|sillenbuch|wolfschlugen|sindelfingen|b(ö|oe)blingen|esslingen|nürtingen|stuttgart-mitte)\b/.test(s)||(p&&!["70771","70794","70629","70565","70567","70599","71144","70563","70569","70597"].includes(p[0]))};
 // 13.12. Ender: Kueche kann Lieferung ausschalten: "" = an, "immer" = aus, "2026-12-13" = nur an diesem Tag aus
 const DOFF=()=>CFG.delivOff||"";
-const isL=()=>LIEF&&dmode==="liefer"&&DOFF()!=="immer";const feeOf=s=>isL()?(s>=zone().free?0:(zone().fee||3)):0;
+const isL=()=>dmode==="liefer"&&(EDIT||LIEF&&DOFF()!=="immer");const feeOf=s=>isL()?(s>=zone().free?0:(zone().fee||3)):0;
 // Lieferzeiten: die naechsten n Liefertage (auch nach Mitternacht vom Vortag)
 function lSlotDays(n,lead){const now=new Date(),days=[];
   for(let i=-1;i<9&&days.length<n;i++){const mid=new Date(now);mid.setDate(now.getDate()+i);mid.setHours(0,0,0,0);
@@ -445,7 +449,7 @@ function pickTxt(){const n=new Date(),h=hoursFor(n),m=n.getHours()*60+n.getMinut
   return s?`Auch keine Abholung mehr. Wieder ${dayLabel(s)} ab ${hm(s)} Uhr · Pick-up closed now`:"Auch keine Abholung · Pick-up closed";}
 // 22.12. Ender: 2 Knoepfe oben (Abholen / Lieferung); gleiche Wahl wie im Warenkorb
 function renderModes(){const el=$("modes");if(!el)return;$("lpNote").hidden=TEL||!LPAN()||DOFF()==="immer";$("lpNote").innerHTML=isL()?"<b>Du siehst die Lieferpreise.</b> "+LPTXT():"<b>Du siehst die Preise für Abholung.</b> "+LPTXT();el.hidden=TEL||!LIEF;if(el.hidden)return;
-  if(DOFF()==="immer"&&dmode==="liefer")dmode="abhol";
+  if(DOFF()==="immer"&&dmode==="liefer"&&!EDIT)dmode="abhol";
   const off=DOFF(),l=isL();
   el.innerHTML=`<button type="button" data-mode="abhol" aria-pressed="${!l}"><span class="mi bag" role="img" aria-label="Tüte"></span>Abholen<small>Pick-up · Tübinger Str. 8</small></button>`+
     `<button type="button" data-mode="liefer" aria-pressed="${l}" ${off==="immer"?"disabled":""}><span class="mi moped" role="img" aria-label="Roller"></span>Lieferung<small>${off==="immer"?"Im Moment keine Lieferung":off?"Heute keine Lieferung":"Delivery · bis ca. 8 km"}</small></button>`}
@@ -504,7 +508,7 @@ function halfOptions(c){
 }
 function pick(name,price,cfg){
   if(!cfg){addLine({name,price,add:pfandOf(name),qty:1});closeSheet();return}
-  builder={name,price,cfg,ohne:[],sauces:[],extras:[],cups:[]};openSheet("pick");
+  builder={name,price,cfg,ohne:[],sauces:[],extras:brotOk(name)?["mit Brot"]:[],cups:[]};openSheet("pick");
 }
 function tiles(list,sel,kind,mode){
   return `<div class="tiles">${list.map(([n,em,p])=>{
@@ -513,7 +517,7 @@ function tiles(list,sel,kind,mode){
     if(kind==="extra"&&isOut(n))return `<button class="tile" disabled>${pic}${esc(n)}<span class="pr">aus</span></button>`;
     return `<button class="tile ${cls}" data-k="${kind}" data-n="${esc(n)}" aria-pressed="${on}">${pic}${esc(kind==="extra"&&n==="Pommes"?"Pommes in Schale":n)}${p?`<span class="pr">+${eur(p)}</span>`:kind==="extra"?`<span class="pr">gratis</span>`:""}</button>`}).join("")}</div>`;
 }
-const addOf=b=>b.extras.reduce((s,n)=>s+EXTRAS.find(x=>x[0]===n)[2],0)+b.cups.reduce((s,n)=>s+CUPS.find(x=>x[0]===n)[2],0);
+const addOf=b=>b.extras.reduce((s,n)=>s+(EXTRAS.find(x=>x[0]===n)||[0,0,0])[2],0)+b.cups.reduce((s,n)=>s+CUPS.find(x=>x[0]===n)[2],0);
 function renderPick(){
   const s=$("sheet");
   if(builder){
@@ -522,6 +526,7 @@ function renderPick(){
     <div class="bt sauce">Soße <span>· Sauce</span></div>${tiles(SAUCES,b.sauces,"sauce","add")}
     ${b.cfg==="full"?`<div class="mode"><button data-mode="mit" aria-pressed="${b.ohne.length===0}">✓ MIT ALLEM</button><button data-mode="nur" aria-pressed="${b.ohne.length===ING.length}">NUR …</button></div>
     <div class="bt">Zutaten <span>· Grün = kommt rein, Rot = ohne. Antippen zum Wechseln. · Tap to remove</span></div>${tiles(ING,b.ohne,"ohne","remove")}`:""}
+    ${brotOk(b.name)?`<div class="bt">Brot dazu? <span>· ohne Aufpreis · Bread, no extra charge</span></div>${tiles(BROT,b.extras,"brot","add")}`:""}
     <div class="bt">Extra</div>${tiles(exFor(b.name,EXTRAS),b.extras,"extra","add")}
     <div class="bt">Soße im Becher <span>· Sauce in a cup</span></div>${tiles(CUPS,b.cups,"cup","add")}
     <div class="lbon">${bonLines(b).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>
@@ -559,6 +564,7 @@ function onPick(e){
   const md=e.target.closest("[data-mode]");
   if(md&&builder){builder.ohne=md.dataset.mode==="mit"?[]:ING.map(x=>x[0]);renderPick();return}
   const t=e.target.closest("[data-k]");
+  if(t&&builder&&t.dataset.k==="brot"){builder.extras=[t.dataset.n,...builder.extras.filter(x=>!isBrot(x))];renderPick();return}
   if(t&&builder){
     const key={ohne:"ohne",sauce:"sauces",extra:"extras",cup:"cups"}[t.dataset.k],n=t.dataset.n,arr=builder[key];
     builder[key]=arr.includes(n)?arr.filter(x=>x!==n):[...arr,n];
@@ -659,11 +665,11 @@ async function send(){
     nfErr="";nfMail="";LS.set(P+"last",{id:r.id,no:r.no,mail,push:!!push,pickup:r.pickup,stN,sum,fee,pay:pay,payUrl:r.payUrl||"",name:cust.name,mode:L?"liefer":"abhol",address:L?addr.trim()+", "+ort:""});
     if(!TEL)LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
     cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort="";renderCats()}
-    if(r.payUrl){location.href=r.payUrl;return}lastDone=null;doneDrv="";doneLess=[];fbStep="ask";fbWhy=[];fbTxt={t:"",v:""};showDone();
+    if(r.payUrl){location.href=r.payUrl;return}lastDone=null;doneDrv="";doneLess=[];doneChg=null;fbStep="ask";fbWhy=[];fbTxt={t:"",v:""};showDone();
   }catch(e2){sending=false;err=(e2&&e2.message)||"Senden hat nicht geklappt. Bitte nochmal tippen oder anrufen: 0711 44038178";renderCart()}
 }
 // ---------- Bestätigung ----------
-let statusTimer=null,doneLess=[],doneDrv=""; // 24.12. doneDrv = Fahrer ist losgefahren
+let statusTimer=null,doneLess=[],doneDrv="",doneChg=null; // doneChg = 29.12. Inhalt wurde auf Wunsch geaendert // 24.12. doneDrv = Fahrer ist losgefahren
 const ST={zahlung:"Zahlung noch offen · Payment pending",neu:"Bestellung ist angekommen · Received","in Arbeit":"Wird zubereitet · Preparing",fertig:"Fertig zum Abholen · Ready",abgeholt:"Abgeholt · Picked up",storniert:"Storniert · Bitte anrufen: 0711 44038178"};
 function showDone(){openSheet("done")}
 // 23.12. Ender: Online bezahlen mit SumUp (nur wenn in der Kueche eingeschaltet, nie bei Telefon)
@@ -711,6 +717,7 @@ function onFb(e){
 }
 function renderFb(){const q=LS.get(P+"fbq",null);if(!q){closeSheet();return}
   $("sheet").innerHTML=`<div class="done"><div>Deine Bestellung Nr. ${esc(q.no)} · Your order</div>${fbHTML()}${starHTML(q.id)}<button class="fbl" data-close>Schließen · Close</button></div>`}
+function chgHTML(){return doneChg?`<div style="background:#eef6f0;color:#0a5a2c;border-radius:10px;padding:10px 12px"><b>Bestellung geändert · Order changed</b><br>${doneChg.l.map(esc).join("<br>")}${doneChg.rest>0?`<br><b>Noch zu zahlen · Still to pay: ${eur(doneChg.rest)}</b>`:""}</div>`:""}
 function renderDone(st,reason,removed,total,pk,msgs){
   if(arguments.length===0&&lastDone)return renderDone(...lastDone);
   lastDone=[st,reason,removed,total,pk,msgs];
@@ -742,7 +749,8 @@ function renderDone(st,reason,removed,total,pk,msgs){
   ${removed&&removed.length?`<div style="background:var(--late-soft);color:var(--late);border-radius:10px;padding:10px 12px;font-weight:700">Leider aus, gestrichen · Not available: ${esc(removed.join(", "))}</div>`:""}
   ${st==="zahlung"?`<div class="note" style="font-weight:700">Bitte noch bezahlen – erst dann geht deine Bestellung an die Küche. · Please complete payment.</div>${o.payUrl?`<a class="big" href="${esc(o.payUrl)}">🌐 Jetzt bezahlen · Pay now</a>`:""}`:""}
   ${doneLess.length?`<div style="background:#eef6f0;color:#0a5a2c;border-radius:10px;padding:10px 12px;font-weight:700">Bestellung geändert, weniger · Changed, less: ${esc(doneLess.join(", "))}</div>`:""}
-  <div>${eur(typeof total==="number"&&(removed&&removed.length||doneLess.length)?total:o.sum)} · ${payTxt(o,st)}${o.fee?" · inkl. "+eur(o.fee)+" Liefergebühr":""}</div>
+  ${chgHTML()}
+  <div>${eur(typeof total==="number"&&(removed&&removed.length||doneLess.length||doneChg)?total:o.sum)} · ${payTxt(o,st)}${o.fee?" · inkl. "+eur(o.fee)+" Liefergebühr":""}</div>
   ${o.stN?`<div class="note" style="font-weight:700;color:#5a4300">⭐ ${st==="abgeholt"?"Gutgeschrieben":"Nach "+(o.mode==="liefer"?"der Lieferung":"der Abholung")+" bekommst du"}: ${o.stN} Stempel auf deine Stempelkarte</div>`:""}
   <p class="note">Tübinger Str. 8, Echterdingen · 0711 44038178</p>
   <button class="big" data-new>Neue Bestellung · New order</button></div>`;
@@ -750,8 +758,8 @@ function renderDone(st,reason,removed,total,pk,msgs){
   if(st!=="abgeholt")statusTimer=setTimeout(pollStatus,15000);
 }
 async function pollStatus(){const o=LS.get(P+"last",null);if(TEL||!o||sheetMode!=="done")return;
-  try{const s=await server("orderStatus",o.id);if(s&&s.payUrl&&s.payUrl!==o.payUrl){o.payUrl=s.payUrl;LS.set(P+"last",o)}if(sheetMode==="done")if(document.activeElement&&document.activeElement.id==="cmIn"){statusTimer=setTimeout(pollStatus,15000);return}
-    msgAlert(s&&s.msgs);doneDrv=s&&s.drv||"";doneLess=s&&s.less||[];if(s)starSet(o.id,s.rate);if(sheetMode==="done"){const nf=document.activeElement&&document.activeElement.id==="nfM";renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total,s&&s.pickup,s&&s.msgs);if(nf&&$("nfM"))$("nfM").focus({preventScroll:true})}}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
+  try{const s=await server("orderStatus",o.id);if(s&&s.payUrl&&s.payUrl!==o.payUrl){o.payUrl=s.payUrl;LS.set(P+"last",o)}if(s&&typeof s.fee==="number"&&s.fee!==(o.fee||0)){o.fee=s.fee;LS.set(P+"last",o)}if(sheetMode==="done")if(document.activeElement&&document.activeElement.id==="cmIn"){statusTimer=setTimeout(pollStatus,15000);return}
+    msgAlert(s&&s.msgs);doneDrv=s&&s.drv||"";doneLess=s&&s.less||[];doneChg=s&&s.chg||null;if(s)starSet(o.id,s.rate);if(sheetMode==="done"){const nf=document.activeElement&&document.activeElement.id==="nfM";renderDone(s&&s.status,s&&s.reason,s&&s.removed,s&&s.total,s&&s.pickup,s&&s.msgs);if(nf&&$("nfM"))$("nfM").focus({preventScroll:true})}}catch(e){statusTimer=setTimeout(pollStatus,15000)}}
 // 23.12. Ender: Nachricht von der Kueche (z. B. wenn eine Info fehlt) - Kunde antwortet hier, alles nur ueber die Bestellseite
 let cmDraft="",cmErr="",cmBusy=false;
 function msgHTML(msgs,st){const l=msgs||[];if(!l.length)return "";
