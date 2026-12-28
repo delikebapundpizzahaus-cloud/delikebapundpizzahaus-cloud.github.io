@@ -111,7 +111,7 @@ const nav=o=>o.nav||o.address;
 function maps(l){const p=new URLSearchParams({api:"1",travelmode:"driving",dir_action:"navigate",destination:nav(l[l.length-1])});
   if(l.length>1)p.set("waypoints",l.slice(0,-1).map(nav).join("|"));return "https://www.google.com/maps/dir/?"+p}
 const tel=p=>String(p||"").replace(/[^\d+]/g,"");
-function payBox(o){return o.pay==="online"?`<div class="pay on">Schon bezahlt – nichts kassieren</div>`:`<div class="pay">${o.pay==="karte"?"KARTE":"BAR"} · ${eur(o.total)} kassieren</div>`}
+function payBox(o){return o.pay==="online"&&o.rest?`<div class="pay">Schon online bezahlt, noch ${eur(o.rest)} kassieren</div>`:o.pay==="online"?`<div class="pay on">Schon bezahlt – nichts kassieren</div>`:`<div class="pay">${o.pay==="karte"?"KARTE":"BAR"} · ${eur(o.total)} kassieren</div>`}
 // 27.12. Ender: Adresse und Telefonnummer immer gross zu sehen, damit nichts durcheinander kommt
 const telBox=o=>tel(o.phone)?`<a class="te" href="tel:${tel(o.phone)}"><small>Telefon</small>${esc(o.phone)}</a>`:`<div class="te no"><small>Telefon</small>keine Nummer</div>`;
 function head(o){const late=new Date(o.pickup)<Date.now();
@@ -132,7 +132,7 @@ function render(){
   if(go.length){h+=`<h2>Unterwegs (${go.length})</h2>`;
     if(go.length>1)h+=`<a class="b w" style="margin-bottom:12px" target="_blank" rel="noopener" href="${esc(maps(go.slice(0,MAXS)))}">Route mit ${Math.min(go.length,MAXS)} Stopps</a>`;
     h+=go.map(o=>`<div class="c go">${head(o)}<div class="bs"><a class="b w" target="_blank" rel="noopener" href="${esc(maps([o]))}">Route</a>
-      <button class="b w ${sure===o.id?"sure":"ok"}" data-done="${esc(o.id)}">${sure===o.id?(o.pay==="online"?"Wirklich geliefert? Nochmal tippen":eur(o.total)+(o.pay==="karte"?" mit Karte":" bar")+" kassiert? Nochmal tippen"):"Geliefert"}</button></div>${items(o)}<button class="lk" data-back="${esc(o.id)}">Doch nicht losgefahren</button></div>`).join("")}
+      <button class="b w ${sure===o.id?"sure":"ok"}" data-done="${esc(o.id)}">${sure===o.id?(o.pay==="online"&&o.rest?eur(o.rest)+" kassiert? Nochmal tippen":o.pay==="online"?"Wirklich geliefert? Nochmal tippen":eur(o.total)+(o.pay==="karte"?" mit Karte":" bar")+" kassiert? Nochmal tippen"):"Geliefert"}</button></div>${items(o)}<button class="lk" data-back="${esc(o.id)}">Doch nicht losgefahren</button></div>`).join("")}
   if(my.length)h+=`<h2>Meine Lieferungen (${my.length})</h2>`+my.map(o=>`<div class="c ready${sel.has(o.id)?" sel":""}">${ready(o)}${head(o)}${items(o)}
       ${o.status!=="fertig"?"":rd.length>1?`<button class="pick" data-pick="${esc(o.id)}" aria-pressed="${sel.has(o.id)}"><i>${sel.has(o.id)?"✓":""}</i>Nehme ich mit</button>`:`<a class="b" target="_blank" rel="noopener" data-go="${esc(o.id)}" style="background:#0a7a3a" href="${esc(maps([o]))}"><i class="moped"></i> Losfahren</a>`}<button class="lk" data-drop="${esc(o.id)}">Kann doch nicht fahren</button></div>`).join("");
   if(fr.length)h+=`<h2>Noch kein Fahrer (${fr.length})</h2>`+fr.map(o=>`<div class="c">${ready(o)}${head(o)}${items(o)}${miss?"":takeB(o)}</div>`).join("");
@@ -190,10 +190,10 @@ async function take(id){if(taking)return;taking=id;render();
 // ---------- 27.12. Ender: Tagesbericht mit Bargeld, Bon kommt aus dem Drucker in der Kueche ----------
 const dm=d=>d.slice(8)+"."+d.slice(5,7)+".",num=v=>{v=String(v).trim().replace(",",".");return /^\d+(\.\d{0,2})?$/.test(v)?Number(v):NaN},ct=n=>Math.round(n*100);
 let rep=null,repBusy=false;
-function openRep(d){rep=miss&&miss.day===d?miss:day;if(!rep)return;const row=(t,n,s)=>`<div class="su"><span>${t} (${n})</span><b>${eur(s)}</b></div>`,cash=rep.l.filter(o=>o.pay!=="karte"&&o.pay!=="online");
+function openRep(d){rep=miss&&miss.day===d?miss:day;if(!rep)return;const row=(t,n,s)=>`<div class="su"><span>${t} (${n})</span><b>${eur(s)}</b></div>`,cash=rep.l.filter(o=>o.pay!=="karte"&&(o.pay!=="online"||o.rest>0));
   $("rp").innerHTML=`<div class="ab"><h1>Tagesbericht ${dm(rep.day)}</h1><div id="rA" class="nt red" hidden>Neue Lieferung wartet – unten auf „Zurück“ tippen</div><div class="c">
     ${row("Bar kassiert",rep.barN,rep.bar)}${row("Karte",rep.karteN,rep.karte)}${row("Schon online bezahlt",rep.onlineN,rep.online)}
-    ${cash.length?`<details><summary>Bar-Lieferungen ansehen</summary>${cash.map(o=>`<div class="su"><span>Nr. ${esc(o.no)} · ${esc(o.a)}</span><b>${eur(o.total)}</b></div>`).join("")}</details>`:""}</div>
+    ${cash.length?`<details><summary>Bar-Lieferungen ansehen</summary>${cash.map(o=>`<div class="su"><span>Nr. ${esc(o.no)} · ${esc(o.a)}</span><b>${eur(o.pay==="online"?o.rest:o.total)}</b></div>`).join("")}</details>`:""}</div>
     <div class="c"><label>Wechselgeld, das du vom Laden bekommen hast<input id="rW" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="0,00" value="${esc(LS.get("f_wechsel",""))}"></label>
     <label>Alles Bargeld zusammen gezählt<input id="rG" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="0,00"></label>
     <div id="rS" class="nt"></div><label id="rNL" hidden>Warum stimmt es nicht?<input id="rN" maxlength="200" autocomplete="off" placeholder="z. B. Nr. 5 hat mit Karte bezahlt"></label></div>
