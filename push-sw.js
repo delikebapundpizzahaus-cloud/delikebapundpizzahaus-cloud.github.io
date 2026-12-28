@@ -21,7 +21,7 @@ async function show() {
   // Der Browser verlangt bei jedem Signal eine Anzeige: sonst die letzte nochmal (gleiches tag = ersetzt die alte still)
   if (!neu.length && l.length) neu = l.slice(-1);
   if (!neu.length) neu = [{ at: 0, t: "DELI Kebap", b: "Es gibt Neues zu deiner Bestellung. Tippen zum Ansehen. · News about your order." }];
-  for (const m of neu) await self.registration.showNotification(m.t, { body: m.b, tag: "deli-" + m.at, icon: "/icons/kunde-192.png", lang: "de" });
+  for (const m of neu) await self.registration.showNotification(m.t, { body: m.b, tag: "deli-" + m.at, icon: "/icons/kunde-192.png", lang: "de", data: { u: m.u === "/laden/" ? m.u : "/" } });
   const max = Math.max(seen, ...neu.map(m => m.at));
   if (store && max > seen) try { await store.put("/seen", new Response(String(max))); } catch (e) {}
 }
@@ -29,8 +29,9 @@ let chain = Promise.resolve();
 self.addEventListener("push", e => { chain = chain.then(show, show); e.waitUntil(chain); });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
+  const u = (e.notification.data && e.notification.data.u) || "/"; // Bestellung im Laden gehoert zu /laden/
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => {
-    const w = l.find(c => new URL(c.url).pathname === "/");
-    return w ? w.focus() : self.clients.openWindow("/");
+    const w = l.find(c => new URL(c.url).pathname === u);
+    return w ? w.focus() : self.clients.openWindow(u);
   }));
 });
