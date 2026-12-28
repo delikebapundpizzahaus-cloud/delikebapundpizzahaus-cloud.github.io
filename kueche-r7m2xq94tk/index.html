@@ -54,6 +54,7 @@ h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
 .ln{position:relative}
 .rm{float:right;border:1px solid #b3261e;background:#fff;color:#b3261e;border-radius:8px;padding:6px 10px;font:700 13px system-ui,sans-serif}
 .rm.armed{background:#b3261e;color:#fff}
+.rm.less{border-color:#111;color:#111;margin-right:8px}.rm.less.armed{background:#111;color:#fff}.nt.back{font-weight:800}
 .ln.gone b{text-decoration:line-through;color:#999}
 .gtag{font:800 12px system-ui,sans-serif;color:#b3261e}
 .nt{color:#a00000;font-family:system-ui,sans-serif;font-weight:700}#bonPrint{display:none}@media print{@page{size:80mm auto;margin:3mm}body>*{display:none!important}#bonPrint{display:block!important;width:72mm;font:13px/1.3 monospace;color:#000}#bonPrint .big{font-size:22px;font-weight:800}#bonPrint hr{border:0;border-top:1px dashed #000}#bonPrint .mid{font-size:17px;font-weight:700}#bonPrint .slip{break-before:page;page-break-before:always}}.liefp{display:inline-block;background:#0a7a3a;color:#fff;border-radius:999px;padding:2px 8px;font:800 12px system-ui,sans-serif;margin-left:6px;vertical-align:middle}.adr{background:#e7f6ec;color:#0a5a2b;border-radius:8px;padding:8px 10px;font:800 17px system-ui,sans-serif;margin:6px 0}
@@ -278,6 +279,7 @@ const OUTDEF={"Scheibenfleisch":"Scheibe","Hähnchen":"Hähnchen","Hackfleisch":
 const LOCAL={
   listOrders(){return LS.get("t_orders",[])},
   setStatus(k,id,st,r){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o){o.status=st;o.reason=st==="storniert"?r||"":""}LS.set("t_orders",a);return true},
+  lessLine(k,id,i,w){const a=LS.get("t_orders",[]),o=a.find(x=>x.id===id),l=o&&o.lines[i];if(!l||l.qty!==w||l.qty<2)throw new Error("Die Menge wurde gerade schon geändert.");l.qty--;l.cut=(l.cut||0)+1;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0)+(o.fee||0);LS.set("t_orders",a);return true},
   removeLine(k,id,i){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){o.lines[i].removed=true;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0);if(o.lines.every(l=>l.removed)){o.status="storniert";o.reason="Alle Artikel sind leider aus"}}LS.set("t_orders",a);return true},
   setLineDone(k,id,i,d){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){if(d)o.lines[i].done=true;else delete o.lines[i].done}LS.set("t_orders",a);return true},
   setPickup(k,id,iso){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o)o.pickup=new Date(iso).toISOString();LS.set("t_orders",a);return iso},
@@ -477,6 +479,9 @@ const byReady=(a,b)=>readyAt(a)-readyAt(b)||new Date(a.created)-new Date(b.creat
 let custM="aus",privId=null,privT=0;
 const hid=o=>custM!=="aus"&&privId!==o.id;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-priv]");if(!b)return;privId=b.dataset.priv;clearTimeout(privT);privT=setTimeout(()=>{privId=null;render()},10000);render()});
+// 28.12. Ender: online bezahlt und danach weniger geworden (1 weniger, gestrichen, storniert) -> so viel gehoert dem Kunden zurueck
+const backSum=o=>o.pay!=="online"?0:Math.round((o.lines.reduce((s,l)=>s+((Number(l.price)||0)+(Number(l.add)||0))*((l.removed||o.status==="storniert"?Number(l.qty)||0:0)+(Number(l.cut)||0)),0)+(o.status==="storniert"?Number(o.fee)||0:0))*100)/100;
+const RMT=x=>x.dataset.ls?"− 1 weniger":"✕ streichen";
 function ticket(o,first){
   const pk=readyAt(o),mins=Math.round((pk-Date.now())/60000);
   const cls=o.status==="neu"?"new":o.status==="in Arbeit"?"work":o.status==="fertig"?"ready":"";
@@ -487,7 +492,7 @@ function ticket(o,first){
   return `<article class="tk ${cls}${late?" late":""}${!seen.has(o.id)&&o.status==="neu"?" new":""}">${first?`<div class="nextp">▶ ALS NÄCHSTES</div>`:""}
   <div class="th"><div><div class="no">Nr. ${o.no}${newReply(o)?`<span class="newmsg">NEUE ANTWORT</span>`:""}${o.src==="tel"?`<span class="telp"><i class="hoerer"></i> TELEFON</span>`:""}${o.mode==="liefer"?`<span class="liefp"><i class="moped"></i> LIEFERUNG</span>`:""}</div><div class="who">${hid(o)?`<button class="priv" data-priv="${o.id}">Kunde zeigen</button>`:`${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">Tel. ${esc(o.phone)}</a>`:""}`}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb"><i class="moped"></i> Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
   ${o.drv&&o.status==="fertig"?`<div class="drv"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} unterwegs seit ${hm(new Date(o.drv))}</div>`:o.drn&&["in Arbeit","fertig"].includes(o.status)?`<div class="drv wait"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} hat angenommen</div>`:o.nodrv?`<div class="drv none"><i class="moped"></i> ${o.nodrv===2?"Kein Fahrer hat Zeit":"Noch kein Fahrer"}</div>`:""}
-  <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
+  <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}${open&&l.qty>1?`<button class="rm less" data-ls="${o.id}" data-i="${i}" data-q="${l.qty}">− 1 weniger</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${l.cut?` <span class="gtag">GEÄNDERT: ${l.cut} weniger</span>`:""}${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
   ${open&&act.length>1?`<div class="lnc" style="font-size:15px;color:${nDone===act.length?"#0a7a3a":"#444"}">${nDone} von ${act.length} fertig${nDone===act.length?" ✓ alles fertig":""}</div>`:""}
   ${o.mode==="liefer"&&!hid(o)?`<div class="adr"><i class="moped"></i> <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(o.nav||adrFull(o))}">${esc(adrFull(o))} · Route</a></div>`:""}
   ${prFail.includes(o.id)&&o.status!=="storniert"?`<div class="nt">Bon nicht gedruckt – bitte auf „Bon drucken“ tippen</div>`:""}
@@ -496,6 +501,7 @@ function ticket(o,first){
   ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
   ${(o.msgs||[]).length&&!hid(o)?`<div class="msgs">${o.msgs.map(m=>`<div class="m ${m.f}">${m.f==="c"?"Kunde: ":"Wir: "}${esc(m.t)}<small>${hm(new Date(m.at))} Uhr</small></div>`).join("")}</div>`:""}
   <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${o.pay==="online"?"ONLINE BEZAHLT – nichts kassieren":(o.pay==="karte"?"KARTE":"BAR")+" "+(o.mode==="liefer"?"bei Lieferung":"bei Abholung")}</b></div>
+  ${backSum(o)>0?`<div class="nt back">Schon online bezahlt: ${eur(backSum(o))} in SumUp zurückgeben</div>`:""}
   <div class="acts">${next?`<button class="main" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
     ${open?`<button class="tbtn" data-tm="${o.id}">Zeit ändern</button>`:""}${(o.drn||o.drv)&&["in Arbeit","fertig"].includes(o.status)?`<button data-rel="${o.id}">Fahrer wechseln</button>`:""}
     ${o.src!=="tel"&&o.status!=="storniert"?`<button data-msg="${o.id}">Nachricht</button>`:""}
@@ -557,11 +563,13 @@ $("fBoss").onclick=async()=>{if(drvBusy)return;const pin=$("fPin").value.trim(),
 let armedRm=null;
 document.addEventListener("click",async e=>{
   // Artikel streichen: 1. Tippen = "Wirklich?", 2. Tippen = gestrichen
-  const rm=e.target.closest("[data-rm]");
+  const rm=e.target.closest("[data-rm],[data-ls]");
   if(rm){
-    const k=rm.dataset.rm+"#"+rm.dataset.i;
-    if(armedRm!==k){armedRm=k;document.querySelectorAll(".rm.armed").forEach(x=>{x.classList.remove("armed");x.textContent="✕ streichen"});rm.classList.add("armed");rm.textContent="Wirklich streichen?";paused=Date.now();return}
-    armedRm=null;rm.disabled=true;rm.textContent="…";await server("removeLine",KEY,rm.dataset.rm,Number(rm.dataset.i));paused=0;load();return}
+    const ls=rm.dataset.ls,k=(ls?"L"+ls:rm.dataset.rm)+"#"+rm.dataset.i;
+    if(armedRm!==k){armedRm=k;document.querySelectorAll(".rm.armed").forEach(x=>{x.classList.remove("armed");x.textContent=RMT(x)});rm.classList.add("armed");rm.textContent=ls?"Wirklich 1 weniger?":"Wirklich streichen?";paused=Date.now();return}
+    armedRm=null;rm.disabled=true;rm.textContent="…";
+    if(ls){try{await server("lessLine",KEY,ls,Number(rm.dataset.i),Number(rm.dataset.q))}catch(err){alert((err&&err.message)||"Hat nicht geklappt. Bitte nochmal tippen.")}paused=0;load();return}
+await server("removeLine",KEY,rm.dataset.rm,Number(rm.dataset.i));paused=0;load();return}
   if(armedRm){armedRm=null;paused=0;render()}
   const b=e.target.closest("[data-to]");
   if(b){b.disabled=true;await server("setStatus",KEY,b.dataset.id,b.dataset.to,"");seen.add(b.dataset.id);LS.set("k_seen",[...seen]);load();return}
