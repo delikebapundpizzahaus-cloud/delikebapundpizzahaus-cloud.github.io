@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="only light">
+<title>DELI Preisliste</title><link rel="icon" href="../icons/kunde-32.png">
+<style>
+/* 28.12.2026 Ender: Preisliste per Link statt USB, laeuft den ganzen Tag. Altes JavaScript/CSS wegen aelterer Fernseher.
+   /tv/ = quer   /tv/?hoch=1 = hochkant, SAMSUNG rechts   /tv/?hoch=2 = SAMSUNG links
+   Bilder neu machen: werbung\preis-monitore\show\tv-seite.ps1, danach V hochzaehlen */
+html,body{margin:0;height:100%;background:#fff;overflow:hidden;cursor:none}
+#s{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#fff;-webkit-transform-origin:0 0;transform-origin:0 0}
+#s.h{width:1080px;height:1920px}
+#s img{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;-webkit-transition:opacity .5s;transition:opacity .5s}
+#s img.on{opacity:1}
+</style></head><body><div id="s"></div>
+<script>
+var V=1,N=11,SEK=[6,10,10,10,12,10,12,10,10,12,12];
+var H=(/hoch=([12])/.exec(location.search)||[])[1],P=/seite=(\d+)/.exec(location.search),s=document.getElementById("s"),i=-1,cur=null,start=new Date().getTime();
+if(H)s.className="h";
+function fit(){var a=window.innerWidth,b=window.innerHeight,k=Math.min(a/1920,b/1080),t;
+  if(!H)t="translate("+(a-1920*k)/2+"px,"+(b-1080*k)/2+"px) scale("+k+")";
+  else if(H=="1")t="translate("+(a+1920*k)/2+"px,"+(b-1080*k)/2+"px) rotate(90deg) scale("+k+")";
+  else t="translate("+(a-1920*k)/2+"px,"+(b+1080*k)/2+"px) rotate(-90deg) scale("+k+")";
+  s.style.webkitTransform=t;s.style.transform=t}
+function src(n){return (H?"h-":"q-")+("0"+(n+1)).slice(-2)+".jpg?v="+V}
+// Naechstes Bild erst zeigen, wenn es ganz geladen ist. Ohne Internet bleibt das alte stehen, nie ein leerer Bildschirm.
+function next(){var n=P?P[1]-1:(i+1)%N,m=new Image(),fertig=false;
+  function weiter(sek){if(fertig)return;fertig=true;setTimeout(next,sek*1000)}
+  m.onload=function(){if(fertig)return;i=n;s.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){s.removeChild(alt)},800)},80);if(!P)weiter(SEK[n])};
+  m.onerror=function(){i=n;weiter(cur?5:3)};setTimeout(function(){if(!cur||cur!==m)weiter(1)},30000);m.src=src(n)}
+// Bildschirm wach halten, wo der Fernseher das unterstuetzt
+function wach(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen")["catch"](function(){})}catch(e){}}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)wach()});
+// Einmal OK druecken = ganzer Bildschirm
+function voll(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;wach();if(!document.fullscreenElement&&!document.webkitFullscreenElement&&f)try{var p=f.call(d);if(p&&p["catch"])p["catch"](function(){})}catch(e){}}
+document.onclick=voll;document.onkeydown=function(e){if(e.keyCode===13)voll()};
+fit();window.onresize=fit;wach();next();
+// Neue Preise von selbst: jede Stunde nachsehen, ob die Seite eine neue Nummer V hat; nur dann neu laden
+setInterval(function(){var q=new XMLHttpRequest();q.open("GET","./?z="+new Date().getTime(),true);q.onreadystatechange=function(){if(q.readyState===4&&q.status===200){var m=/var V=(\d+)/.exec(q.responseText);if(m&&+m[1]!==V)location.reload()}};q.send()},3600000);
+</script></body></html>
