@@ -1,0 +1,20 @@
+{
+    "name":  "DELI Laden-Bestellung",
+    "short_name":  "DELI Laden",
+    "display":  "standalone",
+    "background_color":  "#ffffff",
+    "theme_color":  "#ffffff",
+    "icons":  [
+                  {
+                      "type":  "image/png",
+                      "sizes":  "192x192",
+                      "src":  "/icons/laden-192.png"
+                  },
+                  {
+                      "purpose":  "any",
+                      "type":  "image/png",
+                      "sizes":  "512x512",
+                      "src":  "/icons/laden-512.png"
+                  }
+              ]
+}
