@@ -149,6 +149,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
 @media (max-width:1000px){body.split{padding-right:16px;padding-bottom:calc(42vh + 16px)}body.split #cust{top:auto;left:0;width:100%;height:42vh;border-left:0;border-top:3px solid #111}body.split .dlg-bg,body.split #mDlg{right:0;bottom:42vh}}
 .rb{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:2px solid #0a7a3a;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:800;font-size:17px}.rb.bad{border-color:var(--late);color:var(--late)}.drv.wait{background:#fff;color:#111;border:2px solid #111}.drv.none{background:var(--late-soft);color:var(--late);border:2px solid var(--late)}#fRep{display:grid;gap:8px}
 .btn.cfgb.hasout{background:var(--late-soft);border-color:var(--late);color:var(--late)}
+/* 28.12. Ender: Anruf auch in der Kueche */#anBox{position:sticky;top:0;z-index:7}#anBox .an{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;background:#e6f4ea;border:2px solid #0a7a3a;border-radius:12px;color:#111}#anBox .an>div{flex:1;min-width:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere}#anBox b{font-size:22px}#anBox small{display:block;font-size:15px;color:#333}#anBox button{flex:none;min-height:50px;border-radius:10px;font-weight:800;font-size:17px;padding:0 18px;border:0;background:#0a7a3a;color:#fff}#anBox button.w{background:#fff;color:#111;border:2px solid #999;padding:0 14px}@media (max-width:560px){#anBox .an{flex-wrap:wrap}#anBox .an>div{flex-basis:100%}#anBox button:not(.w){flex:1}}
 /* 25.12. Ender: Telefonzeichen + Blau (wie das Symbol der Telefon-App) */
 .hoerer{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23fff%27 d=%27M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z%27/%3E%3C/svg%3E") center/contain no-repeat}
 #telOpen{background:#1f66c1;border-color:#1f66c1;color:#fff}.th .telp{background:#1f66c1;color:#fff}
@@ -170,6 +171,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <button class="btn" id="payOpen">Online-Zahlung</button>
   <button class="btn cfgb bigonly" id="cfgBtn">Aus / Wartezeit</button>
   <button class="btn" id="bigBtn">Schrift: Groß</button></div>
+<div id="anBox" role="status"></div>
 <div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus)</b><div class="outs" id="outs"></div></div>
 <div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
   <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
@@ -286,6 +288,7 @@ function localLoad(orders,cap){const used={};orders.filter(o=>o.status!=="storni
   (placeSlots(used,rd,new Date(o.created).getTime(),n,cap)||[[Math.floor(rd/900000),n]]).forEach(([k,c])=>used[k]=(used[k]||0)+c)});return used}
 const OUTDEF={"Scheibenfleisch":"Scheibe","Hähnchen":"Hähnchen","Hackfleisch":"Hack","Falafel":"Falafel","Pommes":"Pommes","Lahmacun":"Lahmacun","Pide":"Pide","Pizza":"Pizza","Seele":"Seele","Nuggets":"Nuggets"};
 const LOCAL={
+  calls(){return[]},
   listOrders(){return LS.get("t_orders",[])},
   setStatus(k,id,st,r){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o){o.status=st;o.reason=st==="storniert"?r||"":""}LS.set("t_orders",a);return true},
   lessLine(k,id,i,w){const a=LS.get("t_orders",[]),o=a.find(x=>x.id===id),l=o&&o.lines[i];if(!l||l.qty!==w||l.qty<2)throw new Error("Die Menge wurde gerade schon geändert.");l.qty--;l.cut=(l.cut||0)+1;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0)+(o.fee||0);LS.set("t_orders",a);return true},
@@ -668,7 +671,7 @@ async function load(){
 // ---------- 25.12. Ender: Kunden-Anzeige. Die Kueche laeuft dahinter weiter (Ton, Auto-Druck). Bleibt nach Neustart an, damit Kunden keine Namen sehen ----------
 const CUST_URL="https://delikebapundpizzahaus-cloud.github.io/abholung/";
 function custShow(m){const was=custM;custM=m;privId=null;LS.set("k_cust",m);const on=m!=="aus",ko=m==="koch";if(!on||ko)$("custF").src="about:blank";else if(was==="aus"||was==="koch")$("custF").src=CUST_URL;$("cust").hidden=!on;$("custF").hidden=ko;$("mon").hidden=!ko;
-  document.body.classList.toggle("cust",m==="voll"||ko);document.body.classList.toggle("split",m==="teil");$("custOpen").classList.toggle("on",on);render();custUp();setTimeout(repShow,0)}
+  document.body.classList.toggle("cust",m==="voll"||ko);document.body.classList.toggle("split",m==="teil");$("custOpen").classList.toggle("on",on);render();custUp();setTimeout(()=>{repShow();anShow()},0)}
 function custUp(){const n=orders.filter(o=>o.status==="neu").length,bad=orders.some(o=>["neu","in Arbeit","fertig"].includes(o.status)&&(prFail.includes(o.id)||slFail.includes(o.id)));
   $("custBack").textContent=bad?"Küche · Drucker prüfen":n?"Küche · "+n+" neu":"Küche";$("custBack").classList.toggle("hot",bad||n>0);monUp()}
 addEventListener("resize",()=>monUp());
@@ -689,6 +692,21 @@ $("cuDlg").onclick=e=>{const b=e.target.closest("[data-cu]");if(!b)return;$("cuD
 $("custBack").onclick=()=>{custShow(LS.get("k_custb","teil")==="aus"?"aus":"teil");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
 {const m=LS.get("k_cust",false);if(m===true||m==="voll")custShow("voll");else if(m==="koch")custShow("koch");else if(m==="teil")custShow("teil")}
 load();setInterval(load,5000);
+// ---------- 28.12. Ender: Anruf-Anzeige wie in der Telefon-App. Nie, solange eine Kunden-Anzeige an ist (Nummer + Adresse). ----------
+let anrufe=[],anWeg=new Set(),anZ=0,anLauf=false,anHtml="";
+const nrS=p=>p.length>7?p.slice(0,4)+" "+p.slice(4).replace(/(\d{3})(?=\d{2})/g,"$1 "):p;
+const anAlt=ms=>ms<60000?"gerade eben":"vor "+Math.floor(ms/60000)+" Min.";
+function anShow(){const h=custM!=="aus"?"":anrufe.filter(c=>!anWeg.has(c.id)).slice(-3).reverse().map(c=>`<div class="an"><div>${c.n?`<b>${esc(c.n)}</b> · `:""}<b>${esc(nrS(c.p))}</b><small>Anruf ${anAlt(c.ago)}${c.k&&c.k.n?` · ${c.k.n>=5?"Stammkunde, ":""}${c.k.n} ${c.k.n===1?"Bestellung":"Bestellungen"}${c.k.l?`, ${c.k.l}× beliefert`:""}`:""}${c.a?" · "+esc(c.a+", "+c.o):c.n?"":c.d?" · neuer Kunde":" · Name wird gesucht"}</small></div><button data-an="${esc(c.id)}">Bestellung aufnehmen</button><button class="w" data-anweg="${esc(c.id)}" aria-label="Ausblenden">✕</button></div>`).join("");
+  if(h!==anHtml){anHtml=h;$("anBox").innerHTML=h}}
+async function anCheck(){if(custM!=="aus"){anrufe=[];anShow();return}if(anLauf||document.hidden)return;anLauf=true;
+  try{anrufe=await server("calls",KEY);anZ=0}catch(e){anZ=Math.min(anZ+1,10);if(anZ>2)anrufe=[]}
+  anLauf=false;anShow()}
+$("anBox").addEventListener("click",e=>{let b;if(b=e.target.closest("[data-anweg]")){anWeg.add(b.dataset.anweg);anShow();return}
+  if(!(b=e.target.closest("[data-an]")))return;anWeg.add(b.dataset.an);anShow();
+  // nur der Anhang hinter # aendert sich: eine schon offene Telefon-Bestellung laedt nicht neu, der Warenkorb bleibt
+  window.open(APPURL+"?tel=1&k="+encodeURIComponent(KEY)+"#an="+encodeURIComponent(b.dataset.an),"deli_tel")});
+if(window.DELI_API){(function lauf(){anCheck().then(()=>setTimeout(lauf,anZ?Math.min(60000,4000*anZ*anZ):4000))})();document.addEventListener("visibilitychange",anCheck)}
+else window.ANRUF={set(l){anrufe=l.map(c=>({d:1,...c}));anShow()},cust:custShow,check:anCheck};
 // ---------- 27.12. Ender: Tagesbericht der Fahrer - Bon kommt von selbst (Auto-Druck) oder mit Knopf ----------
 let reps={r:[],miss:[]},repTried=new Set(),repBad=new Set(),repRun=new Set(),repAsk=new Set(),repN={};
 // Dieses Geraet merkt sich gedruckte Berichte, auch wenn die Meldung an den Server nicht durchkam
