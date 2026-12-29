@@ -181,6 +181,8 @@ body.tel header{border-bottom:6px solid #1d3f73}body.tel header h1{color:#1d3f73
 <script>
 const meats=(s,h,k)=>[["Scheibenfleisch",s],["Hähnchen",h],["Hackfleisch",k],["½ Scheibe + ½ Hähnchen",Math.max(s,h)],["½ Scheibe + ½ Hack",Math.max(s,k)],["½ Hack + ½ Hähnchen",Math.max(h,k)],["Alle 3 Sorten gemischt",Math.max(s,h,k)]];
 const MENU = [
+ {c:"Menü", items:[
+  {n:"Menü Pizza",p:14.9,m:"Pizza"},{n:"Menü Pide",p:14.9,m:"Pide"}]},
  {c:"Kebap", items:[
   {n:"Kebap M 120 g", v:meats(10.5,8.5,8.5)},
   {n:"Kebap L 160 g", v:meats(12.5,10,10)},
@@ -268,7 +270,11 @@ const ING=[["Salat","🥬"],["Tomate","🍅"],["Zwiebel","🧅"],["Rotkraut","�
 const SAUCES=[["Knoblauch","🧄"],["Cocktail","🍤"],["Joghurt","🥛"],["Scharf","🔥"],["Ohne Soße","🚫"]];
 const EXTRAS=[["Pommes","🍟",5],["Käse","🧀",1],["Grillgemüse","🫑",1.5],["Brot","🍞",1.5],["Ei","🥚",1],["Mais","🌽",0],["Jalapeños","🌶️",0],["Chilipulver","🧂",0],["Ketchup","🥫",.5],["Mayo","🫙",.5]];
 // 28.12. Ender: extra Ei nur bei Pizza Sucuk und bei Pide
-const eiOk=n=>n==="Pizza Sucuk"||/^Pide( |$)/.test(n),exFor=(n,l)=>eiOk(n)?l:l.filter(x=>(Array.isArray(x)?x[0]:x)!=="Ei");
+// 29.12. Ender: Menü = Pizza 32 cm oder Pide + Pommes + Getraenk, 14,90 €. Name: "Menü Pizza · Sucuk + Pommes + Cola"
+const MDR=["Cola","Cola Zero","Fanta","Mezzo Mix","Paulaner","Paulaner Zero","Ayran","Wasser still","Wasser mit Gas"],MRE=/^Menü (Pizza|Pide) · (.+?) \+ Pommes \+ (.+)$/;
+const mDish=k=>MENU.find(g=>g.c===k).items.filter(i=>!i.half&&!i.v&&!/Extra-Zutat|^Pizza Deli$/.test(i.n)).map(i=>i.n.slice(k.length+1)),mAls=n=>{const x=MRE.exec(n);return x?x[1]+" "+x[2]:n},mOut=n=>{const x=MRE.exec(n);return !!x&&(pOut(x[1]+" "+x[2])||pOut("Pommes")||pOut(x[3]))};
+CPHOTO["Menü"]=DPHOTO["Menü Pizza"]=CPHOTO.Pizza;DPHOTO["Menü Pide"]=CPHOTO.Pide;
+const eiOk=n=>{n=mAls(n);return n==="Pizza Sucuk"||/^Pide( |$)/.test(n)},exFor=(n,l)=>eiOk(n)?l:l.filter(x=>(Array.isArray(x)?x[0]:x)!=="Ei");
 // 29.12. Ender: Kebapteller auf Wunsch mit oder ohne Brot, ohne Aufpreis. Steht als Text bei den Extras der Zeile, kostet 0 Euro
 const BROT=[["mit Brot","🍞"],["ohne Brot","🚫"]],isBrot=x=>x==="mit Brot"||x==="ohne Brot",brotOk=n=>/^Teller /.test(n);PHOTO["mit Brot"]=PHOTO.Brot;
 const CUPS=[["Knoblauch","🧄",1],["Cocktail","🍤",1],["Joghurt","🥛",1],["Scharf","🔥",1]];
@@ -290,10 +296,11 @@ const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Str
 const isClosed=d=>CLOSED.includes(dkey(d));
 const hoursFor=d=>EXTRA[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")]||HOURS[d.getDay()];
 // 24.12. Ender: Pfand 0,25 € auf Dosen und Flaschen (wie SumUp: alles ausser Ayran und Tetrapak); steckt in line.add, so rechnen Server und Kueche mit
-const PFAND=.25,PFRE=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\))( · |$)/,pfandOf=n=>PFRE.test(n)?PFAND:0;
+const PFAND=.25,PFRE=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\))( · |$)/,pfandOf=n=>PFRE.test(/^Menü /.test(n)?n.split(" + ").pop():n)?PFAND:0;
 function cfgFor(c,n){
   if(/^Familienpizza/.test(n))return null;
   if(c==="Toast")return "ex";
+  if(/^Menü (Pizza|Pide)/.test(n))return "s2";
   if(["Kebap","Yufka","Lahmacun","Teller","Menü"].includes(c))return "full";
   if(c==="Schüler")return /Box/.test(n)?"sauce":"full";
   if(c==="Vegetarisch")return /box|teller/i.test(n)?"sauce":"full";
@@ -317,7 +324,7 @@ function bonLines(l){
   if(ex.length)out.push(["ex","EXTRA: "+ex.join(", ").toUpperCase()]);
   if(l.cups&&l.cups.length)out.push(["ex cup","SOSSE IM BECHER: "+l.cups.join(", ").toUpperCase()]);
   if((l.extras||[]).includes("Pommes"))out.push(["pom","+ POMMES IN EXTRA SCHALE"]);
-  if(!l.cfg&&l.add&&pfandOf(l.name))out.push(["ex","INKL. "+eur(l.add*(l.qty||1))+" PFAND"]);
+  if((!l.cfg||/^Menü /.test(l.name))&&l.add&&pfandOf(l.name))out.push(["ex","INKL. "+eur(PFAND*(l.qty||1))+" PFAND"]);
   return out;
 }
 const $=id=>document.getElementById(id);
@@ -329,7 +336,7 @@ const unit=l=>l.price+(l.add||0)+lz(l.name);
 // 28.12. Ender: ab 01.01.2027 kostet jedes Hauptgericht bei LIEFERUNG 1 € mehr (Abholung/Laden gleich). Pizza + Pide erst ab 16.01., Familienpizza ab 01.02.
 // Im Warenkorb steht immer der Ladenpreis, der Euro kommt nur bei Lieferung dazu (auch beim Senden an die Kueche)
 const abD=s=>new Date()>=new Date(s+"T00:00+01:00"),LPAN=()=>abD("2027-01-01");
-const lzN=n=>!LPAN()||NOFOOD.test(n)||/^(Pommes|Baklava|Pide Extra-Zutat)( · |$)/.test(n)?0:/^Familienpizza/.test(n)?+abD("2027-02-01"):/^(Pizza|Pide)( |$)/.test(n)?+abD("2027-01-16"):1;
+const lzN=n=>!LPAN()||NOFOOD.test(n)||/^(Pommes|Baklava|Pide Extra-Zutat)( · |$)/.test(n)?0:/^Familienpizza/.test(n)?+abD("2027-02-01"):/^(Menü )?(Pizza|Pide)( |$)/.test(n)?+abD("2027-01-16"):1;
 const lz=n=>isL()?lzN(n):0;
 const LPTXT=()=>"Bei Lieferung kostet jedes Hauptgericht 1 € mehr als bei Abholung."+(abD("2027-02-01")?"":abD("2027-01-16")?" Familienpizza bis 31. Januar ohne Aufpreis.":" Pizza und Pide bis 15. Januar ohne Aufpreis.");
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>e.hidden=true,1800)}
@@ -416,7 +423,7 @@ const isOut=t=>CFG.soldOut.some(w=>t.includes(CFG.out[w]))||(/Alle 3 Sorten/.tes
 // 14.11. einzelne Produkte aus (Küche speichert "#Produktname")
 const prodsOut=()=>(CFG.soldOut||[]).filter(w=>w[0]==="#").map(w=>w.slice(1));
 const pOut=n=>prodsOut().includes(n);
-const lineOut=l=>isOut(l.name+" "+(l.extras||[]).join(" "))||prodsOut().some(p=>l.name===p||l.name.startsWith(p+" · "));
+const lineOut=l=>isOut(l.name+" "+(l.extras||[]).join(" "))||prodsOut().some(p=>l.name===p||l.name.startsWith(p+" · "))||mOut(l.name);
 const itemOut=(it,c)=>it.half?false:pOut(it.n)?true:it.v?it.v.every(([l])=>isOut(it.n+" "+l)):isOut(it.n);
 // 14.11. Ender: Kunde soll gleich oben sehen, was gerade aus ist
 function renderOutNote(){const l=(CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]).concat(prodsOut());$("outNote").textContent=l.length?"⚠️ Im Moment nicht verfügbar: "+l.join(", ")+" · Currently not available":""}
@@ -489,21 +496,22 @@ function renderOpen(){
 }
 
 // ---------- Speisekarte ----------
-let cat=MENU[0].c,cart=LS.get(P+"cart",[]).map(l=>!l.cfg&&pfandOf(l.name)?{...l,add:PFAND}:l),pay="bar",sheetMode=null,builder=null,editIdx=-1,half=null,variant=null;
+let cat=MENU[0].c,cart=LS.get(P+"cart",[]).map(l=>!l.cfg&&pfandOf(l.name)?{...l,add:PFAND}:l),pay="bar",sheetMode=null,builder=null,editIdx=-1,half=null,variant=null,menue=null;
 function renderCats(){
-  $("cats").innerHTML=MENU.map(g=>`<button data-cat="${esc(g.c)}" aria-pressed="${g.c===cat}">${g.c==="Toast"&&!TEL?`<span class="cj">NEU</span>`:""}${CPHOTO[g.c]?`<img src="${CPHOTO[g.c]}" alt="">`:""}<span>${esc(g.c)}</span></button>`).join("");
+  $("cats").innerHTML=MENU.map(g=>`<button data-cat="${esc(g.c)}" aria-pressed="${g.c===cat}">${(g.c==="Toast"||g.c==="Menü")&&!TEL?`<span class="cj">NEU</span>`:""}${CPHOTO[g.c]?`<img src="${CPHOTO[g.c]}" alt="">`:""}<span>${esc(g.c)}</span></button>`).join("");
   const g=MENU.find(x=>x.c===cat);
   $("items").innerHTML=g.items.map((it,i)=>{
-    const price=it.half?(HALFP[cat]?eur(HALFP[cat]+lz(cat+" ½"))+" · ":"")+"zwei Hälften · two halves":it.v?"ab "+eur(Math.min(...it.v.map(v=>v[1]))+lz(it.n))+(FAMI()&&/^Familienpizza/.test(it.n)?" · Einführungspreis bis 31.01.":""):eur(it.p+lz(it.n));const pfT=pfandOf(it.n)?" + "+eur(PFAND)+" Pfand":"";
+    const price=it.half?(HALFP[cat]?eur(HALFP[cat]+lz(cat+" ½"))+" · ":"")+"zwei Hälften · two halves":it.v?"ab "+eur(Math.min(...it.v.map(v=>v[1]))+lz(it.n))+(FAMI()&&/^Familienpizza/.test(it.n)?" · Einführungspreis bis 31.01.":""):(it.m?"mit Pommes + Getränk · ":"")+eur(it.p+lz(it.n));const pfT=pfandOf(it.n)?" + "+eur(PFAND)+" Pfand":"";
     const dp=DPHOTO[it.n],out=itemOut(it,cat),po=out?[]:partOut(it,cat);
-    return `<button class="item${dp?"":" np"}${out?" out":""}" data-i="${i}" ${out?"disabled":""}>${dp?`<img src="${dp}" alt="">`:""}<span><b>${esc(it.n)}${cat==="Pizza"&&!/^Familienpizza/.test(it.n)?" 32 cm":""}</b><small>${out?"Gerade aus · Sold out":price+pfT}</small>${po.length?`<small class="o">${esc(po.join(", "))} gerade aus</small>`:""}</span><span class="plus" aria-hidden="true">${out?"–":"+"}</span></button>`}).join("");
+    return `<button class="item${dp?"":" np"}${out?" out":""}" data-i="${i}" ${out?"disabled":""}>${dp?`<img src="${dp}" alt="">`:""}<span><b>${esc(it.n)}${(cat==="Pizza"&&!/^Familienpizza/.test(it.n))||it.m==="Pizza"?" 32 cm":""}</b><small>${out?"Gerade aus · Sold out":price+pfT}</small>${po.length?`<small class="o">${esc(po.join(", "))} gerade aus</small>`:""}</span><span class="plus" aria-hidden="true">${out?"–":"+"}</span></button>`}).join("");
 }
 $("cats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;cat=b.dataset.cat;renderCats();window.scrollTo({top:$("cats").offsetTop-4,behavior:"smooth"})});
 $("items").addEventListener("click",e=>{
   const b=e.target.closest("[data-i]");if(!b)return;
   const it=MENU.find(x=>x.c===cat).items[+b.dataset.i];
-  builder=null;half=null;variant=null;editIdx=-1;
+  builder=null;half=null;variant=null;menue=null;editIdx=-1;
   if(it.half){half={cat,a:null};openSheet("pick");return}
+  if(it.m){menue={it,d:null};openSheet("pick");return}
   if(it.v){variant={...it,cat};openSheet("pick");return}
   pick(it.n,it.p,cfgFor(cat,it.n));
 });
@@ -523,7 +531,7 @@ function tiles(list,sel,kind,mode){
     if(kind==="extra"&&isOut(n))return `<button class="tile" disabled>${pic}${esc(n)}<span class="pr">aus</span></button>`;
     return `<button class="tile ${cls}" data-k="${kind}" data-n="${esc(n)}" aria-pressed="${on}">${pic}${esc(kind==="extra"&&n==="Pommes"?"Pommes in Schale":n)}${p?`<span class="pr">+${eur(p)}</span>`:kind==="extra"?`<span class="pr">gratis</span>`:""}</button>`}).join("")}</div>`;
 }
-const addOf=b=>b.extras.reduce((s,n)=>s+(EXTRAS.find(x=>x[0]===n)||[0,0,0])[2],0)+b.cups.reduce((s,n)=>s+CUPS.find(x=>x[0]===n)[2],0);
+const addOf=b=>b.extras.reduce((s,n)=>s+(EXTRAS.find(x=>x[0]===n)||[0,0,0])[2],0)+b.cups.reduce((s,n)=>s+CUPS.find(x=>x[0]===n)[2],0)+pfandOf(b.name);
 function renderPick(){
   const s=$("sheet");
   if(builder){
@@ -540,6 +548,14 @@ function renderPick(){
     <button class="big" data-add>${editIdx>=0?"Änderung speichern":"In den Warenkorb · Add"} · ${eur(b.price+addOf(b)+lz(b.name))}</button>`;
     return;
   }
+  if(menue){
+    const it=menue.it,d=menue.d,o=d?MDR:mDish(it.m);
+    s.innerHTML=`<div class="sh"><h2>${esc(it.n)}${d?": "+esc(d):""}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
+    <div class="bt">${d?"Welches Getränk? <span>· Drink</span>":"Welche "+it.m+"? <span>· Choose</span>"}</div>
+    <div class="vbtns">${o.map((x,i)=>{const n=d?x:it.m+" "+x,a=isOut(n)||pOut(n)||isOut("Pommes")||pOut("Pommes"),ph=DPHOTO[n];return `<button data-mn="${i}" ${a?"disabled":""}>${ph?`<img src="${ph}" alt="">`:""}${esc(x)}<small>${a?"Gerade aus · Sold out":d?(pfandOf(x)?"+ "+eur(PFAND)+" Pfand":"ohne Pfand"):eur(it.p+lz(it.n))}</small></button>`}).join("")}</div>
+    <p class="note">Menü: ${it.m} + Pommes + Getränk für ${eur(it.p+lz(it.n))}. Dosen und Flaschen zuzüglich ${eur(PFAND)} Pfand. · Set menu with fries and drink, plus deposit.</p>`;
+    return;
+  }
   if(half){
     s.innerHTML=`<div class="sh"><h2>${half.cat} halb/halb: ${half.a?`2. Hälfte (1. ist ${esc(half.a[0])})`:"1. Hälfte wählen"}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <div class="vbtns">${halfOptions(half.cat).map(([n,p,src],i)=>{const o=isOut(half.cat+" "+n)||pOut(src);return `<button data-h="${i}" ${o?"disabled":""}>½ ${esc(n)}<small>${o?"Gerade aus":eur(p+lz(half.cat+" ½"))}</small></button>`}).join("")}</div>
@@ -553,7 +569,7 @@ function renderPick(){
   }
 }
 function openSheet(m){sheetMode=m;$("sheetBg").hidden=false;document.body.style.overflow="hidden";render();$("sheet").scrollTop=0}
-function closeSheet(){sheetMode=null;builder=null;half=null;variant=null;editIdx=-1;$("sheetBg").hidden=true;document.body.style.overflow=""}
+function closeSheet(){sheetMode=null;builder=null;half=null;variant=null;menue=null;editIdx=-1;$("sheetBg").hidden=true;document.body.style.overflow=""}
 $("sheetBg").addEventListener("click",e=>{if(e.target.id==="sheetBg"&&sheetMode!=="done")closeSheet()});
 $("sheet").addEventListener("click",e=>{
   if(e.target.closest("[data-close]")){closeSheet();return}
@@ -566,6 +582,8 @@ function onPick(e){
   const hb=e.target.closest("[data-h]");
   if(hb&&half){const o=halfOptions(half.cat)[+hb.dataset.h];if(!half.a){half.a=o;renderPick();return}
     const c=half.cat,a=half.a;half=null;pick(`${c} ½ ${a[0]} + ½ ${o[0]}`,HALFP[c]||Math.max(a[1],o[1]),cfgFor(c,a[0])||"s2");return}
+  const mb=e.target.closest("[data-mn]");
+  if(mb&&menue){const i=+mb.dataset.mn,q=menue;if(!q.d){q.d=mDish(q.it.m)[i];renderPick();$("sheet").scrollTop=0;return}menue=null;pick(q.it.n+" · "+q.d+" + Pommes + "+MDR[i],q.it.p,"s2");$("sheet").scrollTop=0;return}
   const vb=e.target.closest("[data-v]");
   if(vb&&variant){const [l,p]=variant.v[+vb.dataset.v],v=variant;variant=null;pick(v.n+" · "+l,p,cfgFor(v.cat,v.n));return}
   const md=e.target.closest("[data-mode]");
@@ -600,7 +618,7 @@ let pickupSel="",cust=TEL?{name:"",phone:""}:LS.get("deli_cust",{name:"",phone:"
 const DRINKS=new Set((MENU.find(g=>g.items.some(i=>i.n==="Ayran"))||{items:[]}).items.map(i=>i.n));
 function plusBox(){if(TEL||!foodN(cart))return"";const all=MENU.flatMap(g=>g.items.map(i=>[i,g.c])),L=[];
   const nimm=n=>{const x=all.find(([i])=>i.n===n);if(x&&x[0].p&&!itemOut(x[0],x[1]))L.push(x[0])};
-  if(!cart.some(l=>DRINKS.has(l.name)))["Cola","Cola Zero","Ayran","Fanta","Wasser still"].forEach(nimm);
+  if(!cart.some(l=>DRINKS.has(l.name)||/^Menü /.test(l.name)))["Cola","Cola Zero","Ayran","Fanta","Wasser still"].forEach(nimm);
   if(!cart.some(l=>/Pommes/.test(l.name)||(l.extras||[]).includes("Pommes")))nimm("Pommes");
   return L.length?`<div class="plusb"><b>Noch etwas dazu? · Anything else?</b><div>${L.map(i=>`<button data-plus="${esc(i.n)}">+ ${esc(i.n)} <span>${eur(i.p+pfandOf(i.n))}</span></button>`).join("")}</div>${L.some(i=>pfandOf(i.n))?`<small>${L.some(i=>i.n==="Pommes"||!pfandOf(i.n))?"Dosen und Flaschen ":""}inkl. ${eur(PFAND)} Pfand · incl. deposit</small>`:""}</div>`:""}
 function renderCart(){
