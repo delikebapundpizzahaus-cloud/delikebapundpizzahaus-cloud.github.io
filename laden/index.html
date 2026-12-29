@@ -388,6 +388,17 @@ function server(fn,...args){
     setTimeout(()=>{try{res(LOCAL[fn](...args))}catch(e){rej(e)}},300);
   });
 }
+// 29.12. Ender: Besucher zaehlen. Es geht nur "Bestellseite, Handy, ueber Google" an den Server: kein Name, keine Kennung, nichts wird auf dem Geraet gespeichert. "Nicht verfolgen" im Browser = zaehlt nicht mit.
+const BES=(()=>{try{const u=navigator.userAgent,r=document.referrer;
+  if(TEL||SHOP==="laden"||!window.DELI_API||navigator.webdriver||navigator.globalPrivacyControl||navigator.doNotTrack==="1"||/bot|crawl|spider|lighthouse|headless/i.test(u))return null;
+  const d=/iPad|Tablet|Silk/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||(/Android/.test(u)&&!/Mobile/.test(u))?"t":/Mobi|iPhone|Android/i.test(u)?"h":"p";
+  let h="";try{h=new URL(r).hostname}catch(e){}
+  const s=/Instagram/.test(u)||/instagram\.com$/.test(h)?"I":/FBAN|FBAV/.test(u)||/facebook\.com$/.test(h)?"F":/musical_ly|Bytedance|TikTok/i.test(u)||/tiktok\.com$/.test(h)?"K":/(^|\.)google\./.test(h)||/^android-app:\/\/com\.google/.test(r)?"G":h?"A":"D";
+  return[SHOP==="qr"?"l":"s",d,s]}catch(e){return null}})();
+const besuch=b=>{try{if(BES)fetch(window.DELI_API,{method:"POST",credentials:"omit",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"visit",args:[...BES,b]})}).catch(()=>{})}catch(e){}};
+// Neu laden, zurueck und die Rueckkehr von der Bezahlseite sind kein neuer Besuch; erst nach 2 Sekunden auf der sichtbaren Seite zaehlen
+{const n=(performance.getEntriesByType("navigation")[0]||{}).type||"navigate";if(BES&&n==="navigate"&&!/sumup\.com|github\.io/.test(document.referrer)){
+  const z=()=>{if(document.visibilityState!=="visible")return;document.removeEventListener("visibilitychange",z);setTimeout(()=>besuch(0),2000)};document.addEventListener("visibilitychange",z);z()}}
 // 14.11. Ender: hoechstens CFG.cap Produkte (ohne Getraenke/Extras) pro 15 Minuten - gleiche Rechnung wie Code.gs
 const NOFOOD=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Ayran|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\)|Tetrapak|Extra Käse|Ketchup oder Mayo|Grillgemüse|Brot|Ei|Soße im Behälter)( · |$)/;
 const foodN=lines=>lines.filter(l=>!l.removed&&!NOFOOD.test(l.name)).reduce((s,l)=>s+l.qty,0);
@@ -668,7 +679,7 @@ async function send(){
     const push=TEL?"":await nfAuto(),mail=TEL?"":cust.mail||"";
     const r=await server("saveOrder",{mail,push,name:cust.name,phone:cust.phone,note:noteDraft,pay:pay,pickup:pickupSel,tel:TELK,mode:L?"liefer":"abhol",address:L?addr.trim():"",ort:L?ort:"",inEcht:L&&ort==="Echterdingen",wa:!TEL&&waOk,
       lines});
-    const sum=typeof r.total==="number"?r.total:sub+fee;
+    besuch(1);const sum=typeof r.total==="number"?r.total:sub+fee;
     const stN=Math.floor((sum-(Number(r.fee)||fee||0))/10+1e-9);if(!TEL&&!LS.get("deli_stamp","")){stampPh=cust.phone;stampD=null}
     nfErr="";nfMail="";LS.set(P+"last",{id:r.id,no:r.no,mail,push:!!push,pickup:r.pickup,stN,sum,fee,pay:pay,payUrl:r.payUrl||"",name:cust.name,mode:L?"liefer":"abhol",address:L?addr.trim()+", "+ort:""});
     if(!TEL)LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
@@ -953,7 +964,7 @@ send=async function(){
   sending=true;renderCart();
   try{
     const lines=cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}));
-    const push=await nfAuto(),r=await server("saveOrder",{shop:"qr",wo,name:"",phone:ph,note:noteDraft,pay,push,mail:"",pickup:new Date().toISOString(),mode:"abhol",lines});
+    const push=await nfAuto(),r=await server("saveOrder",{shop:"qr",wo,name:"",phone:ph,note:noteDraft,pay,push,mail:"",pickup:new Date().toISOString(),mode:"abhol",lines});besuch(1);
     const s=typeof r.total==="number"?r.total:sum;
     LS.set(P+"last",{id:r.id,no:r.no,push:!!push,pickup:r.pickup,sum:s,stN:ph?Math.floor(s/10+1e-9):0,pay,payUrl:r.payUrl||"",wo,mode:"abhol"});
     LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
