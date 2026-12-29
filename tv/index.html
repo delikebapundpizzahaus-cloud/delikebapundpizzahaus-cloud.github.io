@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;background:#fff;overflow:hidden;cursor:none}
 #s img.on{opacity:1}
 </style></head><body><div id="s"></div>
 <script>
-var V=4,N=12,SEK=[6,10,10,10,10,12,10,12,10,10,12,12];
+var V=5,F=[0,1,12,13,2,3,4,5,6,7,8,9,10,11],N=14,SEK=[6,10,10,10,10,12,10,12,10,10,12,12,10,10];
 var H=(/hoch=([12])/.exec(location.search)||[])[1],P=/seite=(\d+)/.exec(location.search),s=document.getElementById("s"),i=-1,cur=null,start=new Date().getTime();
 if(H)s.className="h";
 function fit(){var a=window.innerWidth,b=window.innerHeight,k=Math.min(a/1920,b/1080),t;
@@ -23,10 +23,10 @@ function fit(){var a=window.innerWidth,b=window.innerHeight,k=Math.min(a/1920,b/
 // Seite 6 = Familienpizza: ab 01.02.2027 von selbst die normalen Preise
 function src(n){return (H?"h-":"q-")+("0"+(n+1)).slice(-2)+(n===5&&new Date()>=new Date(2027,1,1)?"-feb":"")+".jpg?v="+V}
 // Naechstes Bild erst zeigen, wenn es ganz geladen ist. Ohne Internet bleibt das alte stehen, nie ein leerer Bildschirm.
-function next(){var n=P?P[1]-1:(i+1)%N,m=new Image(),fertig=false;
+function next(){var o=P?P[1]-1:(i+1)%N,n=P?o:F[o],m=new Image(),fertig=false;
   function weiter(sek){if(fertig)return;fertig=true;setTimeout(next,sek*1000)}
-  m.onload=function(){if(fertig)return;i=n;s.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){s.removeChild(alt)},800)},80);if(!P)weiter(SEK[n])};
-  m.onerror=function(){i=n;weiter(cur?5:3)};setTimeout(function(){if(!cur||cur!==m)weiter(1)},30000);m.src=src(n)}
+  m.onload=function(){if(fertig)return;i=o;s.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){s.removeChild(alt)},800)},80);if(!P)weiter(SEK[n])};
+  m.onerror=function(){i=o;weiter(cur?5:3)};setTimeout(function(){if(!cur||cur!==m)weiter(1)},30000);m.src=src(n)}
 // Bildschirm wach halten, wo der Fernseher das unterstuetzt
 function wach(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen")["catch"](function(){})}catch(e){}}
 document.addEventListener("visibilitychange",function(){if(!document.hidden)wach()});
