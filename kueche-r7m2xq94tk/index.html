@@ -176,7 +176,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <button class="btn cfgb bigonly" id="cfgBtn">Aus / Wartezeit</button>
   <button class="btn" id="bigBtn">Schrift: Groß</button></div>
 <div id="anBox" role="status"></div>
-<div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus). Um 21 Uhr ist alles von selbst wieder an.</b><div class="outs" id="outs"></div></div>
+<div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus). Um 21 Uhr ist alles von selbst wieder an.</b><div class="outs" id="outs"></div><b style="display:block;margin-top:12px">Getränke</b><div class="outs" id="outsG"></div></div>
 <div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
   <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
 <div id="eDlg" class="dlg-bg" hidden><iframe id="eF" title="Bestellung ändern"></iframe><button id="eZu" class="tbtn" hidden style="position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:#fff;color:#111;font-size:20px;padding:16px 26px">Zurück zur Küche</button></div>
@@ -316,6 +316,8 @@ const LOCAL={
   setDelivOff(k,m){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF}),d=new Date(Date.now()-144e5);c.delivOff=m==="heute"?d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()):m;LS.set("t_cfg",c);return LOCAL.getConfig()}
 };
 let paused=0;
+// 29.12. Ender: auch einzelne Getraenke aus. "#Name" = nur dieses Produkt, " · " = Sorte
+const DRINKS=["Cola","Cola Zero","Fanta","Mezzo Mix","Paulaner","Paulaner Zero","Uludağ","Cockta","Red Bull","Ayran","Wasser still","Wasser mit Gas","Jana Eistee · Pfirsich","Jana Eistee · Waldfrucht","Orangenlimonade 0,5","Cola Mix 0,5","Tetrapak · Zitrone","Tetrapak · Wassermelone","Tetrapak · Pfirsich"],outN=w=>w.replace(/^#/,"").replace(" · "," ");
 let orders=[],cfg={soldOut:[],paused:false,out:OUTDEF},seen=new Set(LS.get("k_seen",[])),soundOn=false,showDone=false,first=true,actx=null;
 // Ton laut, wird alle 5 Sek. wiederholt, solange eine Bestellung "Neu" ist. 3 Töne zur Auswahl (Knopf "Ton: …" wechselt + spielt vor)
 const SOUNDS=["Klingel","Schlicht","Glocke","Piepen"];
@@ -365,7 +367,8 @@ $("dDlg").onclick=e=>{const b=e.target.closest("[data-doff]");if(b)setDeliv(b.da
 function renderCfg(){
   $("payOpen").textContent=cfg.onlinePay?"Online-Zahlung AN":"Online-Zahlung aus";$("payOpen").classList.toggle("green",!!cfg.onlinePay);if(!$("deliv").disabled){$("deliv").innerHTML=cfg.delivOff?"<i class=\"moped\"></i> Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"<i class=\"moped\"></i> Lieferung AN – ausschalten";
     $("deliv").classList.toggle("red",!!cfg.delivOff);$("deliv").classList.toggle("green",!cfg.delivOff)}
-  $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>`<button data-out="${esc(w)}" aria-pressed="${cfg.soldOut.includes(w)}">${cfg.soldOut.includes(w)?"✕ ":""}${esc(w)}</button>`).join("");
+  const outB=(w,t)=>`<button data-out="${esc(w)}" aria-pressed="${cfg.soldOut.includes(w)}">${cfg.soldOut.includes(w)?"✕ ":""}${esc(t)}</button>`;
+  $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>outB(w,w)).join("");$("outsG").innerHTML=DRINKS.map(n=>outB("#"+n,outN("#"+n))).join("");
   $("pause").textContent=cfg.paused?"PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
   // 14.11. Ender: Wartezeit + Belegung pro 15 Minuten
   const w=cfg.wait||20,cap=cfg.cap||5,S=cfg.slot||900000,L=cfg.load||{},now=Math.floor(Date.now()/S);
@@ -374,14 +377,18 @@ function renderCfg(){
   let h="",c=0;for(let k=now;c<8&&k<now+400;k++){if(!openK(k))continue;c++;const u=L[k]||0,d=new Date(k*S);h+=`<span class="${u>=cap?"full":u>=cap-1?"mid":""}">${d.toDateString()===new Date().toDateString()?"":["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+" "}${hm(d)} · ${u}/${cap}${u>=cap?" voll":""}</span>`}
   $("loadRow").innerHTML=h;
   // Groß-Ansicht: was aus ist, steht direkt auf dem Knopf (Panel ist zugeklappt)
-  const so=cfg.soldOut||[];$("cfgBtn").textContent=so.length?"AUS: "+so.join(", ")+" · Wartezeit "+WR(w)+" Min":"Aus / Wartezeit "+WR(w)+" Min";$("cfgBtn").classList.toggle("hasout",so.length>0);
+  const so=cfg.soldOut||[];$("cfgBtn").textContent=so.length?"AUS: "+so.slice(0,5).map(outN).join(", ")+(so.length>5?" +"+(so.length-5):"")+" · Wartezeit "+WR(w)+" Min":"Aus / Wartezeit "+WR(w)+" Min";$("cfgBtn").classList.toggle("hasout",so.length>0);
 }
 const WAITS=[20,30,45,60];
 // 23.12. Ender: Wartezeit als Spanne anzeigen (20-30, 30-45, 45-60, 60-75)
 const WR=m=>m+"–"+({20:30,30:45,45:60,60:75}[m]||m+15);
 $("waits").onclick=async e=>{const b=e.target.closest("[data-wait]");if(!b)return;cfg.wait=+b.dataset.wait;renderCfg();cfg=await server("setWait",KEY,+b.dataset.wait);renderCfg()};
-$("outs").onclick=async e=>{const b=e.target.closest("[data-out]");if(!b)return;const w=b.dataset.out;
-  const l=cfg.soldOut.includes(w)?cfg.soldOut.filter(x=>x!==w):[...cfg.soldOut,w];cfg.soldOut=l;renderCfg();cfg=await server("setSoldOut",KEY,l);renderCfg()};
+// Schnell hintereinander tippen: immer nur ein Speichern gleichzeitig, der letzte Stand gewinnt
+let soWill=null,soLauf=false;
+$("outs").onclick=$("outsG").onclick=async e=>{const b=e.target.closest("[data-out]");if(!b)return;const w=b.dataset.out;
+  soWill=cfg.soldOut=cfg.soldOut.includes(w)?cfg.soldOut.filter(x=>x!==w):[...cfg.soldOut,w];renderCfg();if(soLauf)return;soLauf=true;
+  try{while(soWill){const l=soWill,c=await server("setSoldOut",KEY,l);if(soWill===l){soWill=null;cfg=c}}}catch(e){soWill=null;alert("Hat nicht geklappt. Bitte nochmal tippen.");try{cfg=await server("getConfig")}catch(e){}}
+  soLauf=false;renderCfg()};
 // 28.12. Ender: Bestellung im Laden: wo = hier essen / mitnehmen. qr = Kunde am eigenen Handy, zahlt erst an der Kasse
 const WO=o=>o.wo==="hier"?"HIER ESSEN":"MITNEHMEN",qrOffen=o=>o.src==="qr"&&o.pay==="kasse"&&o.status==="neu";
 // 29.12. Ender: nach einer Aenderung: rest = so viel fehlt noch (war schon bezahlt, ist jetzt teurer), chgAt = Zeit der letzten Aenderung
@@ -675,7 +682,7 @@ let cxId=null,cxReason="";
 function openCancel(id){
   cxId=id;cxReason="";const o=orders.find(x=>x.id===id);
   $("dlgT").textContent="Nr. "+o.no+" stornieren – Grund für den Kunden:";
-  const rs=cfg.soldOut.map(w=>w.replace(/^#/,"")+" ist leider aus").concat(["Scheibenfleisch ist leider aus","Hähnchen ist leider aus","Hackfleisch ist leider aus","Zu viel los, wir schaffen es nicht rechtzeitig"]);
+  const rs=cfg.soldOut.map(w=>outN(w)+" ist leider aus").concat(["Scheibenfleisch ist leider aus","Hähnchen ist leider aus","Hackfleisch ist leider aus","Zu viel los, wir schaffen es nicht rechtzeitig"]);
   $("reasons").innerHTML=[...new Set(rs)].map(r=>`<button data-r="${esc(r)}">${esc(r)}</button>`).join("");
   $("ownReason").value="";$("dlg").hidden=false;
 }
@@ -704,7 +711,7 @@ async function load(){
     fresh.forEach(x=>announced.add(x.id));
     if(fresh.length&&!first)beep();
     if(!first&&o.some(x=>cReplies(x)>(lastReplies[x.id]||0)))beep();o.forEach(x=>lastReplies[x.id]=cReplies(x));
-    const wasFirst=first;first=false;orders=o;cfg=c;renderCfg();
+    const wasFirst=first;first=false;orders=o;if(!soLauf)cfg=c;renderCfg();
     // 22.12. Auto-Druck: neue Bestellung -> Bon von selbst (nur auf diesem Geraet, wenn eingeschaltet; nie doppelt)
     // 28.12. Kunde am Handy zahlt erst an der Kasse: Bon erst, wenn "Hat bezahlt" getippt ist
     const qrPay=o.filter(x=>x.src==="qr"&&x.pay==="kasse"&&x.status==="in Arbeit"&&!printedIds.includes(x.id));
