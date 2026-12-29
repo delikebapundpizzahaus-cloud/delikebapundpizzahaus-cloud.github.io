@@ -1,0 +1,20 @@
+{
+    "name":  "DELI Fernseher",
+    "short_name":  "DELI Fernseher",
+    "display":  "standalone",
+    "background_color":  "#ffffff",
+    "theme_color":  "#ffffff",
+    "icons":  [
+                  {
+                      "type":  "image/png",
+                      "sizes":  "192x192",
+                      "src":  "/icons/fernseher-192.png"
+                  },
+                  {
+                      "purpose":  "any",
+                      "type":  "image/png",
+                      "sizes":  "512x512",
+                      "src":  "/icons/fernseher-512.png"
+                  }
+              ]
+}

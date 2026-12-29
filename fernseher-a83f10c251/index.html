@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><script>window.DELI_API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";</script><link rel="icon" type="image/png" sizes="32x32" href="/icons/fernseher-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/fernseher-192.png"><link rel="apple-touch-icon" href="/icons/fernseher-apple-180.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="DELI Fernseher"><meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="only light"><meta name="referrer" content="no-referrer"><style>:root{color-scheme:only light}</style>
+<title>DELI Fernseher</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#111;font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:0 0 calc(32px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+header{padding:20px 20px 8px;text-align:center}
+header img{height:64px;width:auto}
+main{max-width:520px;margin:0 auto;padding:8px 20px}
+h1{font-size:26px;line-height:1.25;text-align:center;margin:10px 0 24px}
+#knoepfe{display:grid;gap:16px}
+#knoepfe button{min-height:112px;border:2px solid #111;border-radius:20px;background:#fff;font-size:25px;font-weight:800;line-height:1.2;padding:16px;display:grid;place-content:center;gap:6px;text-align:center}
+#knoepfe button.an{background:#2f6b1f;border-color:#2f6b1f;color:#fff}
+#knoepfe button.los{background:#111;color:#fff}
+#knoepfe button:disabled{cursor:default}
+#knoepfe small{font-size:17px;font-weight:600}
+#info{min-height:58px;margin:24px 0 0;text-align:center;font-size:19px;font-weight:700}
+#info.warn{color:#b3261e}
+h1,#info{text-wrap:balance}
+[hidden]{display:none!important}
+</style></head><body>
+<header><img src="/img/logo-deli.png" alt="DELI"></header>
+<main>
+<h1 id="titel">Was soll der Fernseher zeigen?</h1>
+<div id="knoepfe">
+<button data-p="preise"><span>Preisliste</span><small hidden></small></button>
+<button data-p="fenster"><span>Angebote fürs Fenster</span><small hidden></small></button>
+<button data-p="abholung"><span>Abhol-Nummern</span><small hidden></small></button>
+</div>
+<div id="info" role="status" aria-live="polite"></div>
+</main>
+<script>
+const KEY=new URLSearchParams(location.search).get("k")||"",$=id=>document.getElementById(id),B=[...document.querySelectorAll("#knoepfe button")];
+const NAME={preise:"Preisliste",fenster:"Angebote fürs Fenster",abholung:"Abhol-Nummern"};
+// Antwort des PC -> Text (w = Warnung)
+const TXT={ok:["Ist an den Fernseher geschickt."],test:["Probe: Der Fernseher wurde nicht umgestellt."],koppeln:["Bitte am Fernseher auf „Zulassen“ drücken und dann hier nochmal tippen.",1],aus:["Der Fernseher antwortet nicht. Ist er an?",1],fehler:["Das hat nicht geklappt. Bitte nochmal tippen.",1]};
+const PC="Der PC im Büro antwortet nicht. Er muss an sein.";
+let S=null,wait="",note=null,tm=0,run=0;
+class Net extends Error{}
+async function server(fn,...args){let d;const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+  try{const r=await fetch(window.DELI_API,{method:"POST",credentials:"omit",signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})});d=await r.json()}catch(e){throw new Net("Keine Verbindung")}finally{clearTimeout(t)}
+  if(!d||!d.ok)throw new Error((d&&d.e)||"Fehler");return d.r}
+function show(){
+  const busy=wait||(S&&S.cmd&&S.cmd.p)||"",last=S&&S.last;
+  B.forEach(b=>{const p=b.dataset.p,los=busy===p,an=!busy&&last&&last.c==="ok"&&last.p===p,s=b.querySelector("small");
+    b.className=los?"los":an?"an":"";b.disabled=!!busy;s.hidden=!los&&!an;s.textContent=los?"Wird geschickt …":an?"Zuletzt geschickt":""});
+  let m=["",0];
+  if(note)m=note;else if(busy)m=["",0];else if(S&&!S.pc)m=[PC,1];else if(last&&TXT[last.c])m=last.c==="ok"?["",0]:TXT[last.c];
+  $("info").textContent=m[0];$("info").className=m[1]?"warn":""}
+function ende(){clearTimeout(tm);run++;$("knoepfe").hidden=true;$("titel").textContent="Kein Zugang";$("info").className="";$("info").textContent="Bitte den Link aus deiner Nachricht öffnen."}
+function fail(e){if(/^Kein Zugang/.test(e.message)){ende();return false}note=[e instanceof Net?"Kein Internet. Bitte gleich nochmal versuchen.":e.message,1];return true}
+async function load(){clearTimeout(tm);const r=++run;
+  try{const s=await server("tvInfo",KEY);if(r!==run)return;S=s;note=null}catch(e){if(r!==run)return;if(!fail(e))return}
+  show();plan()}
+function plan(){clearTimeout(tm);if(!document.hidden)tm=setTimeout(load,S&&S.cmd?2500:8000)}
+B.forEach(b=>b.onclick=async()=>{if(wait||S&&S.cmd)return;clearTimeout(tm);const r=++run;wait=b.dataset.p;note=null;show();
+  try{const s=await server("tvSet",KEY,wait);if(r!==run)return;S=s}catch(e){if(r!==run)return;if(!fail(e))return}finally{wait=""}
+  show();plan()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearTimeout(tm);else if(!wait&&!$("knoepfe").hidden)load()});
+KEY?load():ende();
+</script>
+</body></html>
