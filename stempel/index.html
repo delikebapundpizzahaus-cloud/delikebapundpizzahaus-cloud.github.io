@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light"><style>:root{color-scheme:only light}</style>
 <title>DELI Stempelkarte</title>
 <meta name="description" content="Deine digitale Stempelkarte von DELI Kebap und Pizza Haus, Leinfelden-Echterdingen.">
-<meta name="theme-color" content="#d40000">
+<meta name="theme-color" content="#141414">
 <link rel="manifest" href="/stempel/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/stempel-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/stempel-192.png">
 <link rel="apple-touch-icon" href="/icons/stempel-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DELI Stempel">
 <style>
-:root{--bg:#f3f1ee;--surface:#fff;--fg:#1d1a18;--muted:#6b635d;--line:#ddd7d1;--accent:#d40000;--gold:#0f6b74;--ok:#2e6b3c;--ok-soft:#e1efe4;--late:#b3261e;--late-soft:#f9dedb;
+:root{--bg:#f3f1ee;--surface:#fff;--fg:#1d1a18;--muted:#6b635d;--line:#ddd7d1;--accent:#2f6b1f;--gold:#2f6b1f;--ok:#2e6b3c;--ok-soft:#e1efe4;--late:#b3261e;--late-soft:#f9dedb;
 --display:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--body);padding-bottom:env(safe-area-inset-bottom)}
@@ -58,7 +59,7 @@ footer a{color:var(--muted)}
     <li>1 Stempel je volle 10 € Einkauf (z. B. 34,50 € = 3 Stempel)</li>
     <li>Online: die Stempel kommen automatisch, sobald du dein Essen hast (Liefergebühr zählt nicht)</li>
     <li>Im Laden: an der Kasse einfach deine Handynummer sagen</li>
-    <li>10 Stempel = 1 Essen nach Wahl bis 10 € + 1 Ayran gratis – im Laden einlösen. Ist das Essen teurer, zahlst du nur den Rest.</li>
+    <li>10 Stempel = 1 Essen nach Wahl bis 12 € + 1 Ayran gratis – im Laden einlösen. Ist das Essen teurer, zahlst du nur den Rest.</li>
     <li>Deine Nummer nutzen wir nur für Bestellungen und Stempel.</li>
   </ul></div>
 </main></div>
@@ -70,7 +71,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let ph=LS.get("deli_stamp","")||(LS.get("deli_cust",{}).phone||""),data=null,err="",busy=false;
 function server(fn,...args){return fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}).then(r=>r.json()).then(o=>{if(!o.ok)throw new Error(o.e||"Fehler");return o.r})}
-function offer(o){const el=$("offer");if(o&&o.t){el.textContent="🔥 "+o.t+(o.until?" · gültig bis "+o.until.split("-").reverse().join("."):"")}else el.textContent=""}
+function offer(o){const el=$("offer");if(o&&o.t&&!(String(o.at||"")<"2026-12-29"&&/Toast/.test(o.t))){el.textContent="🔥 "+o.t+(o.until?" · gültig bis "+o.until.split("-").reverse().join("."):"")}else el.textContent=""}
 async function load(p){busy=true;err="";render();
   try{data=await server("getStamps",p);ph=p;LS.set("deli_stamp",p);offer(data.offer)}
   catch(e){err=(e&&e.message)||"Hat nicht geklappt. Bitte nochmal.";data=null}
@@ -84,7 +85,7 @@ function render(){const a=$("app");
   const g=data.goal||10,n=Math.min(data.stamps,g),left=g-data.stamps;
   a.innerHTML=`<div class="count">${data.stamps} / ${g}<small>${left<=0?"Gratis-Essen bereit!":"noch "+left+" bis zum Gratis-Essen"}</small></div>
     <div class="scard">${Array.from({length:g},(_,i)=>`<span class="${i<n?"on":""}${i===g-1?" gift":""}">${i<n?"★":i===g-1?"🎁":i+1}</span>`).join("")}</div>
-    ${left<=0?`<div class="win">🎉 Geschafft! 1 Essen nach Wahl bis 10 € + 1 Ayran gratis.<small>Einfach im Laden deine Nummer sagen.</small></div>`:""}
+    ${left<=0?`<div class="win">🎉 Geschafft! 1 Essen nach Wahl bis 12 € + 1 Ayran gratis.<small>Einfach im Laden deine Nummer sagen.</small></div>`:""}
     ${data.redeemed?`<div class="row">Schon ${data.redeemed}× eingelöst 👍</div>`:""}
     <div class="row">Nummer: ${esc(ph)} · <button class="lnk" id="re">aktualisieren</button><button class="lnk" id="other">andere Nummer</button></div>`;
   $("re").onclick=()=>load(ph);$("other").onclick=()=>{data=null;ph="";err="";render()}}
