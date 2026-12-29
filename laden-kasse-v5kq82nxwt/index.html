@@ -951,6 +951,12 @@ body.tel .toast{bottom:auto;top:70px}
 .wo~.big[data-ladsend]{background:#2f6b1f}.kform .klines .lprice,.kform .lh .lprice{margin-left:auto}.kform .qty button{width:44px;height:44px}.wo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.wo button{min-height:56px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font-weight:800;font-size:18px}.wo button[aria-pressed=true]{background:#111;color:#fff}
 #kasR #ladN{flex:none;width:auto;margin:8px 14px 10px}#ladN{font-size:16px;background:#fff}
 .kg h3{font-size:16px;margin:0 0 6px}
+/* 29.12. Ender: Gratis fuer Personal und Stammkunden */
+.grb{display:block;width:100%;min-height:48px;margin:8px 0 0;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font-weight:800;font-size:17px}
+.top .grb{display:none;width:auto;min-height:44px;margin:0 0 0 auto;padding:0 14px}
+#grZ .lh{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}#grZ .lh>span{flex:1;min-width:0;overflow-wrap:anywhere}#grZ small{display:block;color:#555;font-size:14px}
+#grN{width:100%;font-size:17px;padding:13px;border:2px solid var(--line);border-radius:10px;margin:8px 0 0}
+.grs{display:grid;gap:14px;align-content:start}.grs h3{font-size:17px;margin:0 0 6px}.grs .kc button{justify-content:center;font-size:17px}
 .kc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
 .kc button{min-height:54px;border:2px solid var(--line);border-radius:9px;background:#fff;padding:4px 9px;text-align:left;font-weight:700;font-size:15px;line-height:1.15;display:flex;align-items:center;gap:8px;min-width:0}
 .kc button span{min-width:0;overflow-wrap:break-word}
@@ -973,7 +979,7 @@ body.tel .toast{bottom:auto;top:70px}
  body.tel #kasBar:not([hidden]){display:block;flex:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
  #kasBar .big{display:flex;justify-content:space-between;font-size:18px;padding:14px;border-radius:10px}
  #kasTabs{flex-wrap:nowrap;overflow-x:auto}
- body.tel .top .open{display:none}
+ body.tel .top .open{display:none}.top .grb{display:block}
 }
 @media (min-width:900px){body.tel .sheet.kform>.klines{display:none}body.tel .sheet.kform>*{width:100%;max-width:640px}body.tel .sheet.kform>.sh{width:auto;max-width:none}}
 </style>
@@ -1027,7 +1033,9 @@ const T=[
  {t:"K Toast Döner",g:"PIZZEN",i:"Toast",o:"E B",v:m7("Toast Döner")},
  {t:"K Toast Sucuk",g:"PIZZEN",i:"Toast",o:"E B",v:one("Toast Sucuk")},
  {t:"K Toast Vegetarisch",g:"PIZZEN",i:"Toast",o:"T E N B",v:one("Toast Vegetarisch")},
- {t:"L Lahmacun",g:"LAHMACUN",i:"Lahmacun",o:ALLES,v:[V("Standard","Lahmacun Standard"),V("Nur Lahmacun","Nur Lahmacun"),la("Hähnchen 100 g",100,"Hähnchen"),la("Hackfleisch 100 g",100,"Hackfleisch"),la("Hähnchen 160 g",160,"Hähnchen"),la("Hackfleisch 160 g",160,"Hackfleisch")]},
+ {t:"L Lahmacun",g:"LAHMACUN",i:"Lahmacun",o:ALLES,v:[V("Standard","Lahmacun Standard"),V("Nur Lahmacun","Nur Lahmacun")]},
+ {t:"L Lahmacun Hähnchen",g:"LAHMACUN",i:"Lahmacun",o:ALLES,bar:"#2f5bff",v:[la("100 g",100,"Hähnchen"),la("160 g",160,"Hähnchen")]},
+ {t:"L Lahmacun Hackfleisch",g:"LAHMACUN",i:"Lahmacun",o:ALLES,bar:"#1fd3e6",v:[la("100 g",100,"Hackfleisch"),la("160 g",160,"Hackfleisch")]},
  {t:"L Lahmacun Scheibenfleisch",g:"LAHMACUN",i:"Lahmacun",o:ALLES,v:[la("100 g",100,"Scheibenfleisch"),la("160 g",160,"Scheibenfleisch")]},
  {t:"M Menü Pizza oder Pide + Pommes + Getränk",g:"MENÜS",i:"Menü",o:"S E B D",v:["Pizza","Pide"].flatMap(k=>mDish(k).map(l=>({l:k+" "+l,n:"Menü "+k+" · "+l,p:px("Menü "+k),m:k+" "+l})))},
  {t:"N Ayran",g:"GETRÄNKE",d:"Ayran",o:"",v:one("Ayran")},
@@ -1288,9 +1296,48 @@ if(EDIT){
   document.addEventListener("click",e=>{if(sending)return;if(e.target.closest("[data-edzu]")){cart=[];saveCart();sag();return}const b=e.target.closest("[data-edsave]");if(b&&!b.disabled)sichern()});
   sag({deliEdit:"da"});
 }
-// Test-Zugang nur ohne Server
-if(!window.DELI_API)window.KASSE={T,lineOf,neu,mixes,mixOf,vDead,MIX,get cart(){return cart}};
 render=function(){if(sheetMode==="pick")renderPick();else if(sheetMode==="cart"){if($("nm"))keep();renderCart()}else if(sheetMode==="done")renderDone()};
+// ---------- 29.12. Ender: Gratis fuer Personal und Stammkunden. Nur aufschreiben: keine Bestellung, kein Umsatz, keine Stempel, geht nicht an die Kueche ----------
+if(!EDIT){
+  let wer="",wName="",gErr="",gOk="",gL=null,gLauf=false,gId="";
+  const kopf=document.createElement("button");kopf.className="grb";kopf.dataset.gratis="1";kopf.textContent="Gratis";document.querySelector(".top").appendChild(kopf);
+  if(!window.DELI_API){ // Test ohne Server
+    LOCAL.gratis=(k,i,a,n,l)=>{const x=LS.get("t_gratis",[]);if(!x.some(r=>r.id===i))l.forEach(z=>x.push({id:i,time:"12:00",art:a,name:n,item:z.n,qty:z.q}));LS.set("t_gratis",x);return LOCAL.gratisList()};
+    LOCAL.gratisDel=(k,i)=>{LS.set("t_gratis",LS.get("t_gratis",[]).filter(r=>r.id!==i));return LOCAL.gratisList()};
+    LOCAL.gratisList=()=>{const x=LS.get("t_gratis",[]);return{rows:x,names:[...new Set(x.filter(r=>r.art==="personal").map(r=>r.name))]}}}
+  const wOk=()=>wer==="kunde"||wer==="personal"&&wName.trim().length>1;
+  const heute=()=>{const m={};((gL&&gL.rows)||[]).forEach(r=>{(m[r.id]=m[r.id]||{...r,l:[]}).l.push(r.qty+"× "+r.item)});
+    return Object.values(m).reverse().map(r=>`<div class="lh"><span><b>${esc(r.art==="personal"?r.name:"Stammkunde")}</b> · ${esc(r.time)} Uhr<small>${esc(r.l.join(", "))}</small></span><button class="ledit" data-grweg="${esc(r.id)}" ${gLauf?"disabled":""}>Löschen</button></div>`).join("")||`<p class="note">${gL?"Heute noch nichts.":"Wird geladen …"}</p>`};
+  const knopfText=()=>gLauf?"Moment …":wOk()?"Gratis eintragen":wer?"Bitte Namen wählen":"Bitte oben wählen";
+  function renderGratis(){const s=$("sheet"),namen=(gL&&gL.names)||[];s.classList.remove("kform");
+    s.innerHTML=`<div class="sh"><h2>Gratis</h2><button class="x" data-close aria-label="Schließen">✕</button></div><div class="grs">${gOk?`<p style="margin:0;font-size:18px;font-weight:800;color:#2f6b1f" role="status">${esc(gOk)}</p>`:""}${cart.length?`<div><h3>${esc(cart.map(l=>l.qty+"× "+l.name).join(", "))}</h3></div>
+      <div><h3>Für wen?</h3><div class="kc">${[["personal","Personal"],["kunde","Stammkunde"]].map(([a,x])=>`<button data-grw="${a}" aria-pressed="${wer===a}">${x}</button>`).join("")}</div></div>
+      ${wer==="personal"?`<div><h3>Wer?</h3><div class="kc">${namen.map(n=>`<button data-grn="${esc(n)}" aria-pressed="${n===wName}">${esc(n)}</button>`).join("")}</div><input id="grN" maxlength="30" autocomplete="off" placeholder="${namen.length?"anderer Name":"Vorname"}" aria-label="Vorname" value="${esc(namen.includes(wName)?"":wName)}"></div>`:""}
+      ${gErr?`<p class="err" style="margin:0">${esc(gErr)}</p>`:""}<button class="big" data-grok ${wOk()&&!gLauf?"":"disabled"}>${knopfText()}</button><p class="note" style="margin:0">Wird nur aufgeschrieben. Geht nicht an die Küche.</p>`
+      :`${gErr?`<p class="err" style="margin:0">${esc(gErr)}</p>`:""}${gOk?"":`<p style="margin:0;font-size:17px">Erst Essen oder Getränk antippen, dann auf Gratis.</p>`}`}
+      <div id="grZ"><h3>Heute gratis</h3>${heute()}</div></div>`}
+  const rR=render;render=function(){if(sheetMode==="gratis"){if(!typing())renderGratis()}else rR()};
+  const rB=renderBar;renderBar=function(){rB();const F=$("kasF");
+    if(sheetMode==="gratis"){F.querySelectorAll(".wo,[data-ladsend]").forEach(x=>x.remove());return}
+    if(!sheetMode){const k=document.createElement("button");k.className="grb";k.dataset.gratis="1";k.textContent="Gratis";F.appendChild(k)}};
+  const neuId=()=>"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const ruf=async(fn,...a)=>{gLauf=true;gErr="";if(sheetMode==="gratis")renderGratis();let ok=false;
+    try{gL=await server(fn,TELK,...a);ok=true}catch(e){gErr=(e&&e.message)||"Hat nicht geklappt. Bitte nochmal tippen."}
+    gLauf=false;return ok};
+  document.addEventListener("input",e=>{if(e.target.id!=="grN")return;wName=e.target.value;document.querySelectorAll("[data-grn]").forEach(b=>b.setAttribute("aria-pressed","false"));const k=document.querySelector("[data-grok]");if(k){k.disabled=!wOk()||gLauf;k.textContent=knopfText()}});
+  document.addEventListener("click",async e=>{let b;if(sending||gLauf)return;
+    if(e.target.closest("[data-gratis]")){if(sheetMode==="pick"){toast("Bitte erst die offene Auswahl fertig machen");return}if(sheetMode==="cart"&&$("nm"))keep();
+      wer="";wName="";gOk="";gId=neuId();openSheet("gratis");await ruf("gratisList");if(sheetMode==="gratis")renderGratis();return}
+    if(sheetMode!=="gratis")return;
+    if(b=e.target.closest("[data-grw]")){wer=b.dataset.grw;wName="";renderGratis();return}
+    if(b=e.target.closest("[data-grn]")){wName=b.dataset.grn;renderGratis();return}
+    if(b=e.target.closest("[data-grweg]")){gOk="";if(await ruf("gratisDel",b.dataset.grweg))gOk="Gelöscht.";if(sheetMode==="gratis")renderGratis();return}
+    if((b=e.target.closest("[data-grok]"))&&!b.disabled){const l=cart.map(x=>({n:x.name,q:x.qty,p:Math.round((x.price+(x.add||0)-pfandOf(x.name))*100)/100})),n=wer==="personal"?wName.trim():"";
+      const jetzt=JSON.stringify(cart);
+      if(await ruf("gratis",gId,wer,n,l)){gOk="Eingetragen: "+(n||"Stammkunde");gId=neuId();if(JSON.stringify(cart)===jetzt){cart=[];saveCart();leer()}wer="";wName=""}
+      if(sheetMode==="gratis")renderGratis();renderBar()}});
+}// Test-Zugang nur ohne Server
+if(!window.DELI_API)window.KASSE={T,lineOf,neu,mixes,mixOf,vDead,MIX,get cart(){return cart}};
 document.addEventListener("click",e=>{if(e.target.closest("[data-new]")){tab="Alle";renderCats();$("kasG").scrollTop=0}});
 renderOpen();renderOutNote();renderCats();renderBar();
 })();
