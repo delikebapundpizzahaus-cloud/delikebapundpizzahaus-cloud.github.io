@@ -282,12 +282,12 @@ CPHOTO["Menü"]=DPHOTO["Menü Pizza"]=MFOTO.Pizza;DPHOTO["Menü Pide"]=MFOTO.Pid
 const MN=/^(Menü |(Schüler|Kinder|Freunde|Familien)-Menü · )/,MGE=(a,n)=>Array.from({length:n},(_,i)=>[n>1?`Getränk ${i+1} von ${n}`:"Getränk","Drink",MDR,x=>x]),MPZ=()=>mDish("Pizza").map(x=>"Pizza "+x),MFZ=()=>MENU.flatMap(g=>g.items).find(i=>/^Familienpizza/.test(i.n)).v.map(v=>v[0]).filter(x=>!/^(Deli|Kebap)/.test(x)).map(x=>"Familienpizza "+x);
 const MX={
   "Schüler-Menü":{was:"Pizza Margherita oder Pide Weichkäse + Getränk",s:()=>[["Pizza oder Pide","Choose",["Pizza Margherita","Pide Weichkäse"],x=>x],...MGE(0,1)],mk:g=>g[0]+" + "+g[1],re:/^(Pizza Margherita|Pide Weichkäse) \+ (.+)$/},
-  "Kinder-Menü":{was:"3 Nuggets + Pommes + Tetrapak",s:()=>[["Tetrapak","Drink",["Zitrone","Wassermelone","Pfirsich"].map(x=>"Tetrapak "+x),()=>"Tetrapak"]],mk:g=>"3 Nuggets + Pommes + "+g[0],re:/^3 Nuggets \+ Pommes \+ (.+)$/},
+  "Kinder-Menü":{was:"3 Nuggets + Pommes + Tetrapak",s:()=>[["Tetrapak","Drink",["Zitrone","Wassermelone","Pfirsich"].map(x=>"Tetrapak "+x),x=>x.replace(" "," · ")]],mk:g=>"3 Nuggets + Pommes + "+g[0],re:/^3 Nuggets \+ Pommes \+ (.+)$/},
   "Freunde-Menü":{was:"2 Pizzen 32 cm + Pommes + 2 Getränke",s:()=>[["1. Pizza","Choose",MPZ(),x=>x],["2. Pizza","Choose",MPZ(),x=>x],...MGE(0,2)],mk:g=>g[0]+" + "+g[1]+" + Pommes + "+g[2]+" + "+g[3],re:/^(Pizza .+?) \+ (Pizza .+?) \+ Pommes \+ (.+?) \+ (.+)$/},
   "Familien-Menü":{was:"Familienpizza 60x40 cm + Pommes + 4 Getränke",s:()=>[["Familienpizza 60x40 cm","Choose",MFZ(),()=>"Familienpizza 60x40 cm"],...MGE(0,4)],mk:g=>g[0]+" + Pommes + "+g.slice(1).join(" + "),re:/^(Familienpizza .+?) \+ Pommes \+ (.+?) \+ (.+?) \+ (.+?) \+ (.+)$/}};
 Object.keys(MX).forEach(x=>DPHOTO[x]=MFOTO[x]);{const f=c=>MENU.find(g=>g.c===c).items;f("Kinder").unshift(f("Menü").find(i=>i.n==="Kinder-Menü"))}
 const mxOf=n=>{const i=n.indexOf(" · "),k=i<0?n:n.slice(0,i),r=MX[k]&&i>0?MX[k].re.exec(n.slice(i+3)):null;return r?{k,g:r.slice(1)}:null};
-const mxOut=k=>k!=="Schüler-Menü"&&(isOut("Pommes")||pOut("Pommes"))||k==="Kinder-Menü"&&(isOut("Nuggets")||pOut("Kinder Nuggets (3) + Pommes")||pOut("Tetrapak"))||k==="Freunde-Menü"&&isOut("Pizza");
+const mxOut=k=>k!=="Schüler-Menü"&&(isOut("Pommes")||pOut("Pommes"))||k==="Kinder-Menü"&&(isOut("Nuggets")||pOut("Kinder Nuggets (3) + Pommes")||pOut("Tetrapak")||["Zitrone","Wassermelone","Pfirsich"].every(x=>pOut("Tetrapak · "+x)))||k==="Freunde-Menü"&&isOut("Pizza");
 const mxAus=n=>{const x=mxOf(n);return !!x&&(mxOut(x.k)||MX[x.k].s().some((s,i)=>isOut(x.g[i])||pOut(s[3](x.g[i]))))};
 const eiOk=n=>{n=mAls(n);return n==="Pizza Sucuk"||/^Pide( |$)/.test(n)},exFor=(n,l)=>eiOk(n)?l:l.filter(x=>(Array.isArray(x)?x[0]:x)!=="Ei");
 // 29.12. Ender: Kebapteller auf Wunsch mit oder ohne Brot, ohne Aufpreis. Steht als Text bei den Extras der Zeile, kostet 0 Euro
@@ -441,10 +441,10 @@ const isOut=t=>CFG.soldOut.some(w=>t.includes(CFG.out[w]))||(/Alle 3 Sorten/.tes
 const prodsOut=()=>(CFG.soldOut||[]).filter(w=>w[0]==="#").map(w=>w.slice(1));
 const pOut=n=>prodsOut().includes(n);
 const lineOut=l=>isOut(l.name+" "+(l.extras||[]).join(" "))||prodsOut().some(p=>l.name===p||l.name.startsWith(p+" · "))||mOut(l.name);
-const itemOut=(it,c)=>it.half?false:MX[it.n]&&mxOut(it.n)?true:pOut(it.n)?true:it.v?it.v.every(([l])=>isOut(it.n+" "+l)):isOut(it.n);
+const itemOut=(it,c)=>it.half?false:MX[it.n]&&mxOut(it.n)?true:pOut(it.n)?true:it.v?it.v.every(([l])=>isOut(it.n+" "+l)||pOut(it.n+" · "+l)):isOut(it.n);
 // 14.11. Ender: Kunde soll gleich oben sehen, was gerade aus ist
-function renderOutNote(){const l=(CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]).concat(prodsOut());$("outNote").textContent=l.length?"⚠️ Im Moment nicht verfügbar: "+l.join(", ")+" · Currently not available":""}
-const partOut=(it,c)=>{const t=it.v?it.v.map(([l])=>it.n+" "+l):it.half?halfOptions(c).map(([n])=>c+" "+n):[it.n];return (CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]&&t.some(x=>x.includes(CFG.out[w])))};
+function renderOutNote(){const l=(CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]).concat(prodsOut().map(p=>p.replace(" · "," ")));$("outNote").textContent=l.length?"⚠️ Im Moment nicht verfügbar: "+l.join(", ")+" · Currently not available":""}
+const partOut=(it,c)=>{const t=it.v?it.v.map(([l])=>it.n+" "+l):it.half?halfOptions(c).map(([n])=>c+" "+n):[it.n];return (CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]&&t.some(x=>x.includes(CFG.out[w]))).concat((it.v||[]).map(([l])=>l).filter(l=>pOut(it.n+" · "+l)))};
 async function loadConfig(){try{CFG=await server("getConfig");renderOffer();renderOpen();renderOutNote();renderCats();renderBar();if(sheetMode&&!typing()){if(sheetMode==="cart")keep();render()}}catch(e){}}
 const typing=()=>{const a=document.activeElement;return!!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox"&&$("sheet").contains(a)};
 
@@ -524,7 +524,7 @@ function renderCats(){
   $("cats").innerHTML=MENU.map(g=>`<button data-cat="${esc(g.c)}" aria-pressed="${g.c===cat}">${(g.c==="Toast"||g.c==="Menü")&&!TEL?`<span class="cj">NEU</span>`:""}${CPHOTO[g.c]?`<img src="${CPHOTO[g.c]}" alt="">`:""}<span>${esc(g.c)}</span></button>`).join("");
   const g=MENU.find(x=>x.c===cat);
   $("items").innerHTML=g.items.map((it,i)=>{
-    const price=it.half?(HALFP[cat]?eur(HALFP[cat]+lz(cat+" ½"))+" · ":"")+"zwei Hälften · two halves":it.v?"ab "+eur(Math.min(...it.v.map(v=>v[1]))+lz(it.n))+(FAMI()&&/^Familienpizza/.test(it.n)?" · Einführungspreis bis 31.01.":""):(it.m?(MX[it.n]?MX[it.n].was:"mit Pommes + Getränk")+" · ":"")+eur(it.p+lz(it.n)).replace(" ","\u00a0");const pfT=pfandOf(it.n)?" + "+eur(PFAND)+" Pfand":"";
+    const price=it.half?(HALFP[cat]?eur(HALFP[cat]+lz(cat+" ½"))+" · ":"")+"zwei Hälften · two halves":it.v?"ab "+eur(Math.min(...it.v.map(v=>v[1]))+lz(it.n))+(FAMI()&&/^Familienpizza/.test(it.n)?" · Einführungspreis bis 31.01.":""):(it.m?(MX[it.n]?MX[it.n].was:"mit Pommes + Getränk")+" · ":it.n==="Pommes"?"Steak-Pommes · ":"")+eur(it.p+lz(it.n)).replace(" ","\u00a0");const pfT=pfandOf(it.n)?" + "+eur(PFAND)+" Pfand":"";
     if(it.n==="Schüler-Menü"&&!TEL)return `<div class="item mn" style="cursor:default"><img src="${DPHOTO[it.n]}" alt=""><span><b>${it.n}</b><small>${MX[it.n].was} · ${eur(it.p).replace(" ","\u00a0")}</small><small><b style="font-size:15px">Nur im Laden und am Telefon</b> · 11–14 Uhr, bis 16 Jahre</small></span></div>`;
     const dp=DPHOTO[it.n],out=itemOut(it,cat),po=out?[]:partOut(it,cat);
     return `<button class="item${dp?"":" np"}${it.m?" mn":""}${out?" out":""}" data-i="${i}" ${out?"disabled":""}>${dp?`<img src="${dp}" alt="">`:""}<span><b>${esc(it.n)}${(cat==="Pizza"&&!/^Familienpizza/.test(it.n))||it.m==="Pizza"?" 32 cm":""}</b><small>${out?"Gerade aus · Sold out":price+pfT}</small>${po.length?`<small class="o">${esc(po.join(", "))} gerade aus</small>`:""}</span><span class="plus" aria-hidden="true">${out?"–":"+"}</span></button>`}).join("");
@@ -600,7 +600,7 @@ function renderPick(){
   if(variant){
     s.innerHTML=`<div class="sh"><h2>${esc(variant.n)}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <div class="bt">Welche Sorte? <span>· Choose</span></div>
-    <div class="vbtns">${variant.v.map(([l,p],i)=>{const vp=VPHOTO[variant.n+"|"+l];const o=isOut(variant.n+" "+l);return `<button data-v="${i}" ${o?"disabled":""}>${vp?`<img src="${vp}" alt="">`:""}${esc(l)}<small>${o?"Gerade aus · Sold out":eur(p+lz(variant.n))+(pfandOf(variant.n)?" + "+eur(PFAND)+" Pfand":"")}</small></button>`}).join("")}</div>`;
+    <div class="vbtns">${variant.v.map(([l,p],i)=>{const vp=VPHOTO[variant.n+"|"+l];const o=isOut(variant.n+" "+l)||pOut(variant.n+" · "+l);return `<button data-v="${i}" ${o?"disabled":""}>${vp?`<img src="${vp}" alt="">`:""}${esc(l)}<small>${o?"Gerade aus · Sold out":eur(p+lz(variant.n))+(pfandOf(variant.n)?" + "+eur(PFAND)+" Pfand":"")}</small></button>`}).join("")}</div>`;
   }
 }
 function openSheet(m){sheetMode=m;$("sheetBg").hidden=false;document.body.style.overflow="hidden";render();$("sheet").scrollTop=0}
