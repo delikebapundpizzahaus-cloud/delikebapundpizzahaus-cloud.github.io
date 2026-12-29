@@ -67,7 +67,7 @@ var idx=-1,cur=null;
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function next(){
   var t=today(),i,a;for(i=0;i<ADS.length;i++){idx=(idx+1)%ADS.length;a=ADS[idx];if((!a[1]||t>=a[1])&&(!a[2]||t<=a[2]))break}
-  var m=new Image();m.onload=function(){w.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){w.removeChild(alt)},600)},60)};m.src=(drei?"s-":"")+a[0]+(drei?".jpg?v=5":".jpg?v=3")}
+  var m=new Image();m.onload=function(){w.appendChild(m);setTimeout(function(){m.className="on";var alt=cur;cur=m;if(alt)setTimeout(function(){w.removeChild(alt)},600)},60)};m.src=(drei?"s-":"")+a[0]+(drei?".jpg?v=6":".jpg?v=4")}
 // Zeichentrick: 3 Filmteile nacheinander, zwei Player wechseln sich ab, damit keine Luecke entsteht. Ohne Ton.
 var FILM=["film1.mp4","film2.mp4","film3.mp4"],v=[],vi=0,fi=0,vt=-1,still=0;
 function dreiAn(an){if(drei===an)return;drei=an;var l=last?last.split(","):[];last=null;show(l);next()}
