@@ -391,16 +391,16 @@ function renderCfg(){
   $("pause").textContent=cfg.paused?"PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
   // 14.11. Ender: Wartezeit + Belegung pro 15 Minuten
   const w=cfg.wait||20,cap=cfg.cap||5,S=cfg.slot||900000,L=cfg.load||{},now=Math.floor(Date.now()/S);
-  $("waits").innerHTML=WAITS.map(m=>`<button data-wait="${m}" aria-pressed="${m===w}">${WR(m)} Min</button>`).join("");
+  $("waits").innerHTML=WAITS.map(m=>`<button data-wait="${m}" aria-pressed="${m===w}">${WR(m)} Min${m===10?" · kleine Bestellungen":""}</button>`).join("");
   $("loadT").textContent="Belegt pro 15 Minuten (Essen ohne Getränke, höchstens "+cap+" – ist es voll, bekommt der Kunde automatisch eine spätere Zeit)";
   let h="",c=0;for(let k=now;c<8&&k<now+400;k++){if(!openK(k))continue;c++;const u=L[k]||0,d=new Date(k*S);h+=`<span class="${u>=cap?"full":u>=cap-1?"mid":""}">${d.toDateString()===new Date().toDateString()?"":["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+" "}${hm(d)} · ${u}/${cap}${u>=cap?" voll":""}</span>`}
   $("loadRow").innerHTML=h;
   // Groß-Ansicht: was aus ist, steht direkt auf dem Knopf (Panel ist zugeklappt)
   const so=cfg.soldOut||[];$("cfgBtn").textContent=so.length?"AUS: "+so.slice(0,5).map(outN).join(", ")+(so.length>5?" +"+(so.length-5):"")+" · Wartezeit "+WR(w)+" Min":"Aus / Wartezeit "+WR(w)+" Min";$("cfgBtn").classList.toggle("hasout",so.length>0);
 }
-const WAITS=[20,30,45,60];
+const WAITS=[10,20,30,45,60]; // 30.12. Ender: 10-20 Min fuer kleine Bestellungen
 // 23.12. Ender: Wartezeit als Spanne anzeigen (20-30, 30-45, 45-60, 60-75)
-const WR=m=>m+"–"+({20:30,30:45,45:60,60:75}[m]||m+15);
+const WR=m=>m+"–"+({10:20,20:30,30:45,45:60,60:75}[m]||m+15);
 $("waits").onclick=async e=>{const b=e.target.closest("[data-wait]");if(!b)return;cfg.wait=+b.dataset.wait;renderCfg();cfg=await server("setWait",KEY,+b.dataset.wait);renderCfg()};
 // Schnell hintereinander tippen: immer nur ein Speichern gleichzeitig, der letzte Stand gewinnt
 let soWill=null,soLauf=false;
@@ -533,17 +533,28 @@ const readyAt=o=>new Date(new Date(o.pickup).getTime()-(o.mode==="liefer"?120000
 const work1=n=>NOFOOD.test(n)||/^Baklava/.test(n)?0:/^(Freunde|Familien)-Menü/.test(n)?6:/^(Menü |Familienpizza)/.test(n)?4:/^(Pizza|Pide|Pommes|Kinder|Schüler-Menü)/.test(n)?2:1;
 const workMin=o=>4*o.lines.filter(l=>!l.removed).reduce((s,l)=>{const w=work1(l.name);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*(Number(l.qty)||1)},0);
 // Reihenfolge ueberall: wer zuerst angefangen werden muss (fertig bis minus Arbeitszeit), kommt zuerst
-const startAt=o=>readyAt(o).getTime()-workMin(o)*60000;
-const byReady=(a,b)=>startAt(a)-startAt(b)||readyAt(a)-readyAt(b)||new Date(a.created)-new Date(b.created);
+// 30.12. Ender: gleichzeitige Bestellungen zusammenrechnen. Jede so spaet wie moeglich, aber nie zwei auf einmal (d = muss fertig sein, w = Arbeit in ms).
+// Setzt s = spaetester Anfang. Bei gleicher Zeit faengt an, wer mehr Arbeit hat. Gleiche Rechnung in Kunde.src.html, Kueche.html, Zubereiten.html
+function planZeit(J){const R=J.filter(j=>j.w>0),L=R.map(j=>j.w),iv=[];let t=Infinity,cur=-1;J.forEach(j=>j.s=j.d);
+  for(;;){let m=-Infinity,p=-1;R.forEach((j,i)=>{if(L[i]>0&&j.d>m)m=j.d});if(m===-Infinity)return iv;if(m<t)t=m;
+    R.forEach((j,i)=>{if(L[i]>0&&j.d>=t&&(p<0||L[i]<L[p]||(L[i]===L[p]&&p!==cur)))p=i});
+    let n=-Infinity;R.forEach((j,i)=>{if(L[i]>0&&j.d<t&&j.d>n)n=j.d});
+    const x=Math.min(L[p],t-n);iv.push([t-x,t]);L[p]-=x;t-=x;R[p].s=t;cur=p}}
+let PLZ={};
+const begonnen=o=>o.status==="in Arbeit"&&o.lines.some(l=>l.done&&!l.removed);
+function planen(){const J=orders.filter(o=>o.status==="in Arbeit"||(o.status==="neu"&&!qrOffen(o))).sort((a,b)=>new Date(a.created)-new Date(b.created)).map(o=>({id:o.id,d:readyAt(o).getTime(),w:workMin({lines:o.lines.filter(l=>!l.done)})*60000}));planZeit(J);PLZ={};J.forEach(j=>PLZ[j.id]=j.s)}
+const startAt=o=>PLZ[o.id]??readyAt(o).getTime()-workMin(o)*60000;
+// was schon angefangen ist, bleibt oben
+const byReady=(a,b)=>begonnen(b)-begonnen(a)||startAt(a)-startAt(b)||readyAt(a)-readyAt(b)||new Date(a.created)-new Date(b.created);
 const STAFF=!!window.DELI_STAFF;
 if(STAFF){document.body.classList.add("staff");const h=document.querySelector(".sh1");h.insertBefore($("sync"),h.querySelector(".sp"));h.append($("slipBtn"));
   const wach=()=>{if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request("screen").catch(()=>{})};wach();document.addEventListener("visibilitychange",wach)}
 $("mitOpen").hidden=!window.DELI_MIT_URL||STAFF;$("mitOpen").onclick=()=>window.open(window.DELI_MIT_URL+"?k="+encodeURIComponent(KEY),"deli_mit");
 const isNeu=o=>Date.now()-new Date(o.created)<180000;
 let staffAlt="";
-function staffR(){const n=orders.filter(o=>o.status==="neu"&&!qrOffen(o)&&Date.now()-new Date(o.created)>30000).length,L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),t=Date.now();
+function staffR(){planen();const n=orders.filter(o=>o.status==="neu"&&!qrOffen(o)&&Date.now()-new Date(o.created)>30000).length,L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),t=Date.now();
   $("sN0").hidden=!n;$("sN0").textContent=n+" neu – bitte am Haupttablet annehmen";
-  const h=L.map((o,k)=>{const r=readyAt(o),m=Math.ceil((r-t)/60000),s=startAt(o),li=o.mode==="liefer",act=o.lines.filter(l=>!l.removed),all=act.length>0&&act.every(l=>l.done),go=k===0||s<=t;
+  const h=L.map((o,k)=>{const r=readyAt(o),m=Math.ceil((r-t)/60000),s=startAt(o),li=o.mode==="liefer",act=o.lines.filter(l=>!l.removed),all=act.length>0&&act.every(l=>l.done),go=k===0||s<=t||begonnen(o);
     return `<article class="sk${go?" go":""}"><div class="hd"><div>Nr. ${o.no} <small>${li?"LIEFERUNG":o.wo?WO(o):"ABHOLUNG"}${isNeu(o)?" · NEU":""}</small></div><div><small>bis</small> ${hm(r)}</div></div>
     ${all?"":`<div class="an"><span>${go?"JETZT MACHEN":"Anfangen um "+hm(new Date(s))}</span>${m<90?`<span class="${r<t?"zs":""}">${m>0?"noch "+m+" Min":m<0?-m+" Min zu spät":"jetzt"}</span>`:""}</div>`}
     ${o.lines.map((l,i)=>l.removed?`<div class="hin" style="color:#b3261e"><s>${l.qty}× ${esc(l.name)}</s> GESTRICHEN</div>`:`<button class="z${l.done?" done":""}" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-pressed="${!!l.done}"><i>${l.done?"✓":""}</i><span>${l.qty}× ${esc(l.name)}${l.chg?` <span class="gtag">${l.neu?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).filter(x=>!/PFAND/i.test(x[1])).map(([c,x])=>`<span class="bl ${c}">${esc(x)}</span>`).join("")}</span></button>`).join("")}
@@ -592,6 +603,7 @@ function ticket(o,first){
 }
 function render(){
   if(STAFF){staffR();return}
+  planen();
   // 24.12. Ender: Abholung und Lieferung in zwei getrennten Bereichen, "Als naechstes" gilt fuer das, was gerade zu sehen ist
   const OPEN=["neu","in Arbeit","fertig"],isL=o=>o.mode==="liefer",live=orders.filter(o=>OPEN.includes(o.status));
   const cnt={abhol:live.filter(o=>!isL(o)).length,liefer:live.filter(isL).length};
@@ -807,7 +819,7 @@ function custUp(){const n=orders.filter(o=>o.status==="neu").length,bad=orders.s
   $("custBack").textContent=bad?"Küche · Drucker prüfen":n?"Küche · "+n+" neu":"Küche";$("custBack").classList.toggle("hot",bad||n>0);monUp()}
 addEventListener("resize",()=>monUp());
 // 28.12. Monitor: nur "In Arbeit" (am Tablet angenommen). Schrift wird kleiner, bis alles passt; der Rest wird gezaehlt, nie still weggelassen
-function monUp(){if(custM!=="koch")return;const L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),box=$("monL");
+function monUp(){if(custM!=="koch")return;planen();const L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),box=$("monL");
   const card=o=>{const pk=readyAt(o),li=o.mode==="liefer";return `<div class="mk${li?" li":""}${pk<Date.now()?" late":""}"><div class="mh"><span>Nr. ${o.no} ${li?"<small>LIEFERUNG</small>":o.wo?`<small>${WO(o)}</small>`:""}</span><span><small>bis</small> ${hm(pk)}</span></div>${o.lines.filter(l=>!l.removed).map(l=>`<div class="ml${l.done?" done":""}"><b>${l.done?"✓ ":""}${l.qty}× ${esc(l.name)}</b>${l.chg?` <span class="gtag" style="font-size:.7em">${l.neu?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).filter(x=>!/PFAND/i.test(x[1])).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>`).join("")}${o.note?`<div class="mnt">Hinweis: ${li?"bitte am Tablet lesen":esc(o.note)}</div>`:""}</div>`};
   $("monM").textContent="";
   const fits=()=>box.scrollWidth<=box.clientWidth+2&&box.scrollHeight<=box.clientHeight+2;let n=L.length;
