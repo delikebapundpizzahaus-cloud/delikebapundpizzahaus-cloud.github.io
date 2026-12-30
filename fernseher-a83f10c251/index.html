@@ -11,7 +11,7 @@ header img{height:64px;width:auto}
 main{max-width:520px;margin:0 auto;padding:8px 20px}
 h1{font-size:26px;line-height:1.25;text-align:center;margin:10px 0 24px}
 #knoepfe{display:grid;gap:16px}
-#knoepfe button{min-height:112px;border:2px solid #111;border-radius:20px;background:#fff;font-size:25px;font-weight:800;line-height:1.2;padding:16px;display:grid;place-content:center;gap:6px;text-align:center}
+#knoepfe button{min-height:100px;border:2px solid #111;border-radius:20px;background:#fff;font-size:25px;font-weight:800;line-height:1.2;padding:16px;display:grid;place-content:center;gap:6px;text-align:center}
 #knoepfe button.an{background:#2f6b1f;border-color:#2f6b1f;color:#fff}
 #knoepfe button.los{background:#111;color:#fff}
 #knoepfe button:disabled{cursor:default}
@@ -25,6 +25,7 @@ h1,#info{text-wrap:balance}
 <main>
 <h1 id="titel">Was soll der Fernseher zeigen?</h1>
 <div id="knoepfe">
+<button data-p="zubereiten"><span>Zubereiten</span><small hidden></small></button>
 <button data-p="preise"><span>Preisliste</span><small hidden></small></button>
 <button data-p="fenster"><span>Angebote fürs Fenster</span><small hidden></small></button>
 <button data-p="abholung"><span>Abhol-Nummern</span><small hidden></small></button>
@@ -33,7 +34,7 @@ h1,#info{text-wrap:balance}
 </main>
 <script>
 const KEY=new URLSearchParams(location.search).get("k")||"",$=id=>document.getElementById(id),B=[...document.querySelectorAll("#knoepfe button")];
-const NAME={preise:"Preisliste",fenster:"Angebote fürs Fenster",abholung:"Abhol-Nummern"};
+const NAME={zubereiten:"Zubereiten",preise:"Preisliste",fenster:"Angebote fürs Fenster",abholung:"Abhol-Nummern"};
 // Antwort des PC -> Text (w = Warnung)
 const TXT={ok:["Ist an den Fernseher geschickt."],test:["Probe: Der Fernseher wurde nicht umgestellt."],koppeln:["Bitte am Fernseher auf „Zulassen“ drücken und dann hier nochmal tippen.",1],aus:["Der Fernseher antwortet nicht. Ist er an?",1],fehler:["Das hat nicht geklappt. Bitte nochmal tippen.",1]};
 const PC="Der PC im Büro antwortet nicht. Er muss an sein.";
