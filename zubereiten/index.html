@@ -62,6 +62,11 @@ function probe(){const Z=(n,q,x)=>Object.assign({n,q},x),m=x=>T0+x*60000;
   return {t:Date.now(),n:0,h:[0,1440],f:[8,11],o:[{no:12,li:1,at:m(-3),l:[Z("Pizza Salami",2),Z("Pommes",1)]},{no:13,wo:"mit",at:m(6),l:[Z("Kebap M 120 g · Hähnchen",1,{cfg:"full",sauces:["Knoblauch"],ohne:["Zwiebel"]})]},{no:14,li:1,at:m(15),l:[Z("Pide Hackfleisch",1),Z("Pizza Margherita",1)]},{no:15,li:1,nt:1,at:m(48),l:[Z("Familienpizza",1),Z("Cola",4)]}]}}
 if(location.hash||location.search)try{history.replaceState(null,"",location.pathname)}catch(e){}
 let D=null,dif=0,gut=0,alt="";
+const NOFOOD=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Ayran|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\)|Tetrapak|Extra Käse|Ketchup oder Mayo|Grillgemüse|Brot|Ei|Soße im Behälter|Pide Extra-Zutat)( · |$)/;
+// 30.12. Ender: in 20 Minuten schafft die Kueche 5 Doener ODER 3 Doener + 1 Pizza oder 1 Pommes -> Doener 4 Min, Pizza/Pide/Pommes 8 Min. Gleiche Rechnung in Code.gs, Kunde.src.html, Kueche.html, Zubereiten.html
+const work1=n=>NOFOOD.test(n)||/^Baklava/.test(n)?0:/^(Freunde|Familien)-Menü/.test(n)?6:/^(Menü |Familienpizza)/.test(n)?4:/^(Pizza|Pide|Pommes|Kinder|Schüler-Menü)/.test(n)?2:1;
+// Reihenfolge: wer zuerst angefangen werden muss (fertig bis minus Arbeitszeit), steht oben - wie in der Mitarbeiter-App
+const start=o=>o.at-240000*o.l.reduce((s,l)=>{const w=work1(l.n);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*l.q},0);
 const jetzt=()=>Date.now()+dif;
 async function server(fn,...args){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
   try{const r=await fetch(window.DELI_API,{method:"POST",credentials:"omit",signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}),d=await r.json();if(!d.ok)throw new Error(d.e);return d.r}finally{clearTimeout(t)}}
@@ -88,7 +93,7 @@ function zeig(){
   F.style.gridTemplateColumns=`repeat(${c},1fr)`;F.style.fontSize=`min(${h*.7}vh,${21/c*.42}vw)`;F.innerHTML=f.map(x=>`<b style="height:${h}vh">${x}</b>`).join("")}
 async function lade(){let w=5000;
   if(T0&&Date.now()-T0>900000)T0=0;
-  try{const d=T0?probe():await server("prep",KEY);D=d;dif=d.t-Date.now();gut=Date.now()}
+  try{const d=T0?probe():await server("prep",KEY);d.o.sort((a,b)=>start(a)-start(b)||a.at-b.at);D=d;dif=d.t-Date.now();gut=Date.now()}
   catch(e){if(/^Kein Zugang/.test(e.message)){$("liste").innerHTML='<p class="leer">Kein Zugang</p>';w=60000}else if(!gut)gut=Date.now()-60000,D=D||{o:[],f:[],n:0}}
   zeig();setTimeout(lade,w)}
 setInterval(zeig,5000);addEventListener("resize",zeig);
