@@ -369,7 +369,6 @@ const TELK=(function(){try{return "<?= telk ?>"}catch(e){return ""}})().replace(
 const SHOP=window.DELI_SHOP||""; // 28.12. Ender: im Laden bestellen ("laden" = Mitarbeiter, "qr" = Kunde am Handy)
 // 29.12. Ender: Bestellung nachtraeglich aendern (Fenster in der Kueche, gleiche Kacheln wie die Telefon-App, eigener Warenkorb)
 const TEL=!!TELK,EDIT=TEL&&!SHOP&&new URLSearchParams(location.search).get("edit")==="1",P=EDIT?"edit_":SHOP?SHOP+"_":TEL?"tel_":"deli_";
-if(TEL&&!SHOP&&!EDIT){EXTRA["2026-12-30"]=[660,1439];DX["2026-12-30"]=[840,1439]} // 30.12. nur fuer den Test am Abend, gilt nur an diesem Tag
 // 13.11. Lieferung: seit 13.11. nachts fuer alle (Ender "ja fuer alle"). Nur Echterdingen, ab 25 €, bis 49,99 € 3 € Gebühr, ab 50 € gratis
 const LIEF=true; // 29.11. Ender: Lieferung wieder an ab Mo 30.11. (aus: false + build-pages.ps1 ohne -Lieferung)
 // 29.11. Ender: Lieferung ab Montag 30.11.2026, Mo-Do 14-22, Fr-Sa 14-01, So 15-21 (Werte ueber 1440 = nach Mitternacht)
