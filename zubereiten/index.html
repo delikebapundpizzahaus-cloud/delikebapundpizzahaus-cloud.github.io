@@ -20,6 +20,7 @@ h2{margin:0 0 1.6vh;font-size:min(5.2vh,3vw);font-weight:900;line-height:1.1;dis
 .mh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.2em .5em;padding:.2em .55em;background:#111;color:#fff;font-weight:900;font-size:1.12em}
 .mh span{white-space:nowrap}.mh small{font-size:.55em;font-weight:800}
 .mk.jetzt{border-color:#2f6b1f}.mk.jetzt .mh{background:#2f6b1f}
+.lf{padding:.3em .55em;border-bottom:1px solid #ccc;font-weight:900}.lf+.ml{border-top:0}
 .late{background:#b3261e;color:#fff;border-radius:.3em;padding:0 .3em}
 .ml{padding:.3em .55em;border-top:1px solid #ccc}.ml:first-of-type{border-top:0}.ml b{font-size:1.08em}
 .ml.done{color:#6b6f73;background:#f3f4f5}.ml.done .bl{display:none}
@@ -55,21 +56,28 @@ const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0"),hm=d=>p
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // Zugang steht einmal hinter # in der Adresse, wird gemerkt und sofort aus der Adresszeile genommen
 let KEY="";try{KEY=location.hash.slice(1)||localStorage.getItem("zub")||"";if(KEY)localStorage.setItem("zub",KEY)}catch(e){KEY=location.hash.slice(1)}
-if(location.hash)history.replaceState(null,"",location.pathname);
+// ?test: ausgedachte Bestellungen zum Ansehen (nichts geht an Server, Drucker oder Fahrer), nach 15 Minuten kommen von selbst die echten
+let T0=/^\?test$/.test(location.search)?Date.now():0;
+function probe(){const Z=(n,q,x)=>Object.assign({n,q},x),m=x=>T0+x*60000;
+  return {t:Date.now(),n:0,h:[0,1440],f:[8,11],o:[{no:12,li:1,at:m(-3),l:[Z("Pizza Salami",2),Z("Pommes",1)]},{no:13,wo:"mit",at:m(6),l:[Z("Kebap M 120 g · Hähnchen",1,{cfg:"full",sauces:["Knoblauch"],ohne:["Zwiebel"]})]},{no:14,li:1,at:m(15),l:[Z("Pide Hackfleisch",1),Z("Pizza Margherita",1)]},{no:15,li:1,nt:1,at:m(48),l:[Z("Familienpizza",1),Z("Cola",4)]}]}}
+if(location.hash||location.search)try{history.replaceState(null,"",location.pathname)}catch(e){}
 let D=null,dif=0,gut=0,alt="";
 const jetzt=()=>Date.now()+dif;
 async function server(fn,...args){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
   try{const r=await fetch(window.DELI_API,{method:"POST",credentials:"omit",signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}),d=await r.json();if(!d.ok)throw new Error(d.e);return d.r}finally{clearTimeout(t)}}
+// 30.12. Ender: auch sehen, wie viel Zeit noch ist (ab 90 Minuten reicht die Uhrzeit)
+const mi=at=>Math.ceil((at-jetzt())/60000),rest=at=>{const m=mi(at);return m>=90?"":`<small> ${m>0?"noch "+m+" Min":m<0?-m+" Min zu spät":"jetzt"}</small>`};
 function karte(o,i){const spaet=o.at<jetzt();
-  return `<div class="mk${i?"":" jetzt"}"><div class="mh"><span>Nr. ${o.no} ${o.li?"<small>LIEFERUNG</small>":o.wo?`<small>${o.wo==="hier"?"HIER ESSEN":"MITNEHMEN"}</small>`:""}</span><span class="${spaet?"late":""}"><small>bis</small> ${hm(new Date(o.at))}</span></div>`+
+  return `<div class="mk${i?"":" jetzt"}"><div class="mh"><span>Nr. ${o.no} ${o.li?"<small>LIEFERUNG</small>":o.wo?`<small>${o.wo==="hier"?"HIER ESSEN":"MITNEHMEN"}</small>`:""}</span><span class="${spaet?"late":""}"><small>bis</small> ${hm(new Date(o.at))}${rest(o.at)}</span></div>`+
+    (o.li?`<div class="lf">Beim Kunden um ${hm(new Date(o.at+1200000))}</div>`:"")+
   o.l.map(l=>`<div class="ml${l.done?" done":""}"><b>${l.done?"✓ ":""}${l.q}× ${esc(l.n)}</b>${l.chg?` <span class="neu">${l.chg===2?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>`).join("")+
   (o.nt?'<div class="mnt">Hinweis vom Kunden: bitte am Tablet lesen</div>':"")+"</div>"}
 function zeig(){
   $("uhr").textContent=hm(new Date(jetzt()));
   const weg=gut&&Date.now()-gut>45000,L=D?D.o:[],box=$("liste");
-  const s=JSON.stringify([D&&D.o,D&&D.f,D&&D.n,weg,innerWidth,innerHeight,L.map(o=>o.at<jetzt())]);if(s===alt||!D)return;alt=s;
+  const s=JSON.stringify([D&&D.o,D&&D.f,D&&D.n,weg,innerWidth,innerHeight,L.map(o=>mi(o.at)+(o.at<jetzt()?"s":""))]);if(s===alt||!D)return;alt=s;
   const passt=()=>box.scrollWidth<=box.clientWidth+2&&box.scrollHeight<=box.clientHeight+2,u=[];let n=L.length;
-  const text=()=>{$("unten").textContent=[...u,n<L.length?"+ "+(L.length-n)+" weitere am Tablet":""].filter(Boolean).join(" · ")};
+  if(T0)u.push("TEST – ausgedachte Bestellungen");const text=()=>{$("unten").textContent=[...u,n<L.length?"+ "+(L.length-n)+" weitere am Tablet":""].filter(Boolean).join(" · ")};
   if(weg)u.push("Keine Verbindung – bitte am Tablet schauen");if(D.n)u.push(D.n+" neu – bitte am Tablet annehmen");text();
   if(!n){box.style.columnCount=1;box.innerHTML='<p class="leer">'+(weg?"Keine Verbindung":"Gerade nichts zu tun.")+'</p>'}
   else{const put=()=>{box.innerHTML=L.slice(0,n).map(karte).join("");text()};let ok=false;put();
@@ -79,13 +87,14 @@ function zeig(){
   const f=D.f,c=f.length<=4?1:f.length<=10?2:3,r=Math.max(4,Math.ceil(f.length/c)),h=(82-(r-1)*1.4)/r,F=$("fertig");
   F.style.gridTemplateColumns=`repeat(${c},1fr)`;F.style.fontSize=`min(${h*.7}vh,${21/c*.42}vw)`;F.innerHTML=f.map(x=>`<b style="height:${h}vh">${x}</b>`).join("")}
 async function lade(){let w=5000;
-  try{const d=await server("prep",KEY);D=d;dif=d.t-Date.now();gut=Date.now()}
+  if(T0&&Date.now()-T0>900000)T0=0;
+  try{const d=T0?probe():await server("prep",KEY);D=d;dif=d.t-Date.now();gut=Date.now()}
   catch(e){if(/^Kein Zugang/.test(e.message)){$("liste").innerHTML='<p class="leer">Kein Zugang</p>';w=60000}else if(!gut)gut=Date.now()-60000,D=D||{o:[],f:[],n:0}}
   zeig();setTimeout(lade,w)}
 setInterval(zeig,5000);addEventListener("resize",zeig);
 // Bildschirm wach halten; ein Klick (kommt vom PC) blendet die Leiste vom Browser aus
 const wach=()=>{if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request("screen").catch(()=>{})};wach();document.addEventListener("visibilitychange",wach);
 document.addEventListener("click",()=>{const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{});wach()});
-lade();setTimeout(()=>location.reload(),6*3600000);
+lade();setTimeout(()=>location.reload(),20*3600000);
 </script>
 </body></html>
