@@ -66,7 +66,15 @@ const NOFOOD=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Co
 // 30.12. Ender: in 20 Minuten schafft die Kueche 5 Doener ODER 3 Doener + 1 Pizza oder 1 Pommes -> Doener 4 Min, Pizza/Pide/Pommes 8 Min. Gleiche Rechnung in Code.gs, Kunde.src.html, Kueche.html, Zubereiten.html
 const work1=n=>NOFOOD.test(n)||/^Baklava/.test(n)?0:/^(Freunde|Familien)-Menü/.test(n)?6:/^(Menü |Familienpizza)/.test(n)?4:/^(Pizza|Pide|Pommes|Kinder|Schüler-Menü)/.test(n)?2:1;
 // Reihenfolge: wer zuerst angefangen werden muss (fertig bis minus Arbeitszeit), steht oben - wie in der Mitarbeiter-App
-const start=o=>o.at-240000*o.l.reduce((s,l)=>{const w=work1(l.n);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*l.q},0);
+// 30.12. Ender: gleichzeitige Bestellungen zusammenrechnen. Jede so spaet wie moeglich, aber nie zwei auf einmal (d = muss fertig sein, w = Arbeit in ms).
+// Setzt s = spaetester Anfang. Bei gleicher Zeit faengt an, wer mehr Arbeit hat. Gleiche Rechnung in Kunde.src.html, Kueche.html, Zubereiten.html
+function planZeit(J){const R=J.filter(j=>j.w>0),L=R.map(j=>j.w),iv=[];let t=Infinity,cur=-1;J.forEach(j=>j.s=j.d);
+  for(;;){let m=-Infinity,p=-1;R.forEach((j,i)=>{if(L[i]>0&&j.d>m)m=j.d});if(m===-Infinity)return iv;if(m<t)t=m;
+    R.forEach((j,i)=>{if(L[i]>0&&j.d>=t&&(p<0||L[i]<L[p]||(L[i]===L[p]&&p!==cur)))p=i});
+    let n=-Infinity;R.forEach((j,i)=>{if(L[i]>0&&j.d<t&&j.d>n)n=j.d});
+    const x=Math.min(L[p],t-n);iv.push([t-x,t]);L[p]-=x;t-=x;R[p].s=t;cur=p}}
+const ang=o=>o.l.some(l=>l.done)?1:0;
+function planen(O){const J=O.map(o=>({o,d:o.at,w:240000*o.l.reduce((s,l)=>{const w=l.done?0:work1(l.n);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*l.q},0)}));planZeit(J);J.forEach(j=>j.o.s=j.s)}
 const jetzt=()=>Date.now()+dif;
 async function server(fn,...args){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
   try{const r=await fetch(window.DELI_API,{method:"POST",credentials:"omit",signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}),d=await r.json();if(!d.ok)throw new Error(d.e);return d.r}finally{clearTimeout(t)}}
@@ -93,7 +101,7 @@ function zeig(){
   F.style.gridTemplateColumns=`repeat(${c},1fr)`;F.style.fontSize=`min(${h*.7}vh,${21/c*.42}vw)`;F.innerHTML=f.map(x=>`<b style="height:${h}vh">${x}</b>`).join("")}
 async function lade(){let w=5000;
   if(T0&&Date.now()-T0>900000)T0=0;
-  try{const d=T0?probe():await server("prep",KEY);d.o.sort((a,b)=>start(a)-start(b)||a.at-b.at);D=d;dif=d.t-Date.now();gut=Date.now()}
+  try{const d=T0?probe():await server("prep",KEY);planen(d.o);d.o.sort((a,b)=>ang(b)-ang(a)||a.s-b.s||a.at-b.at);D=d;dif=d.t-Date.now();gut=Date.now()}
   catch(e){if(/^Kein Zugang/.test(e.message)){$("liste").innerHTML='<p class="leer">Kein Zugang</p>';w=60000}else if(!gut)gut=Date.now()-60000,D=D||{o:[],f:[],n:0}}
   zeig();setTimeout(lade,w)}
 setInterval(zeig,5000);addEventListener("resize",zeig);
