@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><script>window.DELI_API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec";window.DELI_STAFF=1;window.DELI_TEL_URL="https://delikebapundpizzahaus-cloud.github.io/telefon-h3w8pz51vd/";window.DELI_PRODUCTS=[["Menü",["Menü Pizza","Menü Pide","Familien-Menü","Freunde-Menü","Kinder-Menü","Schüler-Menü"]],["Kebap",["Kebap M 120 g","Kebap L 160 g","Kebap XL 200 g","Jumbo Kebap"]],["Yufka",["Yufka M 140 g","Yufka L 180 g","Yufka XL 220 g","Deli Spezial"]],["Schüler",["Schüler Kebap","Schüler Yufka","Schüler Box mit Pommes"]],["Kebapbox",["Box Scheibenfleisch","Box Hähnchen","Box Hackfleisch","Box gemischt"]],["Teller",["Teller mit Salat","Teller Pommes + Salat","Teller Reis + Salat"]],["Pide",["Pide Weichkäse","Pide Hackfleisch","Pide Hackfleisch + Käse","Pide Weichkäse + Spinat","Pide Weichkäse + Spinat + Ei","Pide Sucuk","Pide Kebap","Pide Extra-Zutat"]],["Pizza",["Pizza Margherita","Pizza Rindersalami","Pizza Putenschinken","Pizza Thunfisch + Zwiebeln","Pizza Pilze","Pizza Sucuk","Pizza Vegetarisch","Pizza Deli","Pizza Hawaii","Pizza Mix gemischt","Pizza 4 Jahreszeiten","Pizza Kebap","Familienpizza 60x40 cm"]],["Toast",["Toast Döner","Toast Sucuk","Toast Vegetarisch"]],["Lahmacun",["Lahmacun Standard","Nur Lahmacun","Lahmacun mit Fleisch 100 g","Lahmacun mit Fleisch 160 g"]],["Seele",["Seele Weichkäse + Spinat","Seele Weichkäse","Seele Scheibenfleisch + Zwiebeln","Seele Hackfleisch + Zwiebeln","Seele Hähnchen + Zwiebeln"]],["Vegetarisch",["Falafel im Yufka","Falafel im Brot","Falafelbox","Falafelteller","Vegetarisch im Brot","Vegetarisch Yufka"]],["Pommes",["Pommes"]],["Salat",["Gemischter Salat + Fladenbrot","Thunfisch Salat + Fladenbrot","Nuggets Salat + Fladenbrot"]],["Nuggets",["Nuggets Box","Nuggets Teller"]],["Kinder",["Kinder Kebapbox + Pommes + Tetrapak","Kinder Nuggets (3) + Pommes"]],["Extras",["Extra Käse","Ketchup oder Mayo","Grillgemüse","Brot","Soße im Behälter"]],["Baklava",["Baklava"]],["Getränke",["Cola","Cola Zero","Fanta","Mezzo Mix","Paulaner","Paulaner Zero","Uludağ","Cockta","Red Bull","Ayran","Wasser still","Wasser mit Gas","Jana Eistee","Orangenlimonade 0,5","Cola Mix 0,5","Tetrapak"]]]</script><link rel="icon" type="image/png" sizes="32x32" href="/icons/mitarbeiter-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/mitarbeiter-192.png"><link rel="apple-touch-icon" href="/icons/mitarbeiter-apple-180.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="DELI Mitarbeiter"><meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="only light"><style>:root{color-scheme:only light}</style>
+<title>DELI Küche · Online-Bestellungen</title>
+<style>
+/* 25.12. Ender: Hintergrund weiss statt schwarz */:root{--bg:#ffffff;--surface:#f3f4f5;--fg:#111111;--muted:#55595d;--line:#c4c9cd;--accent:#111111;--ok:#0a7a3a;--ok-soft:#e3f4e7;--warn:#111111;--warn-soft:#eceef0;--late:#b3261e;--late-soft:#fbe6e4;--paper:#ffffff;--ink:#1d1a18}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:12px 16px 40px}
+button{font:inherit;color:inherit;cursor:pointer}
+h1{margin:0;font:700 26px "Arial Narrow",Arial,sans-serif}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.top .sp{flex:1}
+.st{font-size:13px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:700}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.tel{background:#3a3e42;border-color:#3a3e42;color:#fff;text-decoration:none}
+.telp{display:inline-block;background:#3a3e42;color:#fff;border-radius:999px;padding:2px 8px;font:800 12px system-ui,sans-serif;margin-left:6px;vertical-align:middle}
+.btn.green{background:#0a7a3a;border-color:#0a7a3a;color:#fff}
+.btn.red{background:var(--late-soft);border-color:var(--late);color:var(--late)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px}
+.panel b{font-size:14px}
+.outs{display:flex;gap:8px;flex-wrap:wrap}
+.outs button{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:700}
+.outs button[aria-pressed="true"]{border-color:var(--late);background:var(--late-soft);color:var(--late)}
+.outs.waits button{min-width:86px;font-size:17px}
+.nextp{background:#0a7a3a;color:#fff;font-weight:800;font-size:15px;letter-spacing:.5px;padding:4px 10px;border-radius:8px;margin-bottom:6px;display:inline-block}
+.time small.fb{display:block;font-size:12px;font-weight:700;opacity:.8;text-align:right}
+.outs.waits button[aria-pressed="true"]{border-color:#0a7a3a;background:#0a7a3a;color:#fff}
+.loadrow{display:flex;gap:6px;flex-wrap:wrap;font-size:14px}
+.loadrow span{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg)}
+.loadrow span.full{border-color:var(--late);background:var(--late-soft);color:var(--late);font-weight:700}
+.loadrow span.mid{border-color:#43474b;background:#43474b;color:#fff;font-weight:700}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col h2{margin:0 0 8px;font:700 22px "Arial Narrow",Arial,sans-serif;display:flex;gap:8px;align-items:center}
+.col h2 .n{background:var(--line);border-radius:999px;padding:0 10px;font-size:18px}
+.tk{background:var(--paper);color:var(--ink);border-radius:6px;padding:12px;margin-bottom:10px;display:grid;gap:8px;border:1px solid #9aa0a6;border-left:8px solid #9aa0a6;font-family:ui-monospace,Consolas,monospace;font-size:15px}
+.tk.new{border-left-color:#d40000;animation:flash 1s ease-in-out 6}
+.tk.work{border-left-color:#111}
+.tk.ready{border-left-color:#2e6b3c}
+.tk.late{box-shadow:0 0 0 3px #b3261e inset}
+@keyframes flash{50%{background:#e3e5e7}}
+.th{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.no{font:700 34px "Arial Narrow",Arial,sans-serif;line-height:1}
+.time{text-align:right}
+.time b{display:block;font:700 28px "Arial Narrow",Arial,sans-serif;line-height:1}
+.pill{display:inline-block;font:700 12px system-ui,sans-serif;border-radius:999px;padding:2px 8px;background:#e8eaec}
+.pill.late{background:#f9dedb;color:#b3261e}.pill.soon{background:#111;color:#fff}
+.who{font-family:system-ui,sans-serif}.kd{margin-top:3px;font:700 14px/1.3 system-ui,sans-serif;color:#0a7a3a}.kd.neu{color:#111}.kd.neu b{display:inline-block;background:#111;color:#fff;border-radius:6px;padding:1px 8px}
+.lines{border-top:1px dashed #ccc;border-bottom:1px dashed #ccc;padding:6px 0;display:grid;gap:6px}
+.ln b{font-size:16px}
+.bl{display:block;font-weight:800;font-size:16px}
+/* Kräftige Schriftfarben, damit Mitarbeiter auf einen Blick sehen: grün = mit allem, rot = Soße, blau = ohne/nur */
+/* 08.12. Ender: mit allem gruen, ohne rot, Sosse blau */.bl.all{color:#00a32e}.bl.sa{color:#0060df}.bl.no{color:#e00000}.bl.nur{color:#111;text-decoration:underline}.bl.ex{color:#1d1a18}.bl.pom{color:#111;font-weight:800}/* 25.12. Ender: Sosse im Becher weiss auf schwarz */.bl.cup{width:fit-content;background:#111;color:#fff;border-radius:6px;padding:3px 8px;margin:2px 0}
+.ln{position:relative}
+.rm{float:right;border:1px solid #b3261e;background:#fff;color:#b3261e;border-radius:8px;padding:6px 10px;font:700 13px system-ui,sans-serif}
+.rm.armed{background:#b3261e;color:#fff}
+.rm.less{border-color:#111;color:#111;margin-right:8px}.rm.less.armed{background:#111;color:#fff}.nt.back{font-weight:800}
+.ln.gone b{text-decoration:line-through;color:#999}
+.gtag{font:800 12px system-ui,sans-serif;color:#b3261e}
+.nt{color:#a00000;font-family:system-ui,sans-serif;font-weight:700}#bonPrint{display:none}@media print{@page{size:80mm auto;margin:3mm}body>*{display:none!important}#bonPrint{display:block!important;width:72mm;font:13px/1.3 monospace;color:#000}#bonPrint .big{font-size:22px;font-weight:800}#bonPrint hr{border:0;border-top:1px dashed #000}#bonPrint .mid{font-size:17px;font-weight:700}#bonPrint .slip{break-before:page;page-break-before:always}}.liefp{display:inline-block;background:#0a7a3a;color:#fff;border-radius:999px;padding:2px 8px;font:800 12px system-ui,sans-serif;margin-left:6px;vertical-align:middle}.adr{background:#e7f6ec;color:#0a5a2b;border-radius:8px;padding:8px 10px;font:800 17px system-ui,sans-serif;margin:6px 0}
+.ft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.acts{display:flex;gap:6px;flex-wrap:wrap;font-family:system-ui,sans-serif}
+.acts button{border:1px solid #bbb;background:#fff;color:#1d1a18;border-radius:8px;padding:10px 14px;font-weight:700}
+.acts button.main{background:#1d1a18;color:#fff;border-color:#1d1a18;font-size:17px}
+.acts button.cx{border-color:#b3261e;color:#b3261e}
+.empty{color:var(--muted)}
+.dlg-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.dlg{background:var(--surface);border-radius:14px;padding:16px;max-width:460px;width:100%;display:grid;gap:10px}
+.dlg h3{margin:0;font-size:20px}
+.dlg .rs{display:grid;gap:8px}
+.dlg .rs button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px;text-align:left;font-weight:700}
+.dlg input{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+[hidden]{display:none!important}
+/* 06.12. Ender: Monitor von weitem lesbar -> "Groß"-Ansicht (auf großen Bildschirmen automatisch an) */
+.bigonly{display:none}
+body.big .bigonly{display:inline-block}
+body.big .top{zoom:1.2}
+body.big .panel.cfgp{display:none}
+body.big.showcfg .panel.cfgp{display:grid}
+body.big .cols{zoom:1.6;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.7fr)}
+body.big .col h2{font-size:26px}
+/* 13.12. Ender: Stempelkarte + Angebot */
+.btn.stb{}
+.dlg.wide{max-width:560px}
+.dlg input.ph{font-size:26px;padding:12px;letter-spacing:1px}
+.dlg textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-height:90px}
+.scard{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.scard span{aspect-ratio:1;border-radius:50%;border:2px solid #0a7a3a;display:grid;place-items:center;font-weight:800;color:#0a7a3a;font-size:14px}
+.scard span.on{background:#0a7a3a;color:#fff}
+.sbig{font:700 30px "Arial Narrow",Arial,sans-serif}
+.sadd{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.sadd button{border:2px solid #0a7a3a;background:var(--bg);border-radius:10px;padding:14px 4px;font-weight:800;font-size:20px;color:#0a7a3a}
+/* 14.12. Ender (Handy): nichts darf rechts aus dem Bild laufen, Stempel-Knopf unter dem Betrag */
+#sDlg .dlg{max-height:100%;overflow-y:auto;overflow-x:hidden;box-sizing:border-box}
+#sDlg .dlg>*,#sBody>*{min-width:0;max-width:100%;box-sizing:border-box}
+#sDlg input,#sDlg button{box-sizing:border-box;max-width:100%}
+#sBody{display:grid;gap:10px;min-width:0}
+#sDlg .sadd button:not(:disabled){background:#0a7a3a;color:#fff}
+#sDlg .sadd button:disabled{opacity:.5}
+@media (max-width:560px){.dlg-bg{padding:8px}.scard{grid-template-columns:repeat(5,1fr)}.sbig{font-size:24px}.sred{font-size:17px}}
+.sred{border:0;background:#0a7a3a;color:#fff;border-radius:10px;padding:14px;font-weight:800;font-size:19px}
+.sred:disabled{opacity:.35}
+.smsg{font-weight:700;color:var(--ok)}.smsg.e{color:var(--late)}
+.slog{font-size:13px;color:var(--muted)}
+/* 22.12. Ender: Haken pro Artikel, Zeit aendern, Maps/Anrufen, Auto-Druck */
+.ck{float:left;width:40px;height:40px;margin:0 10px 4px 0;border:3px solid #8b9095;border-radius:8px;background:#fff;color:#0a7a3a;font-size:28px;font-weight:900;line-height:32px;text-align:center;padding:0;cursor:pointer}
+.ln.done .ck{background:#0a7a3a;border-color:#0a7a3a;color:#fff}
+.ln.done{background:#e3f4e7;border-radius:8px}
+.ln.done{opacity:.75}
+.ln::after{content:"";display:block;clear:both}
+.lnc{font-size:13px;font-weight:700;color:#0a7a3a;margin-top:2px}
+.acts button.tbtn{background:#fff;border:2px solid #111;color:#111;font-weight:800}
+a.lk{color:inherit;text-decoration:underline;font-weight:800}
+.tmv{display:inline-block;background:#e8eaec;color:#111;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800;margin-top:2px}
+#tBtns button{font-size:20px;font-weight:800;min-width:90px}
+/* 24.12. Ender: Abholung und Lieferung getrennt */
+.views{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.views button{flex:1;min-width:150px;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;font-weight:800;font-size:19px}
+.views button[aria-pressed="true"]{background:#111;border-color:#111;color:#fff}
+.views button[data-view="liefer"][aria-pressed="true"]{background:#0a7a3a;border-color:#0a7a3a;color:#fff}
+.area{border:2px solid #111;border-radius:14px;margin-bottom:16px;overflow:hidden}
+.area>h2{margin:0;padding:8px 14px;background:#111;color:#fff;font:800 24px system-ui,sans-serif;display:flex;gap:10px;align-items:center}
+.area.liefer{border-color:#0a7a3a}.area.liefer>h2{background:#0a7a3a;color:#fff}
+.area>.cols,.area>.empty{padding:10px 12px 2px;margin:0}.area>.empty{padding-bottom:12px}
+.col h2 .n{color:inherit}
+.drv{background:#0a7a3a;color:#fff;border-radius:8px;padding:8px 10px;font:800 17px system-ui,sans-serif}
+#fDlg .dlg{max-height:100%;overflow-y:auto}#fList,#fStat{display:grid;gap:8px}
+.fd{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}.fd b{font-size:19px;overflow-wrap:anywhere}
+.fd small{display:block;color:var(--muted);font-size:14px}.fd .big{font:800 26px system-ui,sans-serif}
+.frow{display:flex;gap:8px}.frow input{flex:1;min-width:0}.frow button{border:0;border-radius:10px;background:#111;color:#fff;padding:10px 14px;font-weight:800}
+#fDlg .acts button.main{background:#0a7a3a;border-color:#0a7a3a;font-size:16px}
+.dlg input.pin{-webkit-text-security:disc}
+.dlg .lnk{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;word-break:break-all;user-select:all}
+/* 25.12. Ender: Kunden-Anzeige in der Kueche (weisser Bildschirm nur mit Nummern) */#eDlg{padding:0;background:#fff}#eF{width:100%;height:100%;border:0;display:block}#cust{position:fixed;inset:0;z-index:40;background:#fff}#custF{width:100%;height:100%;border:0;display:block}#custBack{position:absolute;left:14px;bottom:14px;border:1px solid #c4c9cd;background:#f3f4f5;color:#55595d;border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}#custBack.hot{background:#111;border-color:#111;color:#fff}body.cust{overflow:hidden}
+/* 28.12. Ender: Monitor zum Zubereiten - links was gemacht werden muss (ohne Name, Telefon, Adresse, Preis), rechts fertige Nummern. Angenommen wird am Tablet. */
+#mon{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 30vw;color:#111;font-family:system-ui,"Segoe UI",Arial,sans-serif}#mon section{min-width:0;min-height:0;display:flex;flex-direction:column;padding:2vh 1.4vw}#mon h2{margin:0 0 1.4vh;font-size:min(5.4vh,3.2vw);font-weight:900;line-height:1.1}
+#monR{border-left:3px solid #111}#monR h2{color:#0a7a3a}#monR h2 small{display:block;font-size:.5em;color:#555;font-weight:700}#monF{flex:1;min-height:0;display:grid;gap:1.4vh 1vw;align-content:start}#monF b{display:grid;place-items:center;background:#0a7a3a;color:#fff;border-radius:1.6vh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#monL{flex:1;min-height:0;overflow:hidden;column-gap:1vw;column-fill:auto;font-size:var(--z,24px)}.mk{break-inside:avoid;border:2px solid #111;border-radius:.5em;margin:0 0 .6em;overflow:hidden;background:#fff}.mk.late{border-color:#b3261e}.mk .mh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.5em;padding:.2em .55em;background:#111;color:#fff;font-weight:900;font-size:1.12em}.mk.li .mh{background:#0a7a3a}.mk.late .mh{background:#b3261e}.mh small{font-size:.55em;font-weight:800}.mh span{white-space:nowrap}#mon .bl.no{font:inherit;font-weight:800;font-size:.92em}
+.ml{padding:.3em .55em;border-top:1px solid #ccc}.ml b{font-size:1.08em}.ml .bl{font-size:.92em}.ml.done{background:#e3f4e7;color:#0a7a3a}.mnt{padding:.3em .55em;border-top:1px solid #ccc;color:#a00000;font-weight:800}#monM{font-weight:900;font-size:3vh;line-height:44px;min-height:48px;padding-left:max(210px,12vw)}#monL .empty{font-size:3.4vh}
+/* 25.12. Ender: geteilt - links Kueche (ohne Namen/Telefon/Adresse), rechts Kunden-Anzeige */
+body.split{padding-right:calc(36vw + 16px)}body.split #cust{left:auto;width:36vw;border-left:3px solid #111;z-index:8}body.split #custBack{display:none}
+body.split .dlg-bg,body.split #mDlg{right:36vw}
+body.split .bigonly{display:inline-block}body.split .panel.cfgp{display:none}body.split.showcfg .panel.cfgp{display:grid}
+body.split .top,body.big.split .top{zoom:1}body.split .btn{padding:9px 11px;font-size:15px}
+body.split .cols{gap:8px}body.big.split .cols{zoom:1.12;grid-template-columns:repeat(3,minmax(0,1fr))}
+body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
+.priv{border:1px solid #111;background:#fff;color:#111;border-radius:8px;padding:6px 10px;margin-top:6px;font:700 14px system-ui,sans-serif}
+@media (max-width:1500px){body.split .cols,body.big.split .cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){body.split{padding-right:16px;padding-bottom:calc(42vh + 16px)}body.split #cust{top:auto;left:0;width:100%;height:42vh;border-left:0;border-top:3px solid #111}body.split .dlg-bg,body.split #mDlg{right:0;bottom:42vh}}
+.rb{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:2px solid #0a7a3a;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:800;font-size:17px}.rb.bad{border-color:var(--late);color:var(--late)}.drv.wait{background:#fff;color:#111;border:2px solid #111}.drv.none{background:var(--late-soft);color:var(--late);border:2px solid var(--late)}#fRep{display:grid;gap:8px}
+/* 29.12. Ender: jeder wichtige Knopf eigene Farbe */.btn.cfgb,.btn.cfgb.on,.btn.cfgb.hasout{background:#c21a1a;border-color:#c21a1a;color:#fff}#custOpen{background:#6a35a8;border-color:#6a35a8;color:#fff}#stampOpen{background:#007a8a;border-color:#007a8a;color:#fff}.btn.cfgb.on,#custOpen.on{box-shadow:inset 0 0 0 3px #fff}
+/* 28.12. Ender: Anruf auch in der Kueche */#anBox{position:sticky;top:0;z-index:7}#anBox .an{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;background:#e6f4ea;border:2px solid #0a7a3a;border-radius:12px;color:#111}#anBox .an>div{flex:1;min-width:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere}#anBox b{font-size:22px}#anBox small{display:block;font-size:15px;color:#333}#anBox button{flex:none;min-height:50px;border-radius:10px;font-weight:800;font-size:17px;padding:0 18px;border:0;background:#0a7a3a;color:#fff}#anBox button.w{background:#fff;color:#111;border:2px solid #999;padding:0 14px}@media (max-width:560px){#anBox .an{flex-wrap:wrap}#anBox .an>div{flex-basis:100%}#anBox button:not(.w){flex:1}}
+/* 25.12. Ender: Telefonzeichen + Blau (wie das Symbol der Telefon-App) */
+.hoerer{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23fff%27 d=%27M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z%27/%3E%3C/svg%3E") center/contain no-repeat}
+#ladOpen{background:#c65200;border-color:#c65200;color:#fff}.th .wop{display:inline-block;background:#111;color:#fff;border-radius:999px;padding:2px 8px;font:800 12px system-ui,sans-serif;margin-left:6px;vertical-align:middle}.nt.kas{background:#fde2e2;border-radius:8px;padding:8px 10px;font-size:17px}
+#telOpen{background:#1f66c1;border-color:#1f66c1;color:#fff}.th .telp{background:#1f66c1;color:#fff}
+.moped{display:inline-block;width:1.52em;height:1em;vertical-align:-.15em;background:url("data:image/png;base64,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") center/contain no-repeat}.bag{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M23 25v-7a9 9 0 0 1 18 0v7' fill='none' stroke='%237a4a22' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M11 23h42l-3 37H14z' fill='%23c4915c'/%3E%3Cpath d='M11 23h42l-.5 6h-41z' fill='%23a5713f'/%3E%3Ccircle cx='23' cy='26' r='2' fill='%237a4a22'/%3E%3Ccircle cx='41' cy='26' r='2' fill='%237a4a22'/%3E%3C/svg%3E") center/contain no-repeat}.msgs{margin:8px 0;display:flex;flex-direction:column;gap:6px}.msgs .m{padding:8px 10px;border-radius:10px;font-size:16px;max-width:92%}.msgs .k{background:#eceeef;align-self:flex-end}.msgs .c{background:#fff;border:2px solid #111;align-self:flex-start;font-weight:700}.msgs small{display:block;font-weight:400;color:#555;font-size:12px}.newmsg{background:#d40000;color:#fff;border-radius:8px;padding:2px 8px;font-size:13px;margin-left:6px}#mDlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}#mDlg[hidden]{display:none}#mDlg .box{background:#fff;border-radius:14px;padding:16px;width:min(520px,94vw);display:flex;flex-direction:column;gap:10px}#mDlg .q{display:flex;flex-wrap:wrap;gap:6px}#mDlg .box{color:#111}#mDlg .q button{font-size:15px;padding:8px 10px;background:#f2f3f4;color:#111;border:1px solid #9aa0a6;border-radius:8px;text-align:left;cursor:pointer}#mDlg textarea{font-size:17px;padding:8px;border-radius:8px;border:1px solid #999}#mDlg .row{display:flex;gap:8px;justify-content:flex-end}.moped,.bag{background:currentColor!important;display:inline-block;height:1em;vertical-align:-.15em}.moped{width:1.52em;-webkit-mask:url("data:image/png;base64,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") center/contain no-repeat;mask:url("data:image/png;base64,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") center/contain no-repeat}.bag{width:1.05em;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M23 25v-7a9 9 0 0 1 18 0v7' fill='none' stroke='%23000' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M11 25h42l-3 35H14z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M23 25v-7a9 9 0 0 1 18 0v7' fill='none' stroke='%23000' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M11 25h42l-3 35H14z'/%3E%3C/svg%3E") center/contain no-repeat}body.monfix #custBack{display:none}
+/* 30.12. Ender: Mitarbeiter-App - nur was gemacht werden muss, antippen = fertig. Weiss, Schwarz, ein Gruen; Rot nur bei "ohne" und "zu spaet" */
+#staff{display:none}
+@media screen{body.staff{padding:12px}body.staff>*:not(#staff):not(script){display:none!important}body.staff #staff{display:block}}
+.sh1{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.sh1 h1{font:900 30px system-ui,sans-serif}.sh1 .sp{flex:1}.sh1 .neuw{background:#111;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;font-size:18px}
+#sL{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:12px;align-items:start}
+.sk{border:3px solid #111;border-radius:14px;overflow:hidden;background:#fff}.sk.go{border-color:#2f6b1f}
+.sk .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111;color:#fff;padding:8px 14px;font:900 28px/1.15 system-ui,sans-serif}.sk.go .hd{background:#2f6b1f}
+.sk .hd small{font-size:15px;font-weight:800}.sk .hd div{white-space:nowrap}.sk .an .zs{background:#b3261e;color:#fff;border-radius:6px;padding:0 8px}
+.sk .an{display:flex;justify-content:space-between;gap:8px;padding:7px 14px;font-weight:900;font-size:19px;border-bottom:1px solid #ccc}.sk.go .an{color:#2f6b1f}
+.sk .z{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #ccc;padding:13px 14px;font:800 22px/1.25 system-ui,sans-serif;color:#111;touch-action:manipulation}
+.sk .z i{flex:none;width:44px;height:44px;border:3px solid #6b6f73;border-radius:9px;display:grid;place-items:center;font:900 30px/1 system-ui,sans-serif;color:#fff}
+.sk .z.done{background:#eef4ec;color:#55595d}.sk .z.done i{background:#2f6b1f;border-color:#2f6b1f}.sk .z.done .bl{display:none}
+.sk .z .bl{font:800 18px/1.25 system-ui,sans-serif}.sk .hin{padding:9px 14px;font-weight:800;font-size:18px;border-bottom:1px solid #ccc}
+.sk .alles{display:block;width:100%;border:0;background:#2f6b1f;color:#fff;padding:18px;font:900 24px system-ui,sans-serif}
+</style></head><body>
+<div id="staff"><div class="sh1"><h1>Zubereiten</h1><span class="sp"></span><span class="neuw" id="sN0" hidden></span></div><div id="sL"></div></div>
+<div id="mDlg" hidden><div class="box"><b id="mT">Nachricht an den Kunden</b><div class="q" id="mQ"></div><textarea id="mIn" rows="3" maxlength="300" placeholder="Text für den Kunden …"></textarea><div id="mMsg" style="font-size:14px;color:#444">Der Kunde sieht die Nachricht auf seiner Bestellseite und kann antworten.</div><div class="row"><button class="btn" id="mNo" style="background:#e6e6e6;color:#111">Abbrechen</button><button class="btn green" id="mOk">Senden</button></div></div></div>
+<div class="top"><h1>DELI Küche · Online</h1><span class="st" id="sync">Verbinde …</span><span class="sp"></span>
+  <button class="btn" id="sound">Ton einschalten</button>
+  <button class="btn" id="kind">Ton: Klingel</button>
+  <button class="btn" id="pause">Online-Bestellung pausieren</button>
+  <button class="btn" id="deliv"><i class="moped"></i> Lieferung …</button>
+  <button class="btn" id="showDone">Abgeholt anzeigen</button>
+  <button class="btn" id="autoPr">Auto-Druck: aus</button>
+   <button class="btn" id="slipBtn">Zettel beim Haken: aus</button>
+  <button class="btn" id="custOpen">Kunden-Anzeige</button>
+  <button class="btn" id="telOpen"><i class="hoerer"></i> Telefon-Bestellung</button>
+   <button class="btn" id="ladOpen" hidden>Laden-Bestellung</button>
+  <button class="btn" id="mitOpen" hidden style="background:#111;border-color:#111;color:#fff">Mitarbeiter-App</button>
+  <button class="btn" id="drvOpen"><i class="moped"></i> Fahrer-App</button>
+  <button class="btn stb" id="stampOpen">Stempel</button>
+  <button class="btn" id="offerOpen">Angebot</button>
+  <button class="btn" id="payOpen">Online-Zahlung</button>
+  <button class="btn cfgb bigonly" id="cfgBtn">Aus / Wartezeit</button>
+  <button class="btn" id="bigBtn">Schrift: Groß</button></div>
+<div id="anBox" role="status"></div>
+<div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus). Um 21 Uhr ist alles von selbst wieder an.</b><div class="outs" id="outs"></div><b style="display:block;margin-top:12px">Getränke</b><div class="outs" id="outsG"></div></div>
+<div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
+  <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
+<div id="eDlg" class="dlg-bg" hidden><iframe id="eF" title="Bestellung ändern"></iframe><button id="eZu" class="tbtn" hidden style="position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:#fff;color:#111;font-size:20px;padding:16px 26px">Zurück zur Küche</button></div>
+<div id="cust" hidden><iframe id="custF" title="Kunden-Anzeige"></iframe><div id="mon" hidden><section><h2>Zubereiten</h2><div id="monL"></div><div id="monM"></div></section><section id="monR"><h2>Fertig zum Abholen<small>Ready for pick-up</small></h2><div id="monF"></div></section></div><button id="custBack">Küche</button></div>
+<div class="dlg-bg" id="pDlg" hidden><div class="dlg">
+  <h3 id="pT">Online-Zahlung</h3>
+  <div id="pTxt"></div>
+  <input id="pKey" class="pin" autocomplete="off" placeholder="SumUp-Schlüssel (sup_sk_…)" hidden>
+  <div class="nt" id="pMsg" role="status"></div>
+  <div class="acts"><button class="main" id="pOk"></button><button id="pNo">Abbrechen</button></div>
+</div></div>
+<div class="dlg-bg" id="cuDlg" hidden><div class="dlg">
+  <h3>Kunden-Anzeige</h3>
+  <div class="rs"><button data-cu="teil">Geteilt<br><small>links Küche ohne Namen, rechts Nummern für Kunden</small></button>
+  <button data-cu="voll">Ganzer Bildschirm<br><small>nur Nummern für Kunden</small></button>
+  <button data-cu="koch">Zubereiten + Fertig<br><small>ganzer Bildschirm: links was gemacht werden muss, rechts fertige Nummern. Annehmen am Tablet</small></button>
+  <button data-cu="aus">Aus<br><small>nur Küche, mit Namen und Telefon</small></button></div>
+  <div class="acts"><button id="cuNo">Abbrechen</button></div>
+</div></div>
+<div id="repBox" hidden></div><div class="views" id="views"></div>
+<div id="areas"></div>
+<section class="col" id="doneCol" hidden style="margin-top:12px"><h2>Abgeholt / Storniert</h2><div id="cDone"></div></section>
+<div class="dlg-bg" id="dlg" hidden><div class="dlg">
+  <h3 id="dlgT">Bestellung stornieren</h3>
+  <div class="rs" id="reasons"></div>
+  <input id="ownReason" placeholder="Anderer Grund (optional)" maxlength="120">
+  <div class="acts"><button class="cx" id="dlgOk">Stornieren</button><button id="dlgNo">Abbrechen</button></div>
+</div></div>
+<div class="dlg-bg" id="tDlg" hidden><div class="dlg">
+  <h3 id="tT">Zeit ändern</h3>
+  <div id="tNow"></div>
+  <div class="rs" id="tBtns"></div>
+  <label style="font-weight:700">Oder Uhrzeit eintippen: <input id="tIn" type="time" style="font-size:22px;padding:6px 10px;border-radius:8px"></label>
+  <div class="nt" id="tMsg" style="color:var(--warn)"></div>
+  <div class="acts"><button class="sred" id="tOk">Speichern</button><button id="tNo">Abbrechen</button></div>
+</div></div>
+<div class="dlg-bg" id="fDlg" hidden><div class="dlg">
+  <h3><i class="moped"></i> Fahrer-App</h3>
+  <div>Jeder Fahrer bekommt seinen eigenen Link und sieht nur Lieferungen.</div>
+  <div id="fList"></div>
+  <div class="frow"><input id="fName" maxlength="24" autocomplete="off" placeholder="Name vom neuen Fahrer"><button id="fAdd">Hinzufügen</button></div>
+  <div class="nt" id="fMsg" role="status"></div>
+  <div class="lnk" id="fLink" hidden></div>
+  <div class="frow"><input id="fPin" class="pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN"><button id="fStars">Sterne ansehen</button></div>
+  <div class="acts"><button id="fBoss">Chef-Link an Ender schicken</button></div>
+  <div id="fStat"></div>
+  <h3>Tagesberichte</h3><div id="fRep"></div>
+  <div class="acts"><button id="fNo">Schließen</button></div>
+</div></div>
+<div class="dlg-bg" id="dDlg" hidden><div class="dlg">
+  <h3><i class="moped"></i> Lieferung ausschalten?</h3>
+  <div>Kunden können dann nur noch abholen.</div>
+  <div class="nt" id="dOpen" style="color:var(--warn)"></div>
+  <div class="rs"><button data-doff="heute">Nur heute aus<br><small>geht morgen von selbst wieder an</small></button>
+  <button data-doff="immer">Aus, bis ich wieder einschalte</button></div>
+  <div class="acts"><button id="dNo">Abbrechen</button></div>
+</div></div>
+<div class="dlg-bg" id="sDlg" hidden><div class="dlg wide">
+  <h3>Stempelkarte</h3>
+  <div>Kunde sagt seine Handynummer → eintippen → <b>Suchen</b>. Dann den <b>Betrag vom Bon</b> eintippen → <b>Stempel geben</b>. 1 Stempel je volle 10 € (z. B. 34,50 € = 3 Stempel).</div>
+  <input class="ph" id="sPh" type="tel" inputmode="tel" placeholder="0171 1234567" maxlength="30" autocomplete="off">
+  <div class="acts"><button class="sred" id="sFind" style="min-width:160px">Suchen</button><button id="sClose">Schließen</button></div>
+  <div id="sBody"></div>
+</div></div>
+<div class="dlg-bg" id="oDlg" hidden><div class="dlg wide">
+  <h3>Angebot für Kunden</h3>
+  <div>Steht oben auf der Bestellseite und auf der Stempelkarte. Leer lassen + Speichern = kein Angebot.</div>
+  <textarea id="oTxt" maxlength="300" placeholder="z. B. Diese Woche: Toast-Döner + Ayran nur 9 €"></textarea>
+  <label>Gültig bis (optional) <input id="oUntil" type="date"></label>
+  <div class="smsg" id="oMsg"></div>
+  <div class="acts"><button class="sred" id="oSave">Speichern</button><button id="oClose">Schließen</button></div>
+</div></div>
+<script>
+const KEY=(function(){try{return "<?= key ?>"}catch(e){return ""}})().replace(/^<\?.*\?>$/,"")||new URLSearchParams(location.search).get("k")||"test";
+const APPURL=window.DELI_TEL_URL||(function(){try{return "<?= url ?>"}catch(e){return ""}})().replace(/^<\?.*\?>$/,"")||"Kunde.html";
+const ING=["Salat","Tomate","Zwiebel","Rotkraut","Weißkraut","Rucola","Petersilie","Gurke","Schuss Zitrone"];
+const PFRE=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\))( · |$)/; // 24.12. Ender: Pfand 0,25 € steckt in line.add
+function bonLines(l){
+  const out=[];
+  if(l.cfg){const s=l.sauces||[];if(s.includes("Ohne Soße"))out.push(["no","OHNE SOSSE"]);else out.push(["sa","SOSSE: "+(s.length?s.join(", ").toUpperCase():"KEINE")])}
+  if(l.cfg==="full"){const ohne=l.ohne||[],have=ING.filter(x=>!ohne.includes(x));
+    if(!ohne.length)out.push(["all","MIT ALLEM"]);else if(!have.length)out.push(["no","KEINE ZUTATEN"]);
+    else if(ohne.length<=have.length){out.push(["all","MIT ALLEM"]);out.push(["no","OHNE "+ohne.join(", ").toUpperCase()])}
+    else out.push(["nur","NUR "+have.join(", ").toUpperCase()]);}
+  // 19.11. Ender: Pommes kommt in eine eigene Schale -> eigene Zeile, nicht unter EXTRA
+  // 29.12. Ender: Kebapteller mit / ohne Brot
+  const br=(l.extras||[]).find(x=>x==="mit Brot"||x==="ohne Brot");if(br)out.push([br==="mit Brot"?"all":"no",br.toUpperCase()]);
+  const ex=(l.extras||[]).filter(x=>x!=="Pommes"&&x!==br);
+  if(ex.length)out.push(["ex","EXTRA: "+ex.join(", ").toUpperCase()]);
+  if(l.cups&&l.cups.length)out.push(["cup","SOSSE IM BECHER: "+l.cups.join(", ").toUpperCase()]);
+  if((l.extras||[]).includes("Pommes"))out.push(["pom","+ POMMES IN EXTRA SCHALE"]);
+  if(!l.cfg&&Number(l.add)>0&&PFRE.test(l.name))out.push(["ex","INKL. "+eur(Number(l.add)*(l.qty||1))+" PFAND"]);
+  return out;
+}
+const $=id=>document.getElementById(id);
+const eur=n=>Number(n).toFixed(2).replace(".",",")+" €";
+const pad=n=>String(n).padStart(2,"0");
+const hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// 28.12. Ender: gleich sehen, ob der Kunde neu ist oder schon oefter bestellt hat (gleiche Telefonnummer)
+const kunde=o=>{const k=o.kd;if(!k)return"";if(!k.n)return`<div class="kd neu"><b>Neuer Kunde</b></div>`;
+  return`<div class="kd">${k.n>=4?"Stammkunde":"Schon Kunde"} · ${k.n+1}. Bestellung${k.l?` · schon ${k.l}× beliefert`:""} · zuletzt ${k.d.slice(8,10)}.${k.d.slice(5,7)}.</div>`};
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function server(fn,...a){return new Promise((res,rej)=>{
+  if(window.google&&google.script&&google.script.run){google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a);return}
+  if(window.DELI_API){fetch(window.DELI_API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args:a})})
+    .then(r=>r.json()).then(d=>d&&d.ok?res(d.r):rej(new Error((d&&d.e)||"Fehler"))).catch(()=>rej(new Error("Keine Verbindung")));return}
+  setTimeout(()=>{try{res(LOCAL[fn](...a))}catch(e){rej(e)}},200)})}
+// nur fuer die Vorschau ohne Server: gleiche Rechnung wie Code.gs (usedMap_)
+const NOFOOD=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Ayran|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\)|Tetrapak|Extra Käse|Ketchup oder Mayo|Grillgemüse|Brot|Ei|Soße im Behälter|Pide Extra-Zutat)( · |$)/;
+const openK=k=>{const d=new Date(k*900000),h=d.getDay()===0||d.getDay()===6?[720,1260]:[660,1260],m=d.getHours()*60+d.getMinutes();return m>=h[0]&&m<=h[1]-10};
+function placeSlots(used,ready,created,n,cap){const S=900000,s=Math.floor(ready/S),min=Math.min(s,Math.max(Math.ceil(created/S),s-Math.max(3,Math.ceil(n/cap))+1)),t=[];let left=n;
+  for(let k=s;k>=min&&left>0;k--){if(k<s&&!openK(k))continue;const f=cap-(used[k]||0);if(f>0){const x=Math.min(f,left);t.push([k,x]);left-=x}}return left>0?null:t}
+function localLoad(orders,cap){const used={};orders.filter(o=>o.status!=="storniert").sort((a,b)=>new Date(a.created)-new Date(b.created)).forEach(o=>{
+  const n=o.lines.filter(l=>!l.removed&&!NOFOOD.test(l.name)).reduce((s,l)=>s+l.qty,0);if(!n)return;const rd=new Date(o.pickup).getTime()-(o.mode==="liefer"?1200000:0);
+  (placeSlots(used,rd,new Date(o.created).getTime(),n,cap)||[[Math.floor(rd/900000),n]]).forEach(([k,c])=>used[k]=(used[k]||0)+c)});return used}
+const OUTDEF={"Scheibenfleisch":"Scheibe","Hähnchen":"Hähnchen","Hackfleisch":"Hack","Falafel":"Falafel","Pommes":"Pommes","Lahmacun":"Lahmacun","Pide":"Pide","Pizza":"Pizza","Seele":"Seele","Nuggets":"Nuggets"};
+const LOCAL={
+  calls(){return[]},
+  listOrders(){return LS.get("t_orders",[])},
+  setStatus(k,id,st,r){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o){o.status=st;o.reason=st==="storniert"?r||"":""}LS.set("t_orders",a);return true},
+  lessLine(k,id,i,w){const a=LS.get("t_orders",[]),o=a.find(x=>x.id===id),l=o&&o.lines[i];if(!l||l.qty!==w||l.qty<2)throw new Error("Die Menge wurde gerade schon geändert.");l.qty--;l.cut=(l.cut||0)+1;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0)+(o.fee||0);LS.set("t_orders",a);return true},
+  removeLine(k,id,i){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){o.lines[i].removed=true;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0);if(o.lines.every(l=>l.removed)){o.status="storniert";o.reason="Alle Artikel sind leider aus"}}LS.set("t_orders",a);return true},
+  setLineDone(k,id,i,d){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){if(d)o.lines[i].done=true;else delete o.lines[i].done}LS.set("t_orders",a);return true},
+  setPickup(k,id,iso){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o)o.pickup=new Date(iso).toISOString();LS.set("t_orders",a);return iso},
+  claimBon(k,id,f){const a=LS.get("t_claim",[]);if(f){LS.set("t_claim",a.filter(x=>x!==id));return true}if(a.includes(id))return false;LS.set("t_claim",a.concat(id));return true},
+  setOnlinePay(k,on){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.onlinePay=!!(on&&c.payKey);LS.set("t_cfg",c);return{on:c.onlinePay}},
+  setSumupKey(k,s){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});if(s){c.payKey=true;c.onlinePay=true}LS.set("t_cfg",c);return{on:!!c.onlinePay}},
+  getConfig(){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.cap=5;c.slot=900000;c.load=localLoad(LS.get("t_orders",[]),5);return c},
+  setSoldOut(k,l){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.soldOut=l;LS.set("t_cfg",c);return LOCAL.getConfig()},
+  setPaused(k,p){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.paused=p;LS.set("t_cfg",c);return LOCAL.getConfig()},
+  setWait(k,w){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.wait=w;LS.set("t_cfg",c);return LOCAL.getConfig()},
+  stampInfo(k,p){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});return{phone:d,stamps:s[d]||0,goal:10,known:d in s,name:"",log:[]}},
+  stampAdd(k,p,n,nm,eur){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});if(n!==-1){n=sN(eur);if(n<1)throw new Error("Unter 10 € gibt es keinen Stempel.")}s[d]=Math.max(0,(s[d]||0)+n);LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
+  stampRedeem(k,p){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});if((s[d]||0)<10)throw new Error("Noch nicht genug Stempel.");s[d]-=10;LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
+  setOffer(k,t,u){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.offer=t?{t,until:u}:null;LS.set("t_cfg",c);return LOCAL.getConfig()},
+  setDelivOff(k,m){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF}),d=new Date(Date.now()-144e5);c.delivOff=m==="heute"?d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()):m;LS.set("t_cfg",c);return LOCAL.getConfig()}
+};
+let paused=0;
+// 29.12. Ender: auch einzelne Getraenke aus. "#Name" = nur dieses Produkt, " · " = Sorte
+const DRINKS=["Cola","Cola Zero","Fanta","Mezzo Mix","Paulaner","Paulaner Zero","Uludağ","Cockta","Red Bull","Ayran","Wasser still","Wasser mit Gas","Jana Eistee · Pfirsich","Jana Eistee · Waldfrucht","Orangenlimonade 0,5","Cola Mix 0,5","Tetrapak · Zitrone","Tetrapak · Wassermelone","Tetrapak · Pfirsich"],outN=w=>w.replace(/^#/,"").replace(" · "," ");
+let orders=[],cfg={soldOut:[],paused:false,out:OUTDEF},seen=new Set(LS.get("k_seen",[])),soundOn=false,showDone=false,first=true,actx=null;
+// Ton laut, wird alle 5 Sek. wiederholt, solange eine Bestellung "Neu" ist. 3 Töne zur Auswahl (Knopf "Ton: …" wechselt + spielt vor)
+const SOUNDS=["Klingel","Schlicht","Glocke","Piepen"];
+let soundKind=SOUNDS.includes(LS.get("k_sound2",""))?LS.get("k_sound2",""):"Klingel",comp=null,announced=new Set();
+function tone(f,start,len,type,vol){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(comp);
+  g.gain.setValueAtTime(0.0001,start);g.gain.exponentialRampToValueAtTime(vol,start+.01);g.gain.exponentialRampToValueAtTime(.0001,start+len);o.start(start);o.stop(start+len+.05)}
+function playSound(kind){if(!actx)return;if(actx.state==="suspended")actx.resume();
+  if(!comp){comp=actx.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=4;const m=actx.createGain();m.gain.value=2.5;comp.connect(m);m.connect(actx.destination)}
+  const t=actx.currentTime+.02;
+  if(kind==="Klingel"){[[0,659.3],[.55,523.3],[1.3,659.3],[1.85,523.3]].forEach(([d,f])=>{tone(f,t+d,1.1,"sine",1);tone(f*2,t+d,.6,"sine",.35);tone(f*3,t+d,.3,"triangle",.2)})}
+  else if(kind==="Glocke"){[0,1.1].forEach(d=>[[1,1],[2.76,.5],[5.4,.25],[8.93,.12]].forEach(([r,v])=>tone(784*r,t+d,1.6/r+.3,"sine",v)))}
+  else if(kind==="Piepen"){[0,.25,.5].forEach(d=>tone(880,t+d,.2,"sine",1))}
+  else{[0,.7].forEach(d=>tone(880,t+d,.6,"sine",1))}}
+function beep(){if(soundOn)playSound(soundKind)}
+setInterval(()=>{if(soundOn&&orders.some(o=>o.status==="neu"&&!qrOffen(o)))beep()},5000);
+$("sound").onclick=()=>{soundOn=!soundOn;if(soundOn&&!actx)actx=new (window.AudioContext||window.webkitAudioContext)();$("sound").textContent=soundOn?"Ton an":"Ton einschalten";$("sound").classList.toggle("on",soundOn);if(soundOn)beep()};
+$("kind").textContent="Ton: "+soundKind;
+$("kind").onclick=()=>{soundKind=SOUNDS[(SOUNDS.indexOf(soundKind)+1)%SOUNDS.length];LS.set("k_sound2",soundKind);$("kind").textContent="Ton: "+soundKind;
+  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();playSound(soundKind)};
+// 06.12. Groß-Ansicht: Wahl pro Gerät gespeichert; ohne Wahl automatisch an ab 1400 px Breite
+let big=LS.get("k_big",null);if(big===null)big=window.innerWidth>=1400;
+function applyBig(){document.body.classList.toggle("big",big);$("bigBtn").textContent=big?"Schrift: Groß":"Schrift: Normal";$("bigBtn").classList.toggle("on",big)}
+applyBig();
+$("bigBtn").onclick=()=>{big=!big;LS.set("k_big",big);applyBig()};
+$("cfgBtn").onclick=()=>{document.body.classList.toggle("showcfg");$("cfgBtn").classList.toggle("on",document.body.classList.contains("showcfg"))};
+$("showDone").onclick=()=>{showDone=!showDone;$("showDone").classList.toggle("on",showDone);render()};
+// 23.12. Ender: Online bezahlen (SumUp) - geheimen Schluessel hier eintragen, leer = aus
+// 25.12. Ausschalten loescht den Schluessel nicht mehr: ein Tipp aus, ein Tipp wieder an
+$("payOpen").onclick=()=>{const on=!!cfg.onlinePay,has=!!cfg.payKey;$("pT").textContent=on?"Online-Zahlung ausschalten?":"Online-Zahlung einschalten?";
+  $("pTxt").textContent=on?"Kunden können dann nur noch bar oder mit Karte zahlen.":has?"Kunden können dann wieder online bezahlen.":"Einmal den geheimen Schlüssel von SumUp einfügen.";
+  $("pKey").hidden=on||has;$("pKey").value="";$("pMsg").textContent="";$("pOk").textContent=on?"Ausschalten":"Einschalten";$("pOk").disabled=false;$("pDlg").hidden=false};
+$("pNo").onclick=()=>{$("pDlg").hidden=true;$("pKey").value=""};
+$("pOk").onclick=async()=>{const on=!!cfg.onlinePay,has=!!cfg.payKey,v=$("pKey").value.trim();if(!on&&!has&&!v){$("pMsg").textContent="Bitte den Schlüssel einfügen.";return}
+  $("pOk").disabled=true;$("pMsg").textContent="Moment …";
+  try{if(on||has)await server("setOnlinePay",KEY,!on);else await server("setSumupKey",KEY,v);$("pKey").value="";$("pDlg").hidden=true;load()}
+  catch(e){$("pMsg").textContent=(e&&e.message)||"Hat nicht geklappt. Bitte nochmal."}$("pOk").disabled=false};
+$("pause").onclick=async()=>{cfg=await server("setPaused",KEY,!cfg.paused);renderCfg()};
+// 13.12. Ender: Lieferung jederzeit aus-/einschalten (Abholung laeuft weiter)
+async function setDeliv(m){$("dDlg").hidden=true;$("deliv").disabled=true;$("deliv").innerHTML="<i class=\"moped\"></i> Moment …";
+  try{cfg=await server("setDelivOff",KEY,m)}catch(e){alert("Hat nicht geklappt. Bitte nochmal tippen.")}
+  $("deliv").disabled=false;renderCfg()}
+$("deliv").onclick=()=>{if(cfg.delivOff){setDeliv("");return}
+  const n=orders.filter(o=>o.mode==="liefer"&&["neu","in Arbeit","fertig"].includes(o.status)).length;
+  $("dOpen").textContent=n?"Achtung: "+n+(n===1?" Lieferung ist":" Lieferungen sind")+" noch offen und "+(n===1?"bleibt":"bleiben")+" bestehen.":"";$("dDlg").hidden=false};
+$("dNo").onclick=()=>{$("dDlg").hidden=true};
+$("dDlg").onclick=e=>{const b=e.target.closest("[data-doff]");if(b)setDeliv(b.dataset.doff)};
+function renderCfg(){
+  $("payOpen").textContent=cfg.onlinePay?"Online-Zahlung AN":"Online-Zahlung aus";$("payOpen").classList.toggle("green",!!cfg.onlinePay);if(!$("deliv").disabled){$("deliv").innerHTML=cfg.delivOff?"<i class=\"moped\"></i> Lieferung AUS"+(cfg.delivOff==="immer"?"":" (nur heute)")+" – einschalten":"<i class=\"moped\"></i> Lieferung AN – ausschalten";
+    $("deliv").classList.toggle("red",!!cfg.delivOff);$("deliv").classList.toggle("green",!cfg.delivOff)}
+  const outB=(w,t)=>`<button data-out="${esc(w)}" aria-pressed="${cfg.soldOut.includes(w)}">${cfg.soldOut.includes(w)?"✕ ":""}${esc(t)}</button>`;
+  $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>outB(w,w)).join("");$("outsG").innerHTML=DRINKS.map(n=>outB("#"+n,outN("#"+n))).join("");
+  $("pause").textContent=cfg.paused?"PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
+  // 14.11. Ender: Wartezeit + Belegung pro 15 Minuten
+  const w=cfg.wait||20,cap=cfg.cap||5,S=cfg.slot||900000,L=cfg.load||{},now=Math.floor(Date.now()/S);
+  $("waits").innerHTML=WAITS.map(m=>`<button data-wait="${m}" aria-pressed="${m===w}">${WR(m)} Min</button>`).join("");
+  $("loadT").textContent="Belegt pro 15 Minuten (Essen ohne Getränke, höchstens "+cap+" – ist es voll, bekommt der Kunde automatisch eine spätere Zeit)";
+  let h="",c=0;for(let k=now;c<8&&k<now+400;k++){if(!openK(k))continue;c++;const u=L[k]||0,d=new Date(k*S);h+=`<span class="${u>=cap?"full":u>=cap-1?"mid":""}">${d.toDateString()===new Date().toDateString()?"":["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+" "}${hm(d)} · ${u}/${cap}${u>=cap?" voll":""}</span>`}
+  $("loadRow").innerHTML=h;
+  // Groß-Ansicht: was aus ist, steht direkt auf dem Knopf (Panel ist zugeklappt)
+  const so=cfg.soldOut||[];$("cfgBtn").textContent=so.length?"AUS: "+so.slice(0,5).map(outN).join(", ")+(so.length>5?" +"+(so.length-5):"")+" · Wartezeit "+WR(w)+" Min":"Aus / Wartezeit "+WR(w)+" Min";$("cfgBtn").classList.toggle("hasout",so.length>0);
+}
+const WAITS=[20,30,45,60];
+// 23.12. Ender: Wartezeit als Spanne anzeigen (20-30, 30-45, 45-60, 60-75)
+const WR=m=>m+"–"+({20:30,30:45,45:60,60:75}[m]||m+15);
+$("waits").onclick=async e=>{const b=e.target.closest("[data-wait]");if(!b)return;cfg.wait=+b.dataset.wait;renderCfg();cfg=await server("setWait",KEY,+b.dataset.wait);renderCfg()};
+// Schnell hintereinander tippen: immer nur ein Speichern gleichzeitig, der letzte Stand gewinnt
+let soWill=null,soLauf=false;
+$("outs").onclick=$("outsG").onclick=async e=>{const b=e.target.closest("[data-out]");if(!b)return;const w=b.dataset.out;
+  soWill=cfg.soldOut=cfg.soldOut.includes(w)?cfg.soldOut.filter(x=>x!==w):[...cfg.soldOut,w];renderCfg();if(soLauf)return;soLauf=true;
+  try{while(soWill){const l=soWill,c=await server("setSoldOut",KEY,l);if(soWill===l){soWill=null;cfg=c}}}catch(e){soWill=null;alert("Hat nicht geklappt. Bitte nochmal tippen.");try{cfg=await server("getConfig")}catch(e){}}
+  soLauf=false;renderCfg()};
+// 28.12. Ender: Bestellung im Laden: wo = hier essen / mitnehmen. qr = Kunde am eigenen Handy, zahlt erst an der Kasse
+const WO=o=>o.wo==="hier"?"HIER ESSEN":"MITNEHMEN",qrOffen=o=>o.src==="qr"&&o.pay==="kasse"&&o.status==="neu";
+// 29.12. Ender: nach einer Aenderung: rest = so viel fehlt noch (war schon bezahlt, ist jetzt teurer), chgAt = Zeit der letzten Aenderung
+// hat = so viel hat der Kunde bisher bezahlt (dif = Unterschied, der schon kassiert oder zurueckgegeben ist)
+const hat=o=>Math.round((o.paid+(o.dif||0))*100)/100,rest=o=>o.paid&&o.status!=="storniert"?Math.max(0,Math.round((o.total-hat(o))*100)/100):0,chgAt=o=>Math.max(0,...o.lines.map(l=>Number(l.chg)||0));
+const payT=o=>o.pay==="online"?(rest(o)?"ONLINE BEZAHLT, NOCH "+eur(rest(o))+" KASSIEREN":"ONLINE BEZAHLT – nichts kassieren"):o.pay==="kasse"?(qrOffen(o)?"NOCH NICHT BEZAHLT":rest(o)?"KASSE: SCHON "+eur(hat(o))+" BEZAHLT? DANN NOCH "+eur(rest(o)):"Zahlung an der Kasse"):(o.pay==="karte"?"KARTE":"BAR")+" "+(o.mode==="liefer"?"bei Lieferung":"bei Abholung");
+// 13.11. Bon drucken: Tablet (Android) -> Epson-App "TM Print Assistant" -> TM-m30II; sonst normaler Druck (80 mm)
+function bonText(o){
+  const pk=new Date(o.pickup),L=[];
+  L.push(["big","Nr. "+o.no+(o.wo?"  "+WO(o):o.mode==="liefer"?"  LIEFERUNG":"  ABHOLUNG")]);
+  if(chgAt(o))L.push(["big","GEÄNDERT "+hm(new Date(chgAt(o)))]);
+  L.push(["b",o.wo?"Im Laden bestellt "+hm(new Date(o.created))+" Uhr":(o.mode==="liefer"?"Lieferung ca. ":"Abholung ")+hm(pk)+" Uhr"+(o.src==="tel"?"  (Telefon)":"")]);
+  if(!o.wo||o.phone)L.push(["",o.name+(o.phone?"  Tel. "+o.phone:"")]);
+  if(o.mode==="liefer")L.push(["big",o.address+(/,/.test(o.address)?"":", Echterdingen")]);
+  L.push(["hr",""]);
+  o.lines.filter(l=>!l.removed).forEach(l=>{L.push(["b",l.qty+"x "+l.name+"   "+eur(((Number(l.price)||0)+(Number(l.add)||0))*l.qty)]);bonLines(l).forEach(([c,t])=>L.push([c==="pom"?"b":"","   "+t]))});
+  L.push(["hr",""]);
+  if(o.note)L.push(["b","HINWEIS: "+o.note]);
+  if(o.fee)L.push(["","Liefergebühr "+eur(o.fee)]);
+  L.push(["big","SUMME "+eur(o.total)]);
+  L.push(["b",payT(o).replace("–","-")]);
+  return L;
+}
+// 25.12. Ender: Haken bei einem Essen gesetzt -> sofort der Zettel zum Drauflegen (3x Doener = 3 Zettel; Getraenke und lose Extras ohne Zettel). Schalter gilt nur fuer dieses Geraet.
+let slipsOn=LS.get("k_slips",false)===true,slFail=LS.get("k_slfail",[]);
+function setSlFail(id,on){slFail=slFail.filter(x=>x!==id);if(on)slFail.push(id);LS.set("k_slfail",slFail.slice(-50))}
+// Haken gesetzt: Zettel fuer diese Zeile. Auto-Druck an = direkt an den Drucker, sonst ueber die Druck-App
+async function lineSlip(o,i){
+  if(!slipsOn||!slipTexts(o,i).length)return;
+  if(!prDirect||!(autoPr||LS.get("k_direct",false)===true)){printBon(o.id,i);return}
+  const x=jobXML(o,i);let ok=false;
+  try{ok=await sendBon(x)}
+  catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(x)}catch(e2){}}}
+  if(!ok){setSlFail(o.id,true);beep();render()}}
+function applySlips(){$("slipBtn").textContent="Zettel beim Haken: "+(slipsOn?"AN":"aus");$("slipBtn").classList.toggle("on",slipsOn);$("slipBtn").classList.toggle("green",slipsOn)}
+applySlips();
+$("slipBtn").onclick=()=>{slipsOn=!slipsOn;LS.set("k_slips",slipsOn);applySlips()};
+// Umbruch nur zwischen Woertern (gross = 21 Zeichen je Zeile, sonst 42)
+function wrapT(t,n){const r=[];let z="";String(t).split(/\s+/).forEach(w=>{while(w.length>n){if(z){r.push(z);z=""}r.push(w.slice(0,n));w=w.slice(n)}if(!w)return;if(z&&(z+" "+w).length>n){r.push(z);z=w}else z=z?z+" "+w:w});if(z)r.push(z);return r}
+// i = nur diese Zeile, ohne i = alle Essen
+function slipTexts(o,i){
+  const food=o.lines.filter(l=>!l.removed&&!NOFOOD.test(l.name)),sum=food.reduce((a,l)=>a+(Number(l.qty)||1),0),out=[];let c=0;
+  food.forEach(l=>{for(let q=0;q<(Number(l.qty)||1);q++){c++;const L=[],add=(k,t)=>wrapT(t,k==="big"?21:42).forEach(x=>L.push([k,x]));
+    add("big","Nr. "+o.no+" "+(o.wo?WO(o):o.mode==="liefer"?"LIEFERUNG":"ABHOLUNG"));
+    add("b",o.wo?"Im Laden bestellt "+hm(new Date(o.created))+" Uhr":o.name+" - "+(o.mode==="liefer"?"ca. ":"")+hm(new Date(o.pickup))+" Uhr");
+    if(l.chg)add("mid","GEÄNDERT "+hm(new Date(l.chg)));
+    L.push(["hr",""]);add("big",l.name);bonLines(l).forEach(([k,t])=>add("mid",t));L.push(["hr",""]);
+    if(o.note)add("b","HINWEIS beachten, steht auf dem Bon");
+    add("b","Essen "+c+" von "+sum);if(typeof i!=="number"||o.lines[i]===l)out.push(L)}});
+  return out}
+const REVIEW_URL="https://g.page/r/CXRQeSHImx7VEBE/review";
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const XML0='<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="de"/><text smooth="true"/>';
+const slipXML=(o,i)=>slipTexts(o,i).map(L=>L.map(([k,t])=>k==="hr"?'<text dw="false" dh="false" em="false">------------------------------------------&#10;</text>':
+  '<text dw="'+(k==="big")+'" dh="'+(k!=="b")+'" em="true"/><text>'+xe(t)+'&#10;</text>').join("")+'<feed line="3"/><cut type="feed"/>').join("");
+// was: leer = Bon, "zettel" = alle Zettel, Zahl = Zettel fuer diese Zeile
+const isSlip=w=>w==="zettel"||typeof w==="number";
+function jobXML(o,was){return isSlip(was)?XML0+slipXML(o,was)+'</epos-print>':bonXML(o)}
+function bonXML(o){
+  let x=XML0;
+  bonText(o).forEach(([k,t])=>{
+    if(k==="hr"){x+='<text dw="false" dh="false" em="false">------------------------------------------&#10;</text>';return}
+    x+=k==="big"?'<text dw="true" dh="true" em="true"/>':k==="b"?'<text dw="false" dh="false" em="true"/>':'<text dw="false" dh="false" em="false"/>';
+    x+='<text>'+xe(t)+'&#10;</text>'});
+  // 14.11. Ender: QR "Bewerte uns bei Google" unten auf dem Bon
+  x+='<feed line="1"/><text align="center"/><text dw="false" dh="false" em="true"/><text>Hat\'s geschmeckt? Bewerte uns bei Google&#10;</text>'+
+    '<symbol type="qrcode_model_2" level="level_m" width="5">'+REVIEW_URL+'</symbol><text>&#10;Danke!&#10;</text><text align="left"/>';
+  return x+'<feed line="3"/><cut type="feed"/></epos-print>';
+}
+// 25.12. Auto-Druck am Tablet: Bon direkt an den Drucker im WLAN (Chrome oeffnet die Druck-App nur nach einem Tipp).
+// Das Tablet muss dem Drucker-Zertifikat vertrauen (EPSONB26417, installiert 25.12.).
+const PRN_URL="https://epsonb26417.local/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000";
+const isAndroid=/Android/i.test(navigator.userAgent);
+// 25.12. PC im Laden: auch direkt an den Drucker, sobald er beim Einschalten von Auto-Druck geantwortet hat (gilt nur fuer dieses Geraet)
+let prDirect=isAndroid||LS.get("k_direct",false)===true;
+let prFail=LS.get("k_prfail",[]);
+function setPrFail(id,on){prFail=prFail.filter(x=>x!==id);if(on)prFail.push(id);LS.set("k_prfail",prFail.slice(-50))}
+// Druckauftraege nacheinander schicken, nie zwei gleichzeitig
+let prChain=Promise.resolve();
+function sendBon(xml){const p=prChain.then(()=>sendRaw(xml));prChain=p.catch(()=>{});return p}
+async function sendRaw(xml){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
+  try{
+    const r=await fetch(PRN_URL,{method:"POST",headers:{"Content-Type":"text/xml; charset=utf-8"},signal:ac.signal,
+      body:'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'+xml+'</s:Body></s:Envelope>'});
+    return /<response[^>]*success="true"/.test(await r.text());
+  }finally{clearTimeout(t)}
+}
+async function autoBon(id,k){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  if(!prDirect){printBon(id);return}
+  let ok=false;
+  try{ok=await sendBon(bonXML(o))}
+  catch(e){if(e.name!=="AbortError"){await new Promise(r=>setTimeout(r,3000));try{ok=await sendBon(bonXML(o))}catch(e2){}}}
+  setPrFail(id,!ok);if(!ok){claimBon(k||id,true);beep();render()}
+}
+// 25.12. Auto-Druck auf PC UND Tablet an: nur das erste Geraet druckt. Keine Verbindung -> lieber drucken als gar kein Bon.
+async function claimBon(id,frei){try{return await server("claimBon",KEY,id,!!frei)!==false}catch(e){return true}}
+// k = Bestellung, nach einer Aenderung "Bestellung~Zeit": dann druckt der neue Bon auch genau einmal
+async function autoOnce(k){const id=k.split("~")[0];if(await claimBon(k)){if(k===id){const o=orders.find(x=>x.id===id);if(o&&chgAt(o))claimBon(id+"~"+chgAt(o))}await autoBon(id,k);return}
+  // anderes Geraet druckt; hat es dort nicht geklappt, uebernimmt dieses nach 1 Minute
+  setTimeout(async()=>{const o=orders.find(x=>x.id===id);if(autoPr&&o&&["neu","in Arbeit"].includes(o.status)&&await claimBon(k))autoBon(id,k)},60000)}
+function printBon(id,was){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  if(!isSlip(was)&&prFail.includes(id)){setPrFail(id,false);render()}
+  if(was==="zettel"&&slFail.includes(id)){setSlFail(id,false);render()}
+  if(/Android/i.test(navigator.userAgent)){
+    location.href="tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&cut=feed&fit-to-width=yes&paper-width=80&data="+encodeURIComponent(jobXML(o,was));
+    return}
+  if(prDirect){sendBon(jobXML(o,was)).catch(()=>false).then(ok=>{if(!ok){isSlip(was)?setSlFail(id,true):setPrFail(id,true);beep();render()}});return}
+  let el=$("bonPrint");if(!el){el=document.createElement("div");el.id="bonPrint";document.body.appendChild(el)}
+  const row=([k,t])=>k==="hr"?"<hr>":`<div class="${k==="big"||k==="mid"?k:""}" style="${k==="b"?"font-weight:700":""}">${esc(t)}</div>`;
+  el.innerHTML=isSlip(was)?slipTexts(o,was).map((L,i)=>`<div class="${i?"slip":""}">${L.map(row).join("")}</div>`).join(""):bonText(o).map(row).join("")+
+    '<div style="text-align:center;margin-top:8px;font-weight:700">Hat\'s geschmeckt? Bewerte uns bei Google<br><img src="/img/qr-bewerten.png" alt="" style="width:34mm;height:34mm"><br>Danke!</div>';
+  window.print();
+}
+// 22.12. Ender: Adresse fuer Google Maps (Route) und Bon
+const adrFull=o=>String(o.address||"")+(/,/.test(o.address||"")?"":", Echterdingen");
+// 14.11. Ender: Reihenfolge nach "Fertig bis" (Lieferung muss 20 Min vor der Lieferzeit fertig sein), bei gleicher Zeit wer zuerst bestellt hat
+const readyAt=o=>new Date(new Date(o.pickup).getTime()-(o.mode==="liefer"?1200000:0));
+// 30.12. Ender: in 20 Minuten schafft die Kueche 5 Doener ODER 3 Doener + 1 Pizza oder 1 Pommes -> Doener 4 Min, Pizza/Pide/Pommes 8 Min. Gleiche Rechnung in Code.gs, Kunde.src.html, Kueche.html, Zubereiten.html
+const work1=n=>NOFOOD.test(n)||/^Baklava/.test(n)?0:/^(Freunde|Familien)-Menü/.test(n)?6:/^(Menü |Familienpizza)/.test(n)?4:/^(Pizza|Pide|Pommes|Kinder|Schüler-Menü)/.test(n)?2:1;
+const workMin=o=>4*o.lines.filter(l=>!l.removed).reduce((s,l)=>{const w=work1(l.name);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*(Number(l.qty)||1)},0);
+// Reihenfolge ueberall: wer zuerst angefangen werden muss (fertig bis minus Arbeitszeit), kommt zuerst
+const startAt=o=>readyAt(o).getTime()-workMin(o)*60000;
+const byReady=(a,b)=>startAt(a)-startAt(b)||readyAt(a)-readyAt(b)||new Date(a.created)-new Date(b.created);
+const STAFF=!!window.DELI_STAFF;
+if(STAFF){document.body.classList.add("staff");const h=document.querySelector(".sh1");h.insertBefore($("sync"),h.querySelector(".sp"));h.append($("slipBtn"));
+  const wach=()=>{if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request("screen").catch(()=>{})};wach();document.addEventListener("visibilitychange",wach)}
+$("mitOpen").hidden=!window.DELI_MIT_URL||STAFF;$("mitOpen").onclick=()=>window.open(window.DELI_MIT_URL+"?k="+encodeURIComponent(KEY),"deli_mit");
+let staffAlt="";
+function staffR(){const n=orders.filter(o=>o.status==="neu"&&!qrOffen(o)).length,L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),t=Date.now();
+  $("sN0").hidden=!n;$("sN0").textContent=n+" neu – bitte am Haupttablet annehmen";
+  const h=L.map((o,k)=>{const r=readyAt(o),m=Math.ceil((r-t)/60000),s=startAt(o),li=o.mode==="liefer",act=o.lines.filter(l=>!l.removed),all=act.length>0&&act.every(l=>l.done),go=k===0||s<=t;
+    return `<article class="sk${go?" go":""}"><div class="hd"><div>Nr. ${o.no} <small>${li?"LIEFERUNG":o.wo?WO(o):"ABHOLUNG"}</small></div><div><small>bis</small> ${hm(r)}</div></div>
+    ${all?"":`<div class="an"><span>${go?"JETZT MACHEN":"Anfangen um "+hm(new Date(s))}</span>${m<90?`<span class="${r<t?"zs":""}">${m>0?"noch "+m+" Min":m<0?-m+" Min zu spät":"jetzt"}</span>`:""}</div>`}
+    ${o.lines.map((l,i)=>l.removed?`<div class="hin" style="color:#b3261e"><s>${l.qty}× ${esc(l.name)}</s> GESTRICHEN</div>`:`<button class="z${l.done?" done":""}" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-pressed="${!!l.done}"><i>${l.done?"✓":""}</i><span>${l.qty}× ${esc(l.name)}${l.chg?` <span class="gtag">${l.neu?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).filter(x=>!/PFAND/i.test(x[1])).map(([c,x])=>`<span class="bl ${c}">${esc(x)}</span>`).join("")}</span></button>`).join("")}
+    ${o.note?`<div class="hin">Hinweis: ${esc(o.note)}</div>`:""}
+    ${slFail.includes(o.id)?`<button class="z" style="color:#b3261e" data-print="${o.id}" data-was="zettel">Zettel nicht gedruckt – hier tippen</button>`:""}
+    ${all?`<button class="alles" data-id="${o.id}" data-to="fertig">Nr. ${o.no} ist fertig</button>`:""}</article>`}).join("")||'<p style="font-size:26px;color:#55595d">Gerade nichts zu tun.</p>';
+  if(h!==staffAlt){staffAlt=h;$("sL").innerHTML=h}}
+// 25.12. Ender: geteilter Bildschirm -> Kundendaten erst nach Antippen, 10 Sekunden lang
+let custM="aus",privId=null,privT=0;
+const hid=o=>custM!=="aus"&&privId!==o.id;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-priv]");if(!b)return;privId=b.dataset.priv;clearTimeout(privT);privT=setTimeout(()=>{privId=null;render()},10000);render()});
+// 28.12. Ender: online bezahlt und danach weniger geworden (1 weniger, gestrichen, storniert) -> so viel gehoert dem Kunden zurueck
+const backSum=o=>o.paid?Math.max(0,Math.round((hat(o)-(o.status==="storniert"?0:o.total))*100)/100):o.pay!=="online"?0:Math.round((o.lines.reduce((s,l)=>s+((Number(l.price)||0)+(Number(l.add)||0))*((l.removed||o.status==="storniert"?Number(l.qty)||0:0)+(Number(l.cut)||0)),0)+(o.status==="storniert"?Number(o.fee)||0:0))*100)/100;
+const RMT=x=>x.dataset.ls?"− 1 weniger":"✕ streichen";
+function ticket(o,first){
+  const pk=readyAt(o),mins=Math.round((pk-Date.now())/60000);
+  const cls=o.status==="neu"?"new":o.status==="in Arbeit"?"work":o.status==="fertig"?"ready":"";
+  const late=mins<0&&["neu","in Arbeit"].includes(o.status);
+  const pill=o.status==="storniert"?`<span class="pill late">storniert</span>`:o.status==="abgeholt"?`<span class="pill">abgeholt</span>`:late?`<span class="pill late">${-mins} Min drüber</span>`:mins<=10?`<span class="pill soon">in ${mins} Min</span>`:`<span class="pill">in ${mins} Min</span>`;
+  // 28.12. Ender: fertige Lieferung beendet der Fahrer in seiner App, die Küche nur mit Nachfrage ("Ohne App geliefert")
+  const lief=o.mode==="liefer"&&o.status==="fertig";
+  const next=lief?null:o.status==="neu"?["in Arbeit",qrOffen(o)?"Hat bezahlt · In Arbeit":"Annehmen · In Arbeit"]:o.status==="in Arbeit"?["fertig","Fertig"]:o.status==="fertig"&&o.wo?["abgeholt","Ausgegeben"]:o.status==="fertig"?["abgeholt","Abgeholt"+(o.pay!=="online"?" + kassiert":rest(o)?" + "+eur(rest(o))+" kassiert":" (schon bezahlt)")]:null;
+  const open=["neu","in Arbeit","fertig"].includes(o.status),act=o.lines.filter(l=>!l.removed),nDone=act.filter(l=>l.done).length;
+  return `<article class="tk ${cls}${late?" late":""}${!seen.has(o.id)&&o.status==="neu"?" new":""}">${first?`<div class="nextp">▶ ALS NÄCHSTES</div>`:""}
+  <div class="th"><div><div class="no">Nr. ${o.no}${newReply(o)?`<span class="newmsg">NEUE ANTWORT</span>`:""}${o.src==="tel"?`<span class="telp"><i class="hoerer"></i> TELEFON</span>`:""}${o.wo?`<span class="wop">${WO(o)}</span>`:""}${o.mode==="liefer"?`<span class="liefp"><i class="moped"></i> LIEFERUNG</span>`:""}</div><div class="who">${o.wo&&!o.phone?(o.src==="qr"?"Kunde am Handy":"Im Laden"):hid(o)?`<button class="priv" data-priv="${o.id}">Kunde zeigen</button>`:`${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">Tel. ${esc(o.phone)}</a>`:""}${kunde(o)}`}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb"><i class="moped"></i> Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
+  ${o.drv&&o.status==="fertig"?`<div class="drv"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} unterwegs seit ${hm(new Date(o.drv))}</div>`:o.drn&&["in Arbeit","fertig"].includes(o.status)?`<div class="drv wait"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} hat angenommen</div>`:o.nodrv===2||(o.nodrv&&!lief)?`<div class="drv none"><i class="moped"></i> ${o.nodrv===2?"Kein Fahrer hat Zeit":"Noch kein Fahrer"}</div>`:lief?`<div class="drv wait"><i class="moped"></i> Wartet auf Fahrer</div>`:""}
+  ${open&&chgAt(o)?`<div class="nt">Bestellung geändert um ${hm(new Date(chgAt(o)))} Uhr</div>`:""}
+  <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}${open&&l.qty>1?`<button class="rm less" data-ls="${o.id}" data-i="${i}" data-q="${l.qty}">− 1 weniger</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${l.cut?` <span class="gtag">GEÄNDERT: ${l.cut} weniger</span>`:""}${l.chg?` <span class="gtag">${l.neu?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
+  ${open&&act.length>1?`<div class="lnc" style="font-size:15px;color:${nDone===act.length?"#0a7a3a":"#444"}">${nDone} von ${act.length} fertig${nDone===act.length?" ✓ alles fertig":""}</div>`:""}
+  ${o.mode==="liefer"&&!hid(o)?`<div class="adr"><i class="moped"></i> <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(o.nav||adrFull(o))}">${esc(adrFull(o))} · Route</a></div>`:""}
+  ${prFail.includes(o.id)&&o.status!=="storniert"?`<div class="nt">Bon nicht gedruckt – bitte auf „Bon drucken“ tippen</div>`:""}
+  ${slFail.includes(o.id)&&o.status!=="storniert"?`<div class="nt">Zettel nicht gedruckt – bitte auf „Zettel drucken“ tippen</div>`:""}
+  ${o.note?`<div class="nt">Hinweis: ${hid(o)&&o.mode==="liefer"?"bitte „Kunde zeigen“ tippen":esc(o.note)}</div>`:""}
+  ${qrOffen(o)?`<div class="nt kas">Erst an der Kasse kassieren, dann zubereiten.</div>`:""}
+  ${o.reason?`<div class="nt">Storno: ${esc(o.reason)}</div>`:""}
+  ${(o.msgs||[]).length&&!hid(o)?`<div class="msgs">${o.msgs.map(m=>`<div class="m ${m.f}">${m.f==="c"?"Kunde: ":"Wir: "}${esc(m.t)}<small>${hm(new Date(m.at))} Uhr</small></div>`).join("")}</div>`:""}
+  <div class="ft"><b>${eur(o.total)}${o.fee?` (inkl. ${eur(o.fee)} Liefergebühr)`:""} · ${payT(o)}</b></div>
+  ${backSum(o)>0?`<div class="nt back">${o.pay==="online"?`Schon online bezahlt: ${eur(backSum(o))} in SumUp zurückgeben`:`Schon ${eur(hat(o))} an der Kasse bezahlt? Dann ${eur(backSum(o))} zurückgeben`}<br><button class="tbtn" data-dif="${o.id}" data-w="${-backSum(o)}">Zurückgegeben</button></div>`:""}
+  ${open&&rest(o)>0?`<div class="nt back">${o.pay==="online"?`Schon ${eur(hat(o))} bezahlt: noch ${eur(rest(o))} kassieren`:`Schon ${eur(hat(o))} an der Kasse bezahlt? Dann noch ${eur(rest(o))} kassieren`}${o.mode==="liefer"?"":`<br><button class="tbtn" data-dif="${o.id}" data-w="${rest(o)}">Kassiert</button>`}</div>`:""}
+  <div class="acts">${next?`<button class="main" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
+    ${open&&!o.drv?`<button class="tbtn" data-ed="${o.id}">Bestellung ändern</button>`:""}${open?`<button class="tbtn" data-tm="${o.id}">Zeit ändern</button>`:""}${(o.drn||o.drv)&&["in Arbeit","fertig"].includes(o.status)?`<button data-rel="${o.id}">Fahrer wechseln</button>`:""}${lief?`<button data-dlv="${o.id}">Ohne App geliefert</button>`:""}
+    ${o.src!=="tel"&&o.src!=="laden"&&o.status!=="storniert"?`<button data-msg="${o.id}">Nachricht</button>`:""}
+    ${["neu","in Arbeit","fertig"].includes(o.status)?`<button class="cx" data-cx="${o.id}">Stornieren</button>`:""}
+    ${o.status!=="storniert"?`<button data-print="${o.id}">Bon drucken</button>${act.some(l=>!NOFOOD.test(l.name))?`<button data-print="${o.id}" data-was="zettel">Zettel drucken</button>`:""}`:""}
+    ${["abgeholt","storniert"].includes(o.status)?(o.src==="qr"&&o.pay==="kasse"?`<button data-id="${o.id}" data-to="in Arbeit">${o.status==="storniert"?"Hat bezahlt · Zurückholen":"Zurückholen"}</button>`:`<button data-id="${o.id}" data-to="neu">Zurückholen</button>`):""}</div></article>`;
+}
+function render(){
+  if(STAFF){staffR();return}
+  // 24.12. Ender: Abholung und Lieferung in zwei getrennten Bereichen, "Als naechstes" gilt fuer das, was gerade zu sehen ist
+  const OPEN=["neu","in Arbeit","fertig"],isL=o=>o.mode==="liefer",live=orders.filter(o=>OPEN.includes(o.status));
+  const cnt={abhol:live.filter(o=>!isL(o)).length,liefer:live.filter(isL).length};
+  $("views").innerHTML=[["alle","Alle",live.length],["abhol","<i class=\"bag\"></i> Abholung",cnt.abhol],["liefer","<i class=\"moped\"></i> Lieferung",cnt.liefer]].map(([v,t,n])=>`<button data-view="${v}" aria-pressed="${view===v}">${t} · ${n}</button>`).join("");
+  const nx=live.filter(o=>o.status==="neu"&&!qrOffen(o)&&(view==="alle"||isL(o)===(view==="liefer"))).sort(byReady)[0];
+  $("areas").innerHTML=[["liefer","<i class=\"moped\"></i> LIEFERUNG","Keine offene Lieferung."],["abhol","<i class=\"bag\"></i> ABHOLUNG + LADEN","Keine offene Abholung."]].filter(([m])=>view==="alle"||view===m).map(([m,t,none])=>{
+    const l=live.filter(o=>isL(o)===(m==="liefer")).sort(byReady);
+    return `<section class="area ${m}"><h2>${t}</h2>`+(l.length?`<div class="cols">`+[["neu","Neu"],["in Arbeit","In Arbeit"],["fertig","Fertig"]].map(([s,h])=>{const x=l.filter(o=>o.status===s);
+      return `<section class="col"><h2>${h} <span class="n">${x.length}</span></h2>${x.map(o=>ticket(o,o===nx)).join("")||`<p class="empty">—</p>`}</section>`}).join("")+`</div>`:`<p class="empty">${none}</p>`)+`</section>`}).join("");
+  $("doneCol").hidden=!showDone;
+  if(showDone){const d=orders.filter(o=>["abgeholt","storniert"].includes(o.status));$("cDone").innerHTML=d.length?d.map(o=>ticket(o)).join(""):`<p class="empty">—</p>`}
+}
+let view=LS.get("k_view","alle");
+$("views").onclick=e=>{const b=e.target.closest("[data-view]");if(!b)return;view=b.dataset.view;LS.set("k_view",view);render()};
+// 24.12. Ender: mehrere Fahrer mit Namen, eigener Link, Sterne-Uebersicht (nur mit PIN)
+let drvs=[],drvBusy=false;
+const fSay=(t,bad)=>{$("fMsg").textContent=t;$("fMsg").style.color=bad?"var(--late)":"var(--ok)"};
+function fShow(r){drvs=r.l;$("fPin").placeholder=r.pin?"PIN":"Neue PIN ausdenken (4 bis 8 Zahlen)";
+  $("fList").innerHTML=drvs.map(d=>`<div class="fd"><b>${esc(d.n)}</b><div class="acts"><button class="main" data-fs="${esc(d.id)}">Link schicken</button><button data-ff="${esc(d.id)}">Neuer Link</button><button class="cx" data-fx="${esc(d.id)}">Entfernen</button></div></div>`).join("")||`<p class="empty">Noch kein Fahrer eingetragen.</p>`}
+async function fDo(o,done){if(drvBusy)return false;drvBusy=true;fSay("");$("fLink").hidden=true;
+  try{fShow(o?await server("saveDriver",KEY,o):await server("getDrivers",KEY));if(done)fSay(done);return true}
+  catch(e){fSay((e&&e.message)||"Hat nicht geklappt. Bitte nochmal.",true);return false}finally{drvBusy=false}}
+// 25.12. Ender: Telefon-Bestellung mit einem Tipp aus der Kueche
+$("telOpen").onclick=()=>window.open(APPURL+"?tel=1&k="+encodeURIComponent(KEY),"deli_tel");
+// 28.12. Ender: Bestellung im Laden (Mitarbeiter tippt)
+$("ladOpen").hidden=!window.DELI_LAD_URL;$("ladOpen").onclick=()=>window.open(window.DELI_LAD_URL+"?tel=1&k="+encodeURIComponent(KEY),"deli_lad");
+$("drvOpen").onclick=()=>{$("fDlg").hidden=false;$("fList").innerHTML="";$("fStat").innerHTML="";$("fPin").value="";$("fName").value="";fDo(null)};
+$("fNo").onclick=()=>{$("fDlg").hidden=true;$("fStat").innerHTML="";$("fPin").value=""};
+$("fAdd").onclick=async()=>{const n=$("fName").value.trim();if(!n){fSay("Bitte einen Namen eingeben.",true);return}if(await fDo({n},"✓ "+n+" ist eingetragen. Jetzt den Link schicken."))$("fName").value=""};
+$("fList").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const d=drvs.find(x=>x.id===(b.dataset.fs||b.dataset.ff||b.dataset.fx));if(!d)return;
+  if(b.dataset.ff){if(confirm("Neuer Link für "+d.n+"? Der alte Link geht dann nicht mehr."))fDo({id:d.id,fresh:true},"✓ Neuer Link für "+d.n+". Bitte schicken.");return}
+  if(b.dataset.fx){if(confirm(d.n+" entfernen? Der Link geht dann nicht mehr. Die Sterne bleiben gespeichert."))fDo({id:d.id,off:true},"✓ "+d.n+" ist entfernt.");return}
+  if(!window.DELI_DRIVER_URL){fSay("Die Fahrer-App ist noch nicht online.",true);return}
+  const url=window.DELI_DRIVER_URL+"?k="+d.k;
+  if(navigator.share){try{await navigator.share({title:"DELI Fahrer-App · "+d.n,url});return}catch(x){if(x&&x.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);fSay("✓ Link kopiert. Jetzt an "+d.n+" schicken.")}catch(x){$("fLink").textContent=url;$("fLink").hidden=false;fSay("Diesen Link an "+d.n+" schicken:")}};
+const stTxt=s=>s.c?"★ "+String(s.a.toFixed(1)).replace(".",",")+" von 5":"Noch keine Sterne",stCnt=s=>(s.c===1?"1 Bewertung":s.c+" Bewertungen")+" · "+(s.d===1?"1 Lieferung":s.d+" Lieferungen");
+$("fStars").onclick=async()=>{if(drvBusy)return;const pin=$("fPin").value.trim(),neu=$("fPin").placeholder!=="PIN";
+  if(!/^\d{4,8}$/.test(pin)){fSay("Die PIN hat 4 bis 8 Zahlen.",true);return}
+  if(neu&&!confirm("Diese PIN ab jetzt für Sterne und Chef-Ansicht benutzen? Bitte gut merken."))return;
+  drvBusy=true;fSay("");$("fStat").innerHTML="";
+  try{const l=await server("driverStats",KEY,pin);$("fPin").placeholder="PIN";if($("fDlg").hidden)return;
+    l.sort((a,b)=>b.on-a.on||b.m.a-a.m.a||b.m.c-a.m.c);
+    $("fStat").innerHTML=l.map(d=>`<div class="fd"><b>${esc(d.n)}${d.on?"":" (entfernt)"}</b><div class="big">${stTxt(d.m)}</div><small>Letzte 30 Tage: ${stCnt(d.m)}${d.m.c&&d.m.c<5?" – noch wenige, bitte abwarten":""}</small><small>Insgesamt: ${stTxt(d.all)} · ${stCnt(d.all)}</small></div>`).join("")||`<p class="empty">Noch kein Fahrer eingetragen.</p>`}
+  catch(e){fSay((e&&e.message)||"Hat nicht geklappt. Bitte nochmal.",true)}finally{drvBusy=false;$("fPin").value=""}};
+// 27.12. Ender: Chef-Ansicht - der Link geht nur per E-Mail an ihn, hier erscheint er nie
+$("fBoss").onclick=async()=>{if(drvBusy)return;const pin=$("fPin").value.trim(),neu=$("fPin").placeholder!=="PIN";
+  if(!/^\d{4,8}$/.test(pin)){fSay(neu?"Bitte oben zuerst eine PIN ausdenken (4 bis 8 Zahlen).":"Bitte oben zuerst die PIN eintippen.",true);$("fPin").focus();return}
+  if(neu&&!confirm("Diese PIN ab jetzt für Sterne und Chef-Ansicht benutzen? Bitte gut merken."))return;
+  drvBusy=true;fSay("Wird geschickt …");
+  try{await server("bossLink",KEY,pin);$("fPin").placeholder="PIN";fSay("✓ Der Link ist per E-Mail an Ender unterwegs.")}
+  catch(e){fSay((e&&e.message)||"Hat nicht geklappt. Bitte nochmal.",true)}finally{drvBusy=false;$("fPin").value=""}};
+let armedRm=null;
+document.addEventListener("click",async e=>{
+  // Artikel streichen: 1. Tippen = "Wirklich?", 2. Tippen = gestrichen
+  const rm=e.target.closest("[data-rm],[data-ls]");
+  if(rm){
+    const ls=rm.dataset.ls,k=(ls?"L"+ls:rm.dataset.rm)+"#"+rm.dataset.i;
+    if(armedRm!==k){armedRm=k;document.querySelectorAll(".rm.armed").forEach(x=>{x.classList.remove("armed");x.textContent=RMT(x)});rm.classList.add("armed");rm.textContent=ls?"Wirklich 1 weniger?":"Wirklich streichen?";paused=Date.now();return}
+    armedRm=null;rm.disabled=true;rm.textContent="…";
+    if(ls){try{await server("lessLine",KEY,ls,Number(rm.dataset.i),Number(rm.dataset.q))}catch(err){alert((err&&err.message)||"Hat nicht geklappt. Bitte nochmal tippen.")}paused=0;load();return}
+await server("removeLine",KEY,rm.dataset.rm,Number(rm.dataset.i));paused=0;load();return}
+  if(armedRm){armedRm=null;paused=0;render()}
+  const b=e.target.closest("[data-to]");
+  if(b){const id=b.dataset.id,n=Date.now();
+    // Doppeltipp darf nicht gleich den naechsten Knopf treffen (die Kachel aendert sich ja sofort)
+    if(n-tapAt<(id===tapId?1500:600))return;tapAt=n;tapId=id;
+    seen.add(id);LS.set("k_seen",[...seen]);paused=0;stSend(id,b.dataset.to);return}
+  const dl=e.target.closest("[data-dlv]");
+  if(dl){const o=orders.find(x=>x.id===dl.dataset.dlv);if(!o)return;
+    if(!confirm("Nr. "+o.no+": Ist das Essen wirklich schon beim Kunden?\n\n"+(o.pay!=="online"?"Geld kassiert?":rest(o)?"Online bezahlt, aber noch "+eur(rest(o))+" kassiert?":"Schon online bezahlt.")+" Danach ist die Lieferung in der Fahrer-App weg."))return;
+    stSend(o.id,"abgeholt");return}
+  const rl=e.target.closest("[data-rel]");if(rl){if(confirm("Lieferung wieder freigeben? Dann kann ein anderer Fahrer sie nehmen.")){rl.disabled=true;await server("releaseDriver",KEY,rl.dataset.rel);load()}return}
+  // 29.12. Unterschied nach einer Aenderung erledigt -> sonst zaehlt er bei der naechsten Aenderung nochmal
+  const df=e.target.closest("[data-dif]");if(df){const w=Number(df.dataset.w);if(!confirm(eur(Math.abs(w))+(w>0?" kassiert?":" zurückgegeben?")))return;
+    df.disabled=true;try{await server("settleDiff",KEY,df.dataset.dif,w)}catch(err){alert((err&&err.message)||"Hat nicht geklappt. Bitte nochmal tippen.")}paused=0;load();return}
+  const pr=e.target.closest("[data-print]");if(pr){printBon(pr.dataset.print,pr.dataset.was);return}
+  // 22.12. Haken pro Artikel: sofort sichtbar, dann an den Server (alle Geraete sehen ihn)
+  const ck=e.target.closest("[data-ck]");
+  if(ck){const o=orders.find(x=>x.id===ck.dataset.ck),i=Number(ck.dataset.i),d=ck.dataset.d==="1";if(!o||!o.lines[i])return;
+    // 30.12. schnell mehrere Haken: jeder bleibt stehen, bis der Server ihn hat; Doppeltipp auf dieselbe Zeile zaehlt einmal
+    const k=o.id+"#"+i,n=Date.now(),vor=ckP.get(k);if(vor&&n-vor.t<700)return;
+    const p={id:o.id,i,d,t:n,ok:0};if(STAFF){tapAt=n;tapId=o.id}
+    p.q=(vor?vor.q.catch(()=>{}):Promise.resolve()).then(()=>server("setLineDone",KEY,o.id,i,d));ckP.set(k,p);
+    if(d)o.lines[i].done=true;else delete o.lines[i].done;paused=0;render();
+    p.q.catch(()=>{});if(d)lineSlip(o,i);
+    try{await p.q;p.ok=Date.now()}
+    catch(err){if(ckP.get(k)===p){ckP.delete(k);const x=orders.find(y=>y.id===o.id);if(x&&x.lines[i]){if(d)delete x.lines[i].done;else x.lines[i].done=true}render()}alert("Haken hat nicht geklappt. Bitte nochmal tippen.")}
+    load();return}
+  const ed=e.target.closest("[data-ed]");if(ed){openEdit(ed.dataset.ed);return}
+  const mg=e.target.closest("[data-msg]");if(mg){openMsg(mg.dataset.msg);return}
+  const tm=e.target.closest("[data-tm]");if(tm){openTime(tm.dataset.tm);return}
+  const c=e.target.closest("[data-cx]");if(c)openCancel(c.dataset.cx);
+});
+// 29.12. Ender: Inhalt aendern, wenn der Kunde anruft oder es vor Ort sagt. Oeffnet die Kacheln der Telefon-App als Fenster; was = Stand, den die Kueche gerade sieht (zwei Geraete ueberschreiben sich nie)
+function openEdit(id){const o=orders.find(x=>x.id===id);if(!o)return;
+  LS.set("k_edit",{id:o.id,no:o.no,mode:o.mode,address:o.address,fee:o.fee||0,total:o.total,lines:o.lines,was:JSON.stringify(o.lines.map(({done,...l})=>l))});
+  $("eF").src=APPURL+"?tel=1&edit=1&k="+encodeURIComponent(KEY);$("eDlg").hidden=false;$("eZu").hidden=true;clearTimeout(eT);eT=setTimeout(()=>$("eZu").hidden=false,9000)}
+// eT: laedt das Fenster nicht (kein Internet), kommt nach 9 Sekunden ein Knopf zurueck, damit die Kueche nie verdeckt bleibt
+let eT=0;
+async function edZu(){clearTimeout(eT);$("eDlg").hidden=true;$("eF").src="about:blank";try{localStorage.removeItem("k_edit")}catch(x){}paused=0;await load()}
+$("eZu").onclick=edZu;
+addEventListener("message",async e=>{if(e.origin!==location.origin||!e.data||!e.data.deliEdit||$("eDlg").hidden)return;
+  if(e.data.deliEdit==="da"){clearTimeout(eT);$("eZu").hidden=true;return}await edZu()});
+// 22.12. Ender: Abhol-/Lieferzeit nach der Annahme aendern (Kunde sieht die neue Zeit auf seiner Seite)
+let tmId=null,tmOld=null,tmNew=null;
+function tmShow(){const o=orders.find(x=>x.id===tmId);if(!o)return;const w=o.mode==="liefer"?"Lieferung":"Abholung";
+  $("tNow").innerHTML=`Bisher: <b>${w} ${hm(tmOld)} Uhr</b>`+(tmNew&&tmNew.getTime()!==tmOld.getTime()?` → <b style="font-size:22px;color:var(--warn)">neu ${hm(tmNew)} Uhr</b>`:"");
+  $("tIn").value=tmNew?hm(tmNew):"";$("tOk").disabled=!tmNew||tmNew.getTime()===tmOld.getTime()}
+function openTime(id){const o=orders.find(x=>x.id===id);if(!o)return;tmId=id;tmOld=new Date(o.pickup);tmNew=null;
+  $("tT").innerHTML="Nr. "+o.no+" · "+(o.mode==="liefer"?"<i class=\"moped\"></i> Lieferzeit":"<i class=\"bag\"></i> Abholzeit")+" ändern";
+  $("tBtns").innerHTML=[-10,10,15,20,30,45].map(m=>`<button data-tadd="${m}">${m>0?"+":"−"}${Math.abs(m)} Min</button>`).join("");
+  $("tMsg").textContent="Der Kunde sieht die neue Zeit auf seiner Bestellseite. Bei Telefon-Bestellungen bitte anrufen.";
+  $("tDlg").hidden=false;tmShow()}
+$("tBtns").onclick=e=>{const b=e.target.closest("[data-tadd]");if(!b)return;tmNew=new Date((tmNew||tmOld).getTime()+Number(b.dataset.tadd)*60000);tmShow()};
+$("tIn").onchange=()=>{const v=$("tIn").value;if(!/^\d\d:\d\d$/.test(v))return;const d=new Date(tmOld);d.setHours(+v.slice(0,2),+v.slice(3,5),0,0);
+  if(d.getTime()<tmOld.getTime()-12*3600000)d.setDate(d.getDate()+1);tmNew=d;tmShow()};
+$("tNo").onclick=()=>{$("tDlg").hidden=true};
+$("tOk").onclick=async()=>{if(!tmNew)return;$("tOk").disabled=true;$("tMsg").textContent="Speichere …";
+  try{await server("setPickup",KEY,tmId,tmNew.toISOString());$("tDlg").hidden=true;load()}
+  catch(err){$("tMsg").textContent=(err&&err.message)||"Hat nicht geklappt. Bitte nochmal.";$("tOk").disabled=false}};
+// 23.12. Ender: Nachricht an den Kunden (nur ueber die Bestellseite), Kunde kann antworten
+let readMsgs=LS.get("k_readmsg",{}),mId=null,lastReplies={};
+const cReplies=o=>(o.msgs||[]).filter(m=>m.f==="c").length;
+const newReply=o=>cReplies(o)>(readMsgs[o.id]||0);
+function openMsg(id){const o=orders.find(x=>x.id===id);if(!o)return;mId=id;readMsgs[id]=cReplies(o);LS.set("k_readmsg",readMsgs);render();
+  $("mT").textContent=hid(o)?"Nachricht an Nr. "+o.no:"Nachricht an "+o.name+" (Nr. "+o.no+")";
+  const q=["Welche Soße möchtest du? Knoblauch, Cocktail, Joghurt oder scharf?","Das ist leider aus. Was möchtest du stattdessen?","Bitte ruf uns kurz an: 0711 44038178","Wir finden die Adresse nicht. Bitte genaue Beschreibung (Hausnummer, Klingel).","Wir sind gleich da!"];
+  $("mQ").innerHTML=q.map(x=>`<button data-mq="${esc(x)}">${esc(x)}</button>`).join("");
+  $("mIn").value="";$("mMsg").textContent="Der Kunde sieht die Nachricht auf seiner Bestellseite und kann antworten.";$("mOk").disabled=false;$("mDlg").hidden=false}
+$("mQ").onclick=e=>{const b=e.target.closest("[data-mq]");if(b)$("mIn").value=b.dataset.mq};
+$("mNo").onclick=()=>{$("mDlg").hidden=true};
+$("mOk").onclick=async()=>{const v=$("mIn").value.trim();if(!v){$("mMsg").textContent="Bitte Text eingeben oder oben antippen.";return}
+  $("mOk").disabled=true;$("mMsg").textContent="Sende …";
+  try{await server("sendMsg",KEY,mId,v);$("mDlg").hidden=true;load()}catch(err){$("mMsg").textContent=(err&&err.message)||"Hat nicht geklappt. Bitte nochmal.";$("mOk").disabled=false}};
+// Stornieren mit Grund (Kunde sieht den Grund sofort)
+let cxId=null,cxReason="";
+function openCancel(id){
+  cxId=id;cxReason="";const o=orders.find(x=>x.id===id);
+  $("dlgT").textContent="Nr. "+o.no+" stornieren – Grund für den Kunden:";
+  const rs=cfg.soldOut.map(w=>outN(w)+" ist leider aus").concat(["Scheibenfleisch ist leider aus","Hähnchen ist leider aus","Hackfleisch ist leider aus","Zu viel los, wir schaffen es nicht rechtzeitig"]);
+  $("reasons").innerHTML=[...new Set(rs)].map(r=>`<button data-r="${esc(r)}">${esc(r)}</button>`).join("");
+  $("ownReason").value="";$("dlg").hidden=false;
+}
+$("reasons").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;cxReason=b.dataset.r;[...$("reasons").children].forEach(x=>x.style.outline=x===b?"3px solid var(--accent)":"")};
+$("dlgNo").onclick=()=>{$("dlg").hidden=true};
+$("dlgOk").onclick=async()=>{const r=$("ownReason").value.trim()||cxReason;$("dlg").hidden=true;stSend(cxId,"storniert",r)};
+let autoPr=!!LS.get("k_autopr",false),printedIds=LS.get("k_printed",[]),prQueue=[],prBusy=false;
+function applyAutoPr(){$("autoPr").textContent=autoPr?"Auto-Druck: AN":"Auto-Druck: aus";$("autoPr").classList.toggle("on",autoPr);$("autoPr").classList.toggle("green",autoPr)}
+applyAutoPr();
+$("autoPr").onclick=async()=>{
+  // Einschalten: erst pruefen, ob der Drucker antwortet (dabei fragt Chrome einmal nach der Erlaubnis)
+  if(!autoPr){const b=$("autoPr");b.disabled=true;b.textContent="Suche Drucker …";let ok=false;
+    try{ok=await sendBon('<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"></epos-print>')}catch(e){}
+    b.disabled=false;if(!ok){applyAutoPr();alert("Drucker nicht gefunden. Ist er an und im gleichen WLAN wie dieses Gerät?");return}prDirect=true;LS.set("k_direct",true)}
+  autoPr=!autoPr;LS.set("k_autopr",autoPr);
+  // beim Einschalten: was schon da ist, nicht nochmal drucken
+  if(autoPr)orders.forEach(o=>{if(!qrOffen(o)&&!printedIds.includes(o.id))prMark(o)});LS.set("k_printed",printedIds.slice(-200));applyAutoPr()};
+async function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();try{await autoOnce(id)}catch(e){}setTimeout(()=>{prBusy=false;runPrQueue()},prDirect?500:6000)}
+const chgSeen=new Set();
+// Bon gemerkt: die Aenderung bis hierher steht schon drauf, sie druckt nicht noch einmal
+const prMark=x=>{printedIds.push(x.id);if(chgAt(x))printedIds.push(x.id+"~"+chgAt(x))};
+// 30.12. Ender: Tippen wirkt sofort, der Server folgt im Hintergrund. Klappt es nicht, springt die Bestellung zurueck und es kommt eine Meldung
+const pend=new Map(),ckP=new Map();let tapAt=0,tapId="";
+async function stSend(id,to,reason=""){
+  const o=orders.find(x=>x.id===id),alt=o?o.status:"",vor=pend.get(id),p={s:to,ok:0};
+  // gleiche Bestellung schnell nacheinander getippt: der Reihe nach senden, nie durcheinander
+  p.q=(vor?vor.q.catch(()=>{}):Promise.resolve()).then(()=>server("setStatus",KEY,id,to,reason));pend.set(id,p);
+  if(o){o.status=to;if(reason)o.reason=reason}render();custUp();
+  try{await p.q;p.ok=Date.now()}
+  catch(err){if(pend.get(id)===p){pend.delete(id);const x=orders.find(y=>y.id===id);if(x&&alt)x.status=alt;render();custUp()}alert("Nr. "+(o?o.no:"")+": Hat nicht geklappt. Bitte nochmal tippen.")}
+  load()}
+async function load(){
+  const t0=Date.now();
+  try{
+    const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);
+    const fresh=o.filter(x=>x.status==="neu"&&!announced.has(x.id));
+    fresh.forEach(x=>announced.add(x.id));
+    if(fresh.length&&!first)beep();
+    if(!first&&o.some(x=>cReplies(x)>(lastReplies[x.id]||0)))beep();o.forEach(x=>lastReplies[x.id]=cReplies(x));
+    const wasFirst=first;first=false;orders=o;if(!soLauf)cfg=c;renderCfg();
+    // 22.12. Auto-Druck: neue Bestellung -> Bon von selbst (nur auf diesem Geraet, wenn eingeschaltet; nie doppelt)
+    // 28.12. Kunde am Handy zahlt erst an der Kasse: Bon erst, wenn "Hat bezahlt" getippt ist
+    const qrPay=o.filter(x=>x.src==="qr"&&x.pay==="kasse"&&x.status==="in Arbeit"&&!printedIds.includes(x.id));
+    if(autoPr&&(!wasFirst||prDirect))fresh.filter(x=>!qrOffen(x)).concat(qrPay).forEach(x=>{if(!printedIds.includes(x.id)){prMark(x);prQueue.push(x.id)}});
+    else if(wasFirst)qrPay.forEach(prMark);
+    // 29.12. Bestellung geaendert -> neuer Bon von selbst (genau einmal) und Ton auf allen Geraeten
+    let neuChg=false;o.forEach(x=>{const c=chgAt(x),k=x.id+"~"+c;if(!c||c<Date.now()-6e5||!["neu","in Arbeit","fertig"].includes(x.status)||chgSeen.has(k))return;chgSeen.add(k);if(!wasFirst)neuChg=true;
+      if(autoPr&&!qrOffen(x)&&!printedIds.includes(k)&&!prQueue.includes(x.id)){printedIds.push(k);prQueue.push(k)}});if(neuChg)beep();
+    // gerade getippt, der Server weiss es noch nicht: der getippte Stand bleibt stehen
+    o.forEach(x=>{const p=pend.get(x.id);if(!p)return;if(p.ok&&t0>=p.ok)pend.delete(x.id);else x.status=p.s});
+    ckP.forEach((p,k)=>{if(p.ok&&t0>=p.ok){if(Date.now()-p.t>1000)ckP.delete(k);return}const x=o.find(y=>y.id===p.id);if(x&&x.lines[p.i]){if(p.d)x.lines[p.i].done=true;else delete x.lines[p.i].done}});
+    LS.set("k_printed",printedIds.slice(-200));runPrQueue();
+    if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}custUp();
+    $("sync").textContent="Live · zuletzt "+hm(new Date());
+  }catch(e){$("sync").textContent="Keine Verbindung – versuche weiter …";if(custM==="koch")$("monM").textContent="Keine Verbindung – bitte am Tablet schauen"}
+}
+// ---------- 25.12. Ender: Kunden-Anzeige. Die Kueche laeuft dahinter weiter (Ton, Auto-Druck). Bleibt nach Neustart an, damit Kunden keine Namen sehen ----------
+const CUST_URL="https://delikebapundpizzahaus-cloud.github.io/abholung/";
+function custShow(m){const was=custM;custM=m;privId=null;LS.set("k_cust",m);const on=m!=="aus",ko=m==="koch";if(!on||ko)$("custF").src="about:blank";else if(was==="aus"||was==="koch")$("custF").src=CUST_URL;$("cust").hidden=!on;$("custF").hidden=ko;$("mon").hidden=!ko;
+  document.body.classList.toggle("cust",m==="voll"||ko);document.body.classList.toggle("split",m==="teil");$("custOpen").classList.toggle("on",on);render();custUp();setTimeout(()=>{repShow();anShow()},0)}
+function custUp(){const n=orders.filter(o=>o.status==="neu").length,bad=orders.some(o=>["neu","in Arbeit","fertig"].includes(o.status)&&(prFail.includes(o.id)||slFail.includes(o.id)));
+  $("custBack").textContent=bad?"Küche · Drucker prüfen":n?"Küche · "+n+" neu":"Küche";$("custBack").classList.toggle("hot",bad||n>0);monUp()}
+addEventListener("resize",()=>monUp());
+// 28.12. Monitor: nur "In Arbeit" (am Tablet angenommen). Schrift wird kleiner, bis alles passt; der Rest wird gezaehlt, nie still weggelassen
+function monUp(){if(custM!=="koch")return;const L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),box=$("monL");
+  const card=o=>{const pk=readyAt(o),li=o.mode==="liefer";return `<div class="mk${li?" li":""}${pk<Date.now()?" late":""}"><div class="mh"><span>Nr. ${o.no} ${li?"<small>LIEFERUNG</small>":o.wo?`<small>${WO(o)}</small>`:""}</span><span><small>bis</small> ${hm(pk)}</span></div>${o.lines.filter(l=>!l.removed).map(l=>`<div class="ml${l.done?" done":""}"><b>${l.done?"✓ ":""}${l.qty}× ${esc(l.name)}</b>${l.chg?` <span class="gtag" style="font-size:.7em">${l.neu?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).filter(x=>!/PFAND/i.test(x[1])).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>`).join("")}${o.note?`<div class="mnt">Hinweis: ${li?"bitte am Tablet lesen":esc(o.note)}</div>`:""}</div>`};
+  $("monM").textContent="";
+  const fits=()=>box.scrollWidth<=box.clientWidth+2&&box.scrollHeight<=box.clientHeight+2;let n=L.length;
+  if(!n)box.innerHTML='<p class="empty">Gerade nichts zu tun.</p>';
+  else{const put=()=>{box.innerHTML=L.slice(0,n).map(card).join("")};put();let ok=false;for(const [z,c] of [[3.6,2],[3,2],[3,3],[2.5,3],[2.2,3],[2.2,4]]){box.style.setProperty("--z",z+"vh");box.style.columnCount=c;if(fits()){ok=true;break}}
+    while(!ok&&n>1){n--;put();$("monM").textContent="+ "+(L.length-n)+" weitere am Tablet";ok=fits()}}
+  const f=orders.filter(o=>o.status==="fertig"&&(o.mode||"abhol")==="abhol"&&new Date(o.pickup).getTime()>Date.now()-72e5).map(o=>Number(o.no)).sort((a,b)=>a-b),c=f.length<=4?1:f.length<=10?2:3,r=Math.max(4,Math.ceil(f.length/c)),h=(76-(r-1)*1.4)/r,F=$("monF");
+  F.style.gridTemplateColumns="repeat("+c+",1fr)";F.style.fontSize="min("+h*.7+"vh,"+26/c*.42+"vw)";F.innerHTML=f.map(x=>`<b style="height:${h}vh">${x}</b>`).join("")}
+$("custOpen").onclick=()=>{$("cuDlg").hidden=false};$("cuNo").onclick=()=>{$("cuDlg").hidden=true};
+$("cuDlg").onclick=e=>{const b=e.target.closest("[data-cu]");if(!b)return;$("cuDlg").hidden=true;const m=b.dataset.cu,el=document.documentElement;
+  if(m==="voll"||m==="koch"){if(custM!=="voll"&&custM!=="koch")LS.set("k_custb",custM);if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{})}
+  custShow(m)};
+$("custBack").onclick=()=>{custShow(LS.get("k_custb","teil")==="aus"?"aus":"teil");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+// 28.12. Ender: Adresse mit &monitor=1 = Bildschirm im Laden, startet immer mit "Zubereiten + Fertig", ohne Kuechen-Knopf
+const MONFIX=new URLSearchParams(location.search).get("monitor")==="1";document.body.classList.toggle("monfix",MONFIX);
+{const m=STAFF?false:MONFIX?"koch":LS.get("k_cust",false);if(m===true||m==="voll")custShow("voll");else if(m==="koch")custShow("koch");else if(m==="teil")custShow("teil")}
+load();setInterval(load,5000);
+// ---------- 28.12. Ender: Anruf-Anzeige wie in der Telefon-App. Nie, solange eine Kunden-Anzeige an ist (Nummer + Adresse). ----------
+let anrufe=[],anWeg=new Set(),anZ=0,anLauf=false,anHtml="";
+const nrS=p=>p.length>7?p.slice(0,4)+" "+p.slice(4).replace(/(\d{3})(?=\d{2})/g,"$1 "):p;
+const anAlt=ms=>ms<60000?"gerade eben":"vor "+Math.floor(ms/60000)+" Min.";
+function anShow(){const h=custM!=="aus"?"":anrufe.filter(c=>!anWeg.has(c.id)).slice(-3).reverse().map(c=>`<div class="an"><div>${c.n?`<b>${esc(c.n)}</b> · `:""}<b>${esc(nrS(c.p))}</b><small>Anruf ${anAlt(c.ago)}${c.k&&c.k.n?` · ${c.k.n>=5?"Stammkunde, ":""}${c.k.n} ${c.k.n===1?"Bestellung":"Bestellungen"}${c.k.l?`, ${c.k.l}× beliefert`:""}`:""}${c.a?" · "+esc(c.a+", "+c.o):c.n?"":c.d?" · neuer Kunde":" · Name wird gesucht"}</small></div><button data-an="${esc(c.id)}">Bestellung aufnehmen</button><button class="w" data-anweg="${esc(c.id)}" aria-label="Ausblenden">✕</button></div>`).join("");
+  if(h!==anHtml){anHtml=h;$("anBox").innerHTML=h}}
+async function anCheck(){if(custM!=="aus"){anrufe=[];anShow();return}if(anLauf||document.hidden)return;anLauf=true;
+  try{anrufe=await server("calls",KEY);anZ=0}catch(e){anZ=Math.min(anZ+1,10);if(anZ>2)anrufe=[]}
+  anLauf=false;anShow()}
+$("anBox").addEventListener("click",e=>{let b;if(b=e.target.closest("[data-anweg]")){anWeg.add(b.dataset.anweg);anShow();return}
+  if(!(b=e.target.closest("[data-an]")))return;anWeg.add(b.dataset.an);anShow();
+  // nur der Anhang hinter # aendert sich: eine schon offene Telefon-Bestellung laedt nicht neu, der Warenkorb bleibt
+  window.open(APPURL+"?tel=1&k="+encodeURIComponent(KEY)+"#an="+encodeURIComponent(b.dataset.an),"deli_tel")});
+if(window.DELI_API&&!STAFF){(function lauf(){anCheck().then(()=>setTimeout(lauf,anZ?Math.min(60000,4000*anZ*anZ):4000))})();document.addEventListener("visibilitychange",anCheck)}
+else window.ANRUF={set(l){anrufe=l.map(c=>({d:1,...c}));anShow()},cust:custShow,check:anCheck};
+// ---------- 27.12. Ender: Tagesbericht der Fahrer - Bon kommt von selbst (Auto-Druck) oder mit Knopf ----------
+let reps={r:[],miss:[]},repTried=new Set(),repBad=new Set(),repRun=new Set(),repAsk=new Set(),repN={};
+// Dieses Geraet merkt sich gedruckte Berichte, auch wenn die Meldung an den Server nicht durchkam
+const repOld=k=>LS.get("k_repdone",[]).includes(k);
+const dmy=d=>d.slice(8)+"."+d.slice(5,7)+".",repK=r=>r.id+"-"+r.rev;
+function repText(r){const L=[],add=(k,t)=>wrapT(t,k==="big"?21:42).forEach(x=>L.push([k,x])),z=(t,n,s)=>L.push(["b",(t+" ("+n+")").padEnd(28," ")+eur(s).padStart(14," ")]),y=(k,t,s)=>L.push([k,t.padEnd(28," ")+eur(s).padStart(14," ")]);
+  add("big","FAHRER-BERICHT");add("big",r.name);add("b","Tag "+dmy(r.day)+r.day.slice(0,4)+"  abgegeben "+hm(new Date(r.at))+" Uhr");L.push(["hr",""]);
+  add("b","Lieferungen: "+r.n);z("Bar",r.barN,r.bar);z("Karte",r.karteN,r.karte);z("Online bezahlt",r.onlineN,r.online);L.push(["hr",""]);
+  y("","Bar kassiert",r.bar);y("","Wechselgeld vom Laden",r.wechsel);y("b","Muss da sein",Math.round((r.bar+r.wechsel)*100)/100);y("b","Gezählt",r.gezaehlt);
+  add("big",r.diff===0?"STIMMT GENAU":(r.diff<0?"ES FEHLEN ":"ZU VIEL ")+eur(Math.abs(r.diff)));if(r.note)add("b","Bemerkung: "+r.note);L.push(["hr",""]);
+  L.push(["",""],["","Fahrer:  ______________________________"],["",""],["","Laden:   ______________________________"]);return L}
+const repXML=r=>XML0+repText(r).map(([k,t])=>k==="hr"?'<text dw="false" dh="false" em="false">------------------------------------------&#10;</text>':
+  '<text dw="'+(k==="big")+'" dh="'+(k==="big")+'" em="'+(k!=="")+'"/><text>'+xe(t)+'&#10;</text>').join("")+'<feed line="3"/><cut type="feed"/></epos-print>';
+async function repTell(r){try{await server("reportPrinted",KEY,r.id,r.rev)}catch(e){}}
+async function repDone(r){const k=repK(r);r.printed=new Date().toISOString();repBad.delete(k);repAsk.delete(k);if(!repOld(k))LS.set("k_repdone",LS.get("k_repdone",[]).concat(k).slice(-60));repShow();await repTell(r)}
+// Druckt anderswo: nach 1 Minute nochmal nachsehen. Druck kaputt: hoechstens 3 Versuche, alle 3 Minuten
+async function repAuto(r){const k=repK(r);if(repTried.has(k)||repRun.has(k)||repAsk.has(k))return;repTried.add(k);
+  if(!await claimBon("fr"+k)){setTimeout(()=>repTried.delete(k),60000);return}
+  if(repRun.has(k))return;repRun.add(k);repShow();let ok=false;
+  try{ok=await sendBon(repXML(r))}catch(e){if(e.name!=="AbortError"){await new Promise(x=>setTimeout(x,3000));try{ok=await sendBon(repXML(r))}catch(e2){}}}
+  repRun.delete(k);if(ok)await repDone(r);else{claimBon("fr"+k,true);repN[k]=(repN[k]||0)+1;if(repN[k]<3)setTimeout(()=>repTried.delete(k),180000);repBad.add(k);beep();repShow()}}
+async function repPrint(id){const r=reps.r.find(x=>x.id===id);if(!r)return;const k=repK(r);if(repRun.has(k))return;
+  if(!r.printed&&!repAsk.has(k)){repRun.add(k);repTried.add(k);repShow();const mine=await claimBon("fr"+k);repRun.delete(k);repShow();
+    if(!mine&&!confirm("Der Bon wird vielleicht gerade an einem anderen Gerät gedruckt. Trotzdem drucken?"))return}
+  if(prDirect&&(autoPr||LS.get("k_direct",false)===true)){repRun.add(k);repShow();const ok=await sendBon(repXML(r)).catch(()=>false);repRun.delete(k);if(ok)repDone(r);else{claimBon("fr"+k,true);repBad.add(k);beep();repShow()}return}
+  // Ohne Rueckmeldung vom Drucker: erst als gedruckt merken, wenn jemand "Bon ist da" tippt
+  if(!r.printed)repAsk.add(k);repShow();
+  if(isAndroid){location.href="tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&cut=feed&fit-to-width=yes&paper-width=80&data="+encodeURIComponent(repXML(r));return}
+  let el=$("bonPrint");if(!el){el=document.createElement("div");el.id="bonPrint";document.body.appendChild(el)}
+  el.innerHTML=repText(r).map(([k,t])=>k==="hr"?"<hr>":`<div class="${k==="big"?"big":""}" style="white-space:pre-wrap;${k==="b"?"font-weight:700":""}">${esc(t)||"&nbsp;"}</div>`).join("");window.print()}
+// Oben nur ein kurzer Hinweis ohne Betrag (Kunden koennen den Monitor sehen), Betraege stehen im Fenster "Fahrer-App"
+function repShow(){const w=reps.r.filter(r=>!r.printed),a=reps.miss.filter(m=>m.alt),el=$("repBox");
+  el.innerHTML=w.map(r=>`<div class="rb${repBad.has(repK(r))?" bad":""}"><span>Fahrer-Bericht ${custM==="aus"?esc(r.name)+" ":""}${dmy(r.day)}${repBad.has(repK(r))?" – Bon nicht gedruckt":""}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${repAsk.has(repK(r))?`<button class="btn green" data-rpok="${esc(r.id)}">Bon ist da</button><button class="btn" data-rp="${esc(r.id)}">Nochmal drucken</button>`:repRun.has(repK(r))?`<button class="btn" disabled>Druckt …</button>`:`<button class="btn green" data-rp="${esc(r.id)}">Bon drucken</button>`}</span></div>`).join("")+
+    a.map(m=>`<div class="rb bad"><span>Fahrer-Bericht vom ${dmy(m.day)} fehlt noch${custM==="aus"?": "+esc(m.n):""}</span></div>`).join("");
+  el.hidden=!el.innerHTML;
+  // Kunden sehen den Bildschirm mit: keine Namen und Betraege
+  if(custM!=="aus"){$("fRep").innerHTML=`<p class="empty">Nicht zu sehen, solange die Kunden-Anzeige an ist.</p>`;return}
+  $("fRep").innerHTML=reps.r.map(r=>`<div class="fd"><b>${esc(r.name)} · ${dmy(r.day)}</b><div>${r.n} ${r.n===1?"Lieferung":"Lieferungen"} · Bar ${eur(r.bar)} · Karte ${eur(r.karte)} · Online ${eur(r.online)}</div><div>Wechselgeld ${eur(r.wechsel)} · Gezählt ${eur(r.gezaehlt)}</div><div style="font-weight:800;color:${r.diff?"var(--late)":"var(--ok)"}">${r.diff?(r.diff<0?"Es fehlen ":"Zu viel ")+eur(Math.abs(r.diff)):"Stimmt genau"}</div>${r.note?`<small>${esc(r.note)}</small>`:""}<div class="acts"><button data-rp="${esc(r.id)}">${r.printed?"Bon nochmal drucken":"Bon drucken"}</button></div></div>`).join("")+
+    reps.miss.map(m=>`<div class="fd"><b>${esc(m.n)} · ${dmy(m.day)}</b><div style="font-weight:800;color:var(--late)">${m.alt?"Bericht fehlt":"Bericht noch nicht abgegeben"}</div></div>`).join("")||`<p class="empty">Noch kein Bericht.</p>`}
+async function repLoad(){try{const x=await server("reportList",KEY);x.r.forEach(r=>{if(!r.printed&&repOld(repK(r))){r.printed=new Date().toISOString();repTell(r)}});reps=x;repShow();
+  if(autoPr&&prDirect)for(const r of x.r)if(!r.printed&&Date.now()-new Date(r.at)<36*3600000)await repAuto(r)}catch(e){}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rp]"),d=e.target.closest("[data-rpok]");if(b)repPrint(b.dataset.rp);if(d){const r=reps.r.find(x=>x.id===d.dataset.rpok);if(r)repDone(r)}});
+repLoad();setInterval(repLoad,20000);
+// ---------- 13.12. Ender: Stempelkarte (1 Stempel je volle 10 €, 10 = 1 Essen bis 12 € + Ayran gratis) ----------
+let sCur=null,sBusy=false,sMsg="",sErr=false,sEurV="";
+const sN=v=>{const x=Number(String(v||"").replace(",","."));return x>0&&x<=500?Math.floor(x/10+1e-9):0};
+const SW={online:"Online",telefon:"Telefon",laden:"Laden",korrektur:"Korrektur",storno:"Storno",einloesen:"Eingelöst"};
+function sRender(){const b=$("sBody");if(!sCur){b.innerHTML=sMsg?`<div class="smsg${sErr?" e":""}">${esc(sMsg)}</div>`:"";return}
+  const n=Math.min(sCur.stamps,sCur.goal);
+  b.innerHTML=`<div class="sbig">${sCur.stamps} von ${sCur.goal} Stempeln${sCur.name?` · ${esc(sCur.name)}`:""}</div>
+  <div class="scard">${Array.from({length:sCur.goal},(_,i)=>`<span class="${i<n?"on":""}">${i<n?"★":i+1}</span>`).join("")}</div>
+  ${sCur.known?"":`<div class="nt">Neue Karte – wird mit dem ersten Stempel angelegt.</div>`}
+  ${sMsg?`<div class="smsg${sErr?" e":""}">${esc(sMsg)}</div>`:""}
+  <b>Betrag vom Bon (€) → 1 Stempel je volle 10 €</b>
+  <div class="sadd"><input class="ph" id="sEur" type="text" inputmode="decimal" placeholder="z. B. 34,50" maxlength="7" autocomplete="off" value="${esc(sEurV)}" style="flex:1;margin:0">
+  <button data-sadd="1" id="sGive" ${sBusy||sN(sEurV)<1?"disabled":""} style="flex:1">${sN(sEurV)<1?"Unter 10 € = kein Stempel":"+"+sN(sEurV)+" Stempel geben"}</button></div>
+  <button class="sred" data-sred ${sBusy||sCur.stamps<sCur.goal?"disabled":""}>Gratis einlösen (Essen bis 12 € + Ayran) – zieht ${sCur.goal} Stempel ab</button>
+  <div class="acts"><button data-sadd="-1" ${sBusy||!sCur.stamps?"disabled":""}>−1 Stempel (Fehler korrigieren)</button></div>
+  ${sCur.log&&sCur.log.length?`<div class="slog">Zuletzt: ${sCur.log.slice().reverse().map(l=>new Date(l.at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+(SW[l.w]||l.w)+" "+(l.n>0?"+":"")+l.n).join(" · ")}</div>`:""}`}
+async function sFind(){const p=$("sPh").value;if(p.replace(/\D/g,"").length<8){sCur=null;sMsg="Bitte ganze Handynummer eintippen.";sErr=true;sRender();return}
+  sBusy=true;sMsg="Suche …";sErr=false;sRender();
+  try{sCur=await server("stampInfo",KEY,p);sMsg=""}catch(e){sCur=null;sMsg=(e&&e.message)||"Hat nicht geklappt.";sErr=true}
+  sBusy=false;sRender()}
+$("stampOpen").onclick=()=>{sCur=null;sMsg="";$("sPh").value="";$("sDlg").hidden=false;sRender();setTimeout(()=>$("sPh").focus(),50)};
+$("sClose").onclick=()=>{$("sDlg").hidden=true};
+$("sBody").oninput=e=>{if(e.target.id!=="sEur")return;sEurV=e.target.value;const b=$("sGive"),g=sN(sEurV);b.disabled=sBusy||g<1;b.textContent=g<1?"Unter 10 € = kein Stempel":"+"+g+" Stempel geben"};
+$("sFind").onclick=sFind;
+$("sPh").onkeydown=e=>{if(e.key==="Enter")sFind()};
+$("sBody").onclick=async e=>{if(!sCur||sBusy)return;const a=e.target.closest("[data-sadd]"),r=e.target.closest("[data-sred]");if(!a&&!r)return;
+  sBusy=true;sRender();
+  try{const n=a?Number(a.dataset.sadd):0,g=sN(sEurV),res=a?(n>0?await server("stampAdd",KEY,sCur.phone,0,"",sEurV):await server("stampAdd",KEY,sCur.phone,-1,"")):await server("stampRedeem",KEY,sCur.phone);
+    sCur=await server("stampInfo",KEY,sCur.phone);sMsg=r?"✓ Eingelöst – Kunde bekommt 1 Essen nach Wahl bis 12 € + 1 Ayran gratis (Essen teurer = Rest zahlen).":(n>0?"✓ "+g+" Stempel gegeben.":"✓ 1 Stempel abgezogen.");sErr=false;if(n>0)sEurV="";
+    if(!r&&res.stamps>=res.goal)sMsg+=" Karte voll – Kunde kann jetzt einlösen!"}
+  catch(err){sMsg=(err&&err.message)||"Hat nicht geklappt. Bitte nochmal.";sErr=true}
+  sBusy=false;sRender()};
+// ---------- 13.12. Ender: Angebot für Kunden ----------
+$("offerOpen").onclick=()=>{const o=cfg.offer;$("oTxt").value=o&&o.t||"";$("oUntil").value=o&&o.until||"";$("oMsg").textContent="";$("oDlg").hidden=false};
+$("oClose").onclick=()=>{$("oDlg").hidden=true};
+$("oSave").onclick=async()=>{$("oSave").disabled=true;$("oMsg").textContent="Speichere …";
+  try{cfg=await server("setOffer",KEY,$("oTxt").value.trim(),$("oUntil").value);$("oMsg").textContent=$("oTxt").value.trim()?"✓ Gespeichert – Kunden sehen es jetzt auf der Bestellseite.":"✓ Angebot entfernt."}
+  catch(e){$("oMsg").textContent="Hat nicht geklappt. Bitte nochmal."}
+  $("oSave").disabled=false};
+</script>
+</body></html>
