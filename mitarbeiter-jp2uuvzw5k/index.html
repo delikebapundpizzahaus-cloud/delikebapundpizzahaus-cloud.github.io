@@ -180,6 +180,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <button class="btn" id="deliv"><i class="moped"></i> Lieferung …</button>
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
   <button class="btn" id="autoPr">Auto-Druck: aus</button>
+  <button class="btn" id="accBtn">Automatisch annehmen: aus</button>
    <button class="btn" id="slipBtn">Zettel beim Haken: aus</button>
   <button class="btn" id="custOpen">Kunden-Anzeige</button>
   <button class="btn" id="telOpen"><i class="hoerer"></i> Telefon-Bestellung</button>
@@ -314,6 +315,7 @@ const LOCAL={
   calls(){return[]},
   listOrders(){return LS.get("t_orders",[])},
   setStatus(k,id,st,r){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o){o.status=st;o.reason=st==="storniert"?r||"":""}LS.set("t_orders",a);return true},
+  acceptNew(k,id){const a=LS.get("t_orders",[]),o=a.find(x=>x.id===id);if(o&&o.status==="neu"){o.status="in Arbeit";LS.set("t_orders",a)}return o?o.status:""},
   lessLine(k,id,i,w){const a=LS.get("t_orders",[]),o=a.find(x=>x.id===id),l=o&&o.lines[i];if(!l||l.qty!==w||l.qty<2)throw new Error("Die Menge wurde gerade schon geändert.");l.qty--;l.cut=(l.cut||0)+1;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0)+(o.fee||0);LS.set("t_orders",a);return true},
   removeLine(k,id,i){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){o.lines[i].removed=true;o.total=o.lines.filter(l=>!l.removed).reduce((s,l)=>s+((l.price||0)+(l.add||0))*l.qty,0);if(o.lines.every(l=>l.removed)){o.status="storniert";o.reason="Alle Artikel sind leider aus"}}LS.set("t_orders",a);return true},
   setLineDone(k,id,i,d){const a=LS.get("t_orders",[]);const o=a.find(x=>x.id===id);if(o&&o.lines[i]){if(d)o.lines[i].done=true;else delete o.lines[i].done}LS.set("t_orders",a);return true},
@@ -348,7 +350,8 @@ function playSound(kind){if(!actx)return;if(actx.state==="suspended")actx.resume
   else if(kind==="Piepen"){[0,.25,.5].forEach(d=>tone(880,t+d,.2,"sine",1))}
   else{[0,.7].forEach(d=>tone(880,t+d,.6,"sine",1))}}
 function beep(){if(soundOn)playSound(soundKind)}
-setInterval(()=>{if(soundOn&&orders.some(o=>o.status==="neu"&&!qrOffen(o)))beep()},5000);
+let ringBis=0; // automatisch angenommen: ein paar Mal klingeln, damit es jeder merkt
+setInterval(()=>{if(soundOn&&(Date.now()<ringBis||orders.some(o=>o.status==="neu"&&!qrOffen(o))))beep()},5000);
 $("sound").onclick=()=>{soundOn=!soundOn;if(soundOn&&!actx)actx=new (window.AudioContext||window.webkitAudioContext)();$("sound").textContent=soundOn?"Ton an":"Ton einschalten";$("sound").classList.toggle("on",soundOn);if(soundOn)beep()};
 $("kind").textContent="Ton: "+soundKind;
 $("kind").onclick=()=>{soundKind=SOUNDS[(SOUNDS.indexOf(soundKind)+1)%SOUNDS.length];LS.set("k_sound2",soundKind);$("kind").textContent="Ton: "+soundKind;
@@ -535,11 +538,12 @@ const STAFF=!!window.DELI_STAFF;
 if(STAFF){document.body.classList.add("staff");const h=document.querySelector(".sh1");h.insertBefore($("sync"),h.querySelector(".sp"));h.append($("slipBtn"));
   const wach=()=>{if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request("screen").catch(()=>{})};wach();document.addEventListener("visibilitychange",wach)}
 $("mitOpen").hidden=!window.DELI_MIT_URL||STAFF;$("mitOpen").onclick=()=>window.open(window.DELI_MIT_URL+"?k="+encodeURIComponent(KEY),"deli_mit");
+const isNeu=o=>Date.now()-new Date(o.created)<180000;
 let staffAlt="";
-function staffR(){const n=orders.filter(o=>o.status==="neu"&&!qrOffen(o)).length,L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),t=Date.now();
+function staffR(){const n=orders.filter(o=>o.status==="neu"&&!qrOffen(o)&&Date.now()-new Date(o.created)>30000).length,L=orders.filter(o=>o.status==="in Arbeit").sort(byReady),t=Date.now();
   $("sN0").hidden=!n;$("sN0").textContent=n+" neu – bitte am Haupttablet annehmen";
   const h=L.map((o,k)=>{const r=readyAt(o),m=Math.ceil((r-t)/60000),s=startAt(o),li=o.mode==="liefer",act=o.lines.filter(l=>!l.removed),all=act.length>0&&act.every(l=>l.done),go=k===0||s<=t;
-    return `<article class="sk${go?" go":""}"><div class="hd"><div>Nr. ${o.no} <small>${li?"LIEFERUNG":o.wo?WO(o):"ABHOLUNG"}</small></div><div><small>bis</small> ${hm(r)}</div></div>
+    return `<article class="sk${go?" go":""}"><div class="hd"><div>Nr. ${o.no} <small>${li?"LIEFERUNG":o.wo?WO(o):"ABHOLUNG"}${isNeu(o)?" · NEU":""}</small></div><div><small>bis</small> ${hm(r)}</div></div>
     ${all?"":`<div class="an"><span>${go?"JETZT MACHEN":"Anfangen um "+hm(new Date(s))}</span>${m<90?`<span class="${r<t?"zs":""}">${m>0?"noch "+m+" Min":m<0?-m+" Min zu spät":"jetzt"}</span>`:""}</div>`}
     ${o.lines.map((l,i)=>l.removed?`<div class="hin" style="color:#b3261e"><s>${l.qty}× ${esc(l.name)}</s> GESTRICHEN</div>`:`<button class="z${l.done?" done":""}" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-pressed="${!!l.done}"><i>${l.done?"✓":""}</i><span>${l.qty}× ${esc(l.name)}${l.chg?` <span class="gtag">${l.neu?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).filter(x=>!/PFAND/i.test(x[1])).map(([c,x])=>`<span class="bl ${c}">${esc(x)}</span>`).join("")}</span></button>`).join("")}
     ${o.note?`<div class="hin">Hinweis: ${esc(o.note)}</div>`:""}
@@ -563,7 +567,7 @@ function ticket(o,first){
   const next=lief?null:o.status==="neu"?["in Arbeit",qrOffen(o)?"Hat bezahlt · In Arbeit":"Annehmen · In Arbeit"]:o.status==="in Arbeit"?["fertig","Fertig"]:o.status==="fertig"&&o.wo?["abgeholt","Ausgegeben"]:o.status==="fertig"?["abgeholt","Abgeholt"+(o.pay!=="online"?" + kassiert":rest(o)?" + "+eur(rest(o))+" kassiert":" (schon bezahlt)")]:null;
   const open=["neu","in Arbeit","fertig"].includes(o.status),act=o.lines.filter(l=>!l.removed),nDone=act.filter(l=>l.done).length;
   return `<article class="tk ${cls}${late?" late":""}${!seen.has(o.id)&&o.status==="neu"?" new":""}">${first?`<div class="nextp">▶ ALS NÄCHSTES</div>`:""}
-  <div class="th"><div><div class="no">Nr. ${o.no}${newReply(o)?`<span class="newmsg">NEUE ANTWORT</span>`:""}${o.src==="tel"?`<span class="telp"><i class="hoerer"></i> TELEFON</span>`:""}${o.wo?`<span class="wop">${WO(o)}</span>`:""}${o.mode==="liefer"?`<span class="liefp"><i class="moped"></i> LIEFERUNG</span>`:""}</div><div class="who">${o.wo&&!o.phone?(o.src==="qr"?"Kunde am Handy":"Im Laden"):hid(o)?`<button class="priv" data-priv="${o.id}">Kunde zeigen</button>`:`${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">Tel. ${esc(o.phone)}</a>`:""}${kunde(o)}`}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb"><i class="moped"></i> Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
+  <div class="th"><div><div class="no">Nr. ${o.no}${o.status==="in Arbeit"&&isNeu(o)?`<span class="newmsg">NEU</span>`:""}${newReply(o)?`<span class="newmsg">NEUE ANTWORT</span>`:""}${o.src==="tel"?`<span class="telp"><i class="hoerer"></i> TELEFON</span>`:""}${o.wo?`<span class="wop">${WO(o)}</span>`:""}${o.mode==="liefer"?`<span class="liefp"><i class="moped"></i> LIEFERUNG</span>`:""}</div><div class="who">${o.wo&&!o.phone?(o.src==="qr"?"Kunde am Handy":"Im Laden"):hid(o)?`<button class="priv" data-priv="${o.id}">Kunde zeigen</button>`:`${esc(o.name)}${o.phone?` · <a class="lk" href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">Tel. ${esc(o.phone)}</a>`:""}${kunde(o)}`}</div></div><div class="time"><small class="fb">fertig bis</small><b>${hm(pk)}</b>${o.mode==="liefer"?`<small class="fb"><i class="moped"></i> Lieferung ${hm(new Date(o.pickup))}</small>`:""}${pill}</div></div>
   ${o.drv&&o.status==="fertig"?`<div class="drv"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} unterwegs seit ${hm(new Date(o.drv))}</div>`:o.drn&&["in Arbeit","fertig"].includes(o.status)?`<div class="drv wait"><i class="moped"></i> ${o.drvN&&!hid(o)?esc(o.drvN):"Fahrer"} hat angenommen</div>`:o.nodrv===2||(o.nodrv&&!lief)?`<div class="drv none"><i class="moped"></i> ${o.nodrv===2?"Kein Fahrer hat Zeit":"Noch kein Fahrer"}</div>`:lief?`<div class="drv wait"><i class="moped"></i> Wartet auf Fahrer</div>`:""}
   ${open&&chgAt(o)?`<div class="nt">Bestellung geändert um ${hm(new Date(chgAt(o)))} Uhr</div>`:""}
   <div class="lines">${o.lines.map((l,i)=>l.removed?`<div class="ln gone"><b>${l.qty}× ${esc(l.name)}</b> <span class="gtag">GESTRICHEN</span></div>`:`<div class="ln${l.done?" done":""}">${open?`<button class="ck" data-ck="${o.id}" data-i="${i}" data-d="${l.done?0:1}" aria-label="${l.done?"Haken weg":"fertig abhaken"}">${l.done?"✓":""}</button>`:""}${open&&o.lines.length>1?`<button class="rm" data-rm="${o.id}" data-i="${i}">✕ streichen</button>`:""}${open&&l.qty>1?`<button class="rm less" data-ls="${o.id}" data-i="${i}" data-q="${l.qty}">− 1 weniger</button>`:""}<b>${l.qty}× ${esc(l.name)}</b>${l.cut?` <span class="gtag">GEÄNDERT: ${l.cut} weniger</span>`:""}${l.chg?` <span class="gtag">${l.neu?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}${l.done?`<div class="lnc">✓ fertig</div>`:""}</div>`).join("")}</div>
@@ -744,8 +748,15 @@ $("autoPr").onclick=async()=>{
     b.disabled=false;if(!ok){applyAutoPr();alert("Drucker nicht gefunden. Ist er an und im gleichen WLAN wie dieses Gerät?");return}prDirect=true;LS.set("k_direct",true)}
   autoPr=!autoPr;LS.set("k_autopr",autoPr);
   // beim Einschalten: was schon da ist, nicht nochmal drucken
-  if(autoPr)orders.forEach(o=>{if(!qrOffen(o)&&!printedIds.includes(o.id))prMark(o)});LS.set("k_printed",printedIds.slice(-200));applyAutoPr()};
+  if(autoPr)orders.forEach(o=>{if(!qrOffen(o)&&!printedIds.includes(o.id))prMark(o)});LS.set("k_printed",printedIds.slice(-200));applyAutoPr();applyAcc()};
 async function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const id=prQueue.shift();try{await autoOnce(id)}catch(e){}setTimeout(()=>{prBusy=false;runPrQueue()},prDirect?500:6000)}
+// 30.12. Ender: neue Bestellungen automatisch annehmen. Nur dieses Geraet, wenn es eingeschaltet ist; ohne eigene Wahl macht es das Geraet mit Auto-Druck, damit nie eine Bestellung ohne Ton und Bon verschwindet
+let accSet=LS.get("k_autoacc",null);const accRun=new Set(),accOn=()=>!STAFF&&(accSet===null?autoPr:!!accSet);
+function applyAcc(){const b=$("accBtn");b.textContent="Automatisch annehmen: "+(accOn()?"AN":"aus");b.classList.toggle("on",accOn());b.classList.toggle("green",accOn())}
+applyAcc();$("accBtn").onclick=()=>{accSet=!accOn();LS.set("k_autoacc",accSet);applyAcc();if(accSet)accept(orders)};
+// Nicht automatisch: Kunde am Handy muss erst an der Kasse zahlen; Zeit schon vorbei (hat keiner gesehen) -> klingelt weiter, bis jemand schaut
+function accept(l){if(!accOn())return;l.filter(x=>x.status==="neu"&&!qrOffen(x)&&!pend.has(x.id)&&!accRun.has(x.id)&&new Date(x.pickup)>Date.now()).forEach(async x=>{accRun.add(x.id);
+  try{const s=await server("acceptNew",KEY,x.id);if(!pend.has(x.id)){pend.set(x.id,{s,ok:Date.now(),q:Promise.resolve()});const o=orders.find(y=>y.id===x.id);if(o)o.status=s;ringBis=Date.now()+11000;if(!paused||Date.now()-paused>=8000)render();custUp()}}catch(e){}finally{accRun.delete(x.id)}})}
 const chgSeen=new Set();
 // Bon gemerkt: die Aenderung bis hierher steht schon drauf, sie druckt nicht noch einmal
 const prMark=x=>{printedIds.push(x.id);if(chgAt(x))printedIds.push(x.id+"~"+chgAt(x))};
@@ -763,7 +774,8 @@ async function load(){
   const t0=Date.now();
   try{
     const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);
-    const fresh=o.filter(x=>x.status==="neu"&&!announced.has(x.id));
+    // auch schon automatisch angenommene: ein anderes Geraet war schneller, Ton und Bon sollen trotzdem kommen
+    const fresh=o.filter(x=>!announced.has(x.id)&&(x.status==="neu"||(x.status==="in Arbeit"&&!(x.src==="qr"&&x.pay==="kasse")&&Date.now()-new Date(x.created)<(first?18e5:6e5))));
     fresh.forEach(x=>announced.add(x.id));
     if(fresh.length&&!first)beep();
     if(!first&&o.some(x=>cReplies(x)>(lastReplies[x.id]||0)))beep();o.forEach(x=>lastReplies[x.id]=cReplies(x));
@@ -779,7 +791,7 @@ async function load(){
     // gerade getippt, der Server weiss es noch nicht: der getippte Stand bleibt stehen
     o.forEach(x=>{const p=pend.get(x.id);if(!p)return;if(p.ok&&t0>=p.ok)pend.delete(x.id);else x.status=p.s});
     ckP.forEach((p,k)=>{if(p.ok&&t0>=p.ok){if(Date.now()-p.t>1000)ckP.delete(k);return}const x=o.find(y=>y.id===p.id);if(x&&x.lines[p.i]){if(p.d)x.lines[p.i].done=true;else delete x.lines[p.i].done}});
-    LS.set("k_printed",printedIds.slice(-200));runPrQueue();
+    LS.set("k_printed",printedIds.slice(-200));runPrQueue();accept(o);
     if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}custUp();
     $("sync").textContent="Live · zuletzt "+hm(new Date());
   }catch(e){$("sync").textContent="Keine Verbindung – versuche weiter …";if(custM==="koch")$("monM").textContent="Keine Verbindung – bitte am Tablet schauen"}
