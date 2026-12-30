@@ -179,7 +179,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <button class="btn" id="pause">Online-Bestellung pausieren</button>
   <button class="btn" id="deliv"><i class="moped"></i> Lieferung …</button>
   <button class="btn" id="showDone">Abgeholt anzeigen</button>
-  <button class="btn" id="autoPr">Auto-Druck: aus</button>
+  <button class="btn" id="autoPr">Drucker: aus</button>
   <button class="btn" id="accBtn">Automatisch annehmen: aus</button>
    <button class="btn" id="slipBtn">Zettel beim Haken: aus</button>
   <button class="btn" id="custOpen">Kunden-Anzeige</button>
@@ -432,7 +432,8 @@ function bonText(o){
   return L;
 }
 // 25.12. Ender: Haken bei einem Essen gesetzt -> sofort der Zettel zum Drauflegen (3x Doener = 3 Zettel; Getraenke und lose Extras ohne Zettel). Schalter gilt nur fuer dieses Geraet.
-let slipsOn=LS.get("k_slips",false)===true,slFail=LS.get("k_slfail",[]);
+// 30.12. Ender: kein Bon mehr bei neuer Bestellung, gedruckt wird erst beim Abhaken. Deshalb hier von Anfang an AN (am PC nur, wenn der Drucker verbunden ist)
+let slipsOn=LS.get("k_slips2",/Android/i.test(navigator.userAgent)||LS.get("k_autopr",false)===true)===true,slFail=LS.get("k_slfail",[]);
 function setSlFail(id,on){slFail=slFail.filter(x=>x!==id);if(on)slFail.push(id);LS.set("k_slfail",slFail.slice(-50))}
 // Haken gesetzt: Zettel fuer diese Zeile. Auto-Druck an = direkt an den Drucker, sonst ueber die Druck-App
 async function lineSlip(o,i){
@@ -444,7 +445,7 @@ async function lineSlip(o,i){
   if(!ok){setSlFail(o.id,true);beep();render()}}
 function applySlips(){$("slipBtn").textContent="Zettel beim Haken: "+(slipsOn?"AN":"aus");$("slipBtn").classList.toggle("on",slipsOn);$("slipBtn").classList.toggle("green",slipsOn)}
 applySlips();
-$("slipBtn").onclick=()=>{slipsOn=!slipsOn;LS.set("k_slips",slipsOn);applySlips()};
+$("slipBtn").onclick=()=>{slipsOn=!slipsOn;LS.set("k_slips2",slipsOn);applySlips()};
 // Umbruch nur zwischen Woertern (gross = 21 Zeichen je Zeile, sonst 42)
 function wrapT(t,n){const r=[];let z="";String(t).split(/\s+/).forEach(w=>{while(w.length>n){if(z){r.push(z);z=""}r.push(w.slice(0,n));w=w.slice(n)}if(!w)return;if(z&&(z+" "+w).length>n){r.push(z);z=w}else z=z?z+" "+w:w});if(z)r.push(z);return r}
 // i = nur diese Zeile, ohne i = alle Essen
@@ -455,7 +456,7 @@ function slipTexts(o,i){
     add("b",o.wo?"Im Laden bestellt "+hm(new Date(o.created))+" Uhr":o.name+" - "+(o.mode==="liefer"?"ca. ":"")+hm(new Date(o.pickup))+" Uhr");
     if(l.chg)add("mid","GEÄNDERT "+hm(new Date(l.chg)));
     L.push(["hr",""]);add("big",l.name);bonLines(l).forEach(([k,t])=>add("mid",t));L.push(["hr",""]);
-    if(o.note)add("b","HINWEIS beachten, steht auf dem Bon");
+    if(o.note)add("b","HINWEIS: "+o.note);
     add("b","Essen "+c+" von "+sum);if(typeof i!=="number"||o.lines[i]===l)out.push(L)}});
   return out}
 const REVIEW_URL="https://g.page/r/CXRQeSHImx7VEBE/review";
@@ -738,8 +739,10 @@ function openCancel(id){
 $("reasons").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;cxReason=b.dataset.r;[...$("reasons").children].forEach(x=>x.style.outline=x===b?"3px solid var(--accent)":"")};
 $("dlgNo").onclick=()=>{$("dlg").hidden=true};
 $("dlgOk").onclick=async()=>{const r=$("ownReason").value.trim()||cxReason;$("dlg").hidden=true;stSend(cxId,"storniert",r)};
+// 30.12. Ender: Bon kommt nicht mehr von selbst, nur mit dem Knopf "Bon drucken". autoPr heisst jetzt nur noch: Drucker ist verbunden (Zettel beim Haken, Fahrer-Bericht)
+const BON_AUTO=false;
 let autoPr=!!LS.get("k_autopr",false),printedIds=LS.get("k_printed",[]),prQueue=[],prBusy=false;
-function applyAutoPr(){$("autoPr").textContent=autoPr?"Auto-Druck: AN":"Auto-Druck: aus";$("autoPr").classList.toggle("on",autoPr);$("autoPr").classList.toggle("green",autoPr)}
+function applyAutoPr(){$("autoPr").textContent=autoPr?"Drucker: AN":"Drucker: aus";$("autoPr").classList.toggle("on",autoPr);$("autoPr").classList.toggle("green",autoPr)}
 applyAutoPr();
 $("autoPr").onclick=async()=>{
   // Einschalten: erst pruefen, ob der Drucker antwortet (dabei fragt Chrome einmal nach der Erlaubnis)
@@ -783,11 +786,11 @@ async function load(){
     // 22.12. Auto-Druck: neue Bestellung -> Bon von selbst (nur auf diesem Geraet, wenn eingeschaltet; nie doppelt)
     // 28.12. Kunde am Handy zahlt erst an der Kasse: Bon erst, wenn "Hat bezahlt" getippt ist
     const qrPay=o.filter(x=>x.src==="qr"&&x.pay==="kasse"&&x.status==="in Arbeit"&&!printedIds.includes(x.id));
-    if(autoPr&&(!wasFirst||prDirect))fresh.filter(x=>!qrOffen(x)).concat(qrPay).forEach(x=>{if(!printedIds.includes(x.id)){prMark(x);prQueue.push(x.id)}});
+    if(BON_AUTO&&autoPr&&(!wasFirst||prDirect))fresh.filter(x=>!qrOffen(x)).concat(qrPay).forEach(x=>{if(!printedIds.includes(x.id)){prMark(x);prQueue.push(x.id)}});
     else if(wasFirst)qrPay.forEach(prMark);
     // 29.12. Bestellung geaendert -> neuer Bon von selbst (genau einmal) und Ton auf allen Geraeten
     let neuChg=false;o.forEach(x=>{const c=chgAt(x),k=x.id+"~"+c;if(!c||c<Date.now()-6e5||!["neu","in Arbeit","fertig"].includes(x.status)||chgSeen.has(k))return;chgSeen.add(k);if(!wasFirst)neuChg=true;
-      if(autoPr&&!qrOffen(x)&&!printedIds.includes(k)&&!prQueue.includes(x.id)){printedIds.push(k);prQueue.push(k)}});if(neuChg)beep();
+      if(BON_AUTO&&autoPr&&!qrOffen(x)&&!printedIds.includes(k)&&!prQueue.includes(x.id)){printedIds.push(k);prQueue.push(k)}});if(neuChg)beep();
     // gerade getippt, der Server weiss es noch nicht: der getippte Stand bleibt stehen
     o.forEach(x=>{const p=pend.get(x.id);if(!p)return;if(p.ok&&t0>=p.ok)pend.delete(x.id);else x.status=p.s});
     ckP.forEach((p,k)=>{if(p.ok&&t0>=p.ok){if(Date.now()-p.t>1000)ckP.delete(k);return}const x=o.find(y=>y.id===p.id);if(x&&x.lines[p.i]){if(p.d)x.lines[p.i].done=true;else delete x.lines[p.i].done}});
