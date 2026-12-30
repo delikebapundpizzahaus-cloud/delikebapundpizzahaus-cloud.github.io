@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><script>window.DELI_API="https://script.google.com/macros/s/AKfycbw8h6RbL3cyvXoOIFztEQOfbBSB3BndKC71EQbp6shhCl18yr6h3wpDlS8mLthgotU/exec"</script>
+<meta name="color-scheme" content="only light"><meta name="referrer" content="no-referrer">
+<title>DELI Zubereiten</title>
+<style>
+/* 30.12. Ender: Fernseher fuer die Mitarbeiter - was als Naechstes gemacht wird. Weiss, Schwarz, ein Gruen; Rot nur bei "ohne" und bei "zu spaet" */
+:root{color-scheme:only light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#fff;color:#111;font-family:system-ui,"Segoe UI",Arial,sans-serif;cursor:none}
+[hidden]{display:none!important}
+#mon{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 24vw}
+section{min-width:0;min-height:0;display:flex;flex-direction:column;padding:2vh 1.4vw}
+h2{margin:0 0 1.6vh;font-size:min(5.2vh,3vw);font-weight:900;line-height:1.1;display:flex;justify-content:space-between;align-items:baseline;gap:1vw}
+#uhr{font-variant-numeric:tabular-nums}
+#rechts{border-left:3px solid #111}#rechts h2{color:#2f6b1f}
+#fertig{flex:1;min-height:0;display:grid;gap:1.4vh 1vw;align-content:start}
+#fertig b{display:grid;place-items:center;background:#2f6b1f;color:#fff;border-radius:1.6vh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#liste{flex:1;min-height:0;overflow:hidden;column-gap:1vw;column-fill:auto;font-size:var(--z,24px)}
+.mk{break-inside:avoid;border:3px solid #111;border-radius:.5em;margin:0 0 .6em;overflow:hidden;background:#fff}
+.mh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.2em .5em;padding:.2em .55em;background:#111;color:#fff;font-weight:900;font-size:1.12em}
+.mh span{white-space:nowrap}.mh small{font-size:.55em;font-weight:800}
+.mk.jetzt{border-color:#2f6b1f}.mk.jetzt .mh{background:#2f6b1f}
+.late{background:#b3261e;color:#fff;border-radius:.3em;padding:0 .3em}
+.ml{padding:.3em .55em;border-top:1px solid #ccc}.ml:first-of-type{border-top:0}.ml b{font-size:1.08em}
+.ml.done{color:#6b6f73;background:#f3f4f5}.ml.done .bl{display:none}
+.bl{display:block;font-weight:800;font-size:.92em}
+.all{color:#008a27}.sa{color:#0060df}.no{color:#d40000}.nur{text-decoration:underline}
+.cup{width:fit-content;background:#111;color:#fff;border-radius:.3em;padding:.05em .4em;margin:.1em 0}
+.neu{white-space:nowrap;font-size:.7em;font-weight:800;color:#b3261e}
+.mnt{padding:.3em .55em;border-top:1px solid #ccc;font-weight:800}
+#unten{font-weight:900;font-size:3vh;line-height:1.3;padding-top:1vh}#unten:empty{display:none}
+.leer{font-size:min(5vh,3vw);margin:4vh 0;color:#55595d}
+</style></head><body>
+<div id="mon"><section><h2><span>Als Nächstes</span><span id="uhr"></span></h2><div id="liste"><p class="leer">Wird geladen …</p></div><div id="unten"></div></section>
+<section id="rechts"><h2>Fertig</h2><div id="fertig"></div></section></div>
+<script>
+const ING=["Salat","Tomate","Zwiebel","Rotkraut","Weißkraut","Rucola","Petersilie","Gurke","Schuss Zitrone"];
+function bonLines(l){
+  const out=[];
+  if(l.cfg){const s=l.sauces||[];if(s.includes("Ohne Soße"))out.push(["no","OHNE SOSSE"]);else out.push(["sa","SOSSE: "+(s.length?s.join(", ").toUpperCase():"KEINE")])}
+  if(l.cfg==="full"){const ohne=l.ohne||[],have=ING.filter(x=>!ohne.includes(x));
+    if(!ohne.length)out.push(["all","MIT ALLEM"]);else if(!have.length)out.push(["no","KEINE ZUTATEN"]);
+    else if(ohne.length<=have.length){out.push(["all","MIT ALLEM"]);out.push(["no","OHNE "+ohne.join(", ").toUpperCase()])}
+    else out.push(["nur","NUR "+have.join(", ").toUpperCase()]);}
+  // 19.11. Ender: Pommes kommt in eine eigene Schale -> eigene Zeile, nicht unter EXTRA
+  // 29.12. Ender: Kebapteller mit / ohne Brot
+  const br=(l.extras||[]).find(x=>x==="mit Brot"||x==="ohne Brot");if(br)out.push([br==="mit Brot"?"all":"no",br.toUpperCase()]);
+  const ex=(l.extras||[]).filter(x=>x!=="Pommes"&&x!==br);
+  if(ex.length)out.push(["ex","EXTRA: "+ex.join(", ").toUpperCase()]);
+  if(l.cups&&l.cups.length)out.push(["cup","SOSSE IM BECHER: "+l.cups.join(", ").toUpperCase()]);
+  if((l.extras||[]).includes("Pommes"))out.push(["pom","+ POMMES IN EXTRA SCHALE"]);
+  return out;
+}
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0"),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// Zugang steht einmal hinter # in der Adresse, wird gemerkt und sofort aus der Adresszeile genommen
+let KEY="";try{KEY=location.hash.slice(1)||localStorage.getItem("zub")||"";if(KEY)localStorage.setItem("zub",KEY)}catch(e){KEY=location.hash.slice(1)}
+if(location.hash)history.replaceState(null,"",location.pathname);
+let D=null,dif=0,gut=0,alt="";
+const jetzt=()=>Date.now()+dif;
+async function server(fn,...args){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(window.DELI_API,{method:"POST",credentials:"omit",signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}),d=await r.json();if(!d.ok)throw new Error(d.e);return d.r}finally{clearTimeout(t)}}
+function karte(o,i){const spaet=o.at<jetzt();
+  return `<div class="mk${i?"":" jetzt"}"><div class="mh"><span>Nr. ${o.no} ${o.li?"<small>LIEFERUNG</small>":o.wo?`<small>${o.wo==="hier"?"HIER ESSEN":"MITNEHMEN"}</small>`:""}</span><span class="${spaet?"late":""}"><small>bis</small> ${hm(new Date(o.at))}</span></div>`+
+  o.l.map(l=>`<div class="ml${l.done?" done":""}"><b>${l.done?"✓ ":""}${l.q}× ${esc(l.n)}</b>${l.chg?` <span class="neu">${l.chg===2?"NEU DAZU":"GEÄNDERT"}</span>`:""}${bonLines(l).map(([c,t])=>`<span class="bl ${c}">${esc(t)}</span>`).join("")}</div>`).join("")+
+  (o.nt?'<div class="mnt">Hinweis vom Kunden: bitte am Tablet lesen</div>':"")+"</div>"}
+function zeig(){
+  $("uhr").textContent=hm(new Date(jetzt()));
+  const weg=gut&&Date.now()-gut>45000,L=D?D.o:[],box=$("liste");
+  const s=JSON.stringify([D&&D.o,D&&D.f,D&&D.n,weg,innerWidth,innerHeight,L.map(o=>o.at<jetzt())]);if(s===alt||!D)return;alt=s;
+  const passt=()=>box.scrollWidth<=box.clientWidth+2&&box.scrollHeight<=box.clientHeight+2,u=[];let n=L.length;
+  const text=()=>{$("unten").textContent=[...u,n<L.length?"+ "+(L.length-n)+" weitere am Tablet":""].filter(Boolean).join(" · ")};
+  if(weg)u.push("Keine Verbindung – bitte am Tablet schauen");if(D.n)u.push(D.n+" neu – bitte am Tablet annehmen");text();
+  if(!n){box.style.columnCount=1;box.innerHTML='<p class="leer">'+(weg?"Keine Verbindung":"Gerade nichts zu tun.")+'</p>'}
+  else{const put=()=>{box.innerHTML=L.slice(0,n).map(karte).join("");text()};let ok=false;put();
+    // Schrift so gross wie moeglich; passt nicht alles, wird der Rest gezaehlt, nie still weggelassen
+    for(const [z,c] of [[4.4,2],[3.6,2],[3,2],[3,3],[2.6,3]]){box.style.setProperty("--z",z+"vh");box.style.columnCount=c;if(passt()){ok=true;break}}
+    while(!ok&&n>1){n--;put();ok=passt()}}
+  const f=D.f,c=f.length<=4?1:f.length<=10?2:3,r=Math.max(4,Math.ceil(f.length/c)),h=(82-(r-1)*1.4)/r,F=$("fertig");
+  F.style.gridTemplateColumns=`repeat(${c},1fr)`;F.style.fontSize=`min(${h*.7}vh,${21/c*.42}vw)`;F.innerHTML=f.map(x=>`<b style="height:${h}vh">${x}</b>`).join("")}
+async function lade(){let w=5000;
+  try{const d=await server("prep",KEY);D=d;dif=d.t-Date.now();gut=Date.now()}
+  catch(e){if(/^Kein Zugang/.test(e.message)){$("liste").innerHTML='<p class="leer">Kein Zugang</p>';w=60000}else if(!gut)gut=Date.now()-60000,D=D||{o:[],f:[],n:0}}
+  zeig();setTimeout(lade,w)}
+setInterval(zeig,5000);addEventListener("resize",zeig);
+// Bildschirm wach halten; ein Klick (kommt vom PC) blendet die Leiste vom Browser aus
+const wach=()=>{if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request("screen").catch(()=>{})};wach();document.addEventListener("visibilitychange",wach);
+document.addEventListener("click",()=>{const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{});wach()});
+lade();setTimeout(()=>location.reload(),6*3600000);
+</script>
+</body></html>
