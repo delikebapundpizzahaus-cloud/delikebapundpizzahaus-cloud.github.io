@@ -428,7 +428,7 @@ const NOFOOD=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Co
 const foodN=lines=>lines.filter(l=>!l.removed&&!NOFOOD.test(l.name)).reduce((s,l)=>s+l.qty,0);
 // 30.12. Ender: in 20 Minuten schafft die Kueche 5 Doener ODER 3 Doener + 1 Pizza oder 1 Pommes -> Doener 4 Min, Pizza/Pide/Pommes 8 Min. Gleiche Rechnung in Code.gs, Kunde.src.html, Kueche.html, Zubereiten.html
 const work1=n=>NOFOOD.test(n)||/^Baklava/.test(n)?0:/^(Freunde|Familien)-Menü/.test(n)?6:/^(Menü |Familienpizza)/.test(n)?4:/^(Pizza|Pide|Pommes|Kinder|Schüler-Menü)/.test(n)?2:1;
-const needMin=L=>Math.ceil(L.filter(l=>!l.removed).reduce((s,l)=>{const w=work1(l.name);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*l.qty},0)*4/5)*5;
+const arbeit=L=>4*L.filter(l=>!l.removed).reduce((s,l)=>{const w=work1(l.name);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*l.qty},0),needMin=L=>Math.ceil(arbeit(L)/5)*5;
 // grosse Bestellung vorbestellt: erst ab Ladenoeffnung + Arbeitszeit
 const bigOk=(d,need)=>{if(need<=20)return true;const r=new Date(d.getTime()-(isL()?1200000:0));return r.getHours()*60+r.getMinutes()-need>=hoursFor(r)[0]};
 let pickAuto="";
@@ -438,6 +438,23 @@ function placeSlots(used,ready,created,n,cap){const S=900000,s=Math.floor(ready/
 function localLoad(orders,cap){const used={};orders.filter(o=>o.status!=="storniert").sort((a,b)=>new Date(a.created)-new Date(b.created)).forEach(o=>{
   const n=foodN(o.lines);if(!n)return;const rd=new Date(o.pickup).getTime()-(o.mode==="liefer"?1200000:0);
   (placeSlots(used,rd,new Date(o.created).getTime(),n,cap)||[[Math.floor(rd/900000),n]]).forEach(([k,c])=>used[k]=(used[k]||0)+c)});return used}
+// 30.12. Ender: gleichzeitige Bestellungen zusammenrechnen. Jede so spaet wie moeglich, aber nie zwei auf einmal (d = muss fertig sein, w = Arbeit in ms).
+// Setzt s = spaetester Anfang. Bei gleicher Zeit faengt an, wer mehr Arbeit hat. Gleiche Rechnung in Kunde.src.html, Kueche.html, Zubereiten.html
+function planZeit(J){const R=J.filter(j=>j.w>0),L=R.map(j=>j.w),iv=[];let t=Infinity,cur=-1;J.forEach(j=>j.s=j.d);
+  for(;;){let m=-Infinity,p=-1;R.forEach((j,i)=>{if(L[i]>0&&j.d>m)m=j.d});if(m===-Infinity)return iv;if(m<t)t=m;
+    R.forEach((j,i)=>{if(L[i]>0&&j.d>=t&&(p<0||L[i]<L[p]||(L[i]===L[p]&&p!==cur)))p=i});
+    let n=-Infinity;R.forEach((j,i)=>{if(L[i]>0&&j.d<t&&j.d>n)n=j.d});
+    const x=Math.min(L[p],t-n);iv.push([t-x,t]);L[p]-=x;t-=x;R[p].s=t;cur=p}}
+// Ab wann sind w Minuten Arbeit fertig, wenn alle offenen Bestellungen puenktlich bleiben sollen
+function freiAb(base,w){const J=(CFG.jobs||[]).map(j=>({d:j[0]*60000,w:j[1]*60000})).filter(j=>base-Date.now()<60000||j.d>base),iv=planZeit(J).reverse();
+  let x=w*60000,t=base;iv.forEach(([a,b])=>{if(a<base)x+=Math.min(b,base)-a});
+  for(const [a,b] of iv){if(b<=base)continue;const g=Math.max(0,a-t);if(g>=x)return t+x;x-=g;t=Math.max(t,b)}return t+x}
+// Telefon: naechste gute Zeit fuer diese Bestellung (li = Lieferung, 20 Min Fahrt dazu), auf 5 Minuten aufgerundet. d = Zeit fuer den Kunden, r = frueher ist die Kueche voll
+function telZeit(L,li){const f=li?1200000:0,now=Date.now(),w=Math.max(4,arbeit(L)),need=needMin(L);
+  for(const g of (li?lSlotDays:slotDays)(3,WAIT()+(li?20:0))){const h=hoursFor(g[0]),mid=new Date(g[0]);mid.setHours(0,0,0,0);
+    const base=Math.max(now,mid.getTime()+(h[0]-(need>20?0:20))*60000),r=Math.max(freiAb(base,w)+f,g[0].getTime()),z=+g[g.length-1];
+    if(r<=z)return{d:new Date(Math.min(z,Math.ceil(r/300000)*300000)),r}}
+  return null}
 const LOCAL={
   saveOrder(o){const all=LS.get("t_orders",[]);
     if(!o.tel&&!o.shop){const used=localLoad(all,5),n=foodN(o.lines);let t=new Date(o.pickup).getTime();while(n&&!placeSlots(used,t-(o.mode==="liefer"?1200000:0),Date.now(),n,5))t=(Math.floor(t/900000)+1)*900000;o={...o,pickup:new Date(t).toISOString()}}const no=all.length+1;const id="t"+Date.now();all.push({...o,tel:undefined,src:o.shop||(o.tel?"tel":"online"),name:o.name||"Im Laden",id,no,status:"neu",created:new Date().toISOString(),total:(s=>s+(o.mode==="liefer"?(s>=50?0:3):0))(o.lines.reduce((s,l)=>s+(l.price+l.add)*l.qty,0))});LS.set("t_orders",all);return{id,no,pickup:o.pickup}},
@@ -445,7 +462,7 @@ const LOCAL={
   saveFeedback(id,r,t){const a=LS.get("t_orders",[]),o=a.find(x=>x.id===id);if(!o||o.status!=="abgeholt")throw new Error("Bestellung nicht gefunden.");o.fb={r:o.fb?o.fb.r:r,t:t||(o.fb?o.fb.t:"")};LS.set("t_orders",a);return true},
   getStamps(p){const d=String(p).replace(/\D/g,"");if(d.length<8)throw new Error("Bitte gültige Handynummer eingeben.");const s=LS.get("t_stamps",{});return{stamps:s[d]||0,goal:10,redeemed:0,known:d in s,offer:LS.get("t_cfg",{}).offer||null}},
   setNotify(){return true},
-  getConfig(){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:{"Scheibenfleisch":"Scheibe","Hähnchen":"Hähnchen","Hackfleisch":"Hack","Falafel":"Falafel","Pommes":"Pommes","Lahmacun":"Lahmacun","Pide":"Pide","Pizza":"Pizza","Seele":"Seele","Nuggets":"Nuggets"}});c.cap=5;c.load=localLoad(LS.get("t_orders",[]),5);return c}
+  getConfig(){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:{"Scheibenfleisch":"Scheibe","Hähnchen":"Hähnchen","Hackfleisch":"Hack","Falafel":"Falafel","Pommes":"Pommes","Lahmacun":"Lahmacun","Pide":"Pide","Pizza":"Pizza","Seele":"Seele","Nuggets":"Nuggets"}});c.cap=5;c.load=localLoad(LS.get("t_orders",[]),5);c.jobs=LS.get("t_jobs",[]);return c}
 };
 // Ausverkauft / Pause (stellt die Küche ein)
 let CFG={soldOut:[],paused:false,out:{}};
@@ -486,8 +503,8 @@ function slotDays(n=3,lead=20,from=0,minDay=null){
   return days;
 }
 function slots(){return slotDays(1,WAIT())[0]||[]}
-// Wartezeit stellt die Kueche ein (Telefon-Bestellung: immer 20)
-const WAIT=()=>TEL?20:[20,30,45,60].includes(CFG.wait)?CFG.wait:20;
+// Wartezeit stellt die Kueche ein (Telefon-Bestellung: hoechstens 20, dafuer rechnet die App die offenen Bestellungen mit)
+const WAIT=()=>{const w=[10,20,30,45,60].includes(CFG.wait)?CFG.wait:20;return TEL?Math.min(20,w):w};
 // passt die Bestellung (n Produkte) in diese Zeit? Ist das 15-Min-Fenster voll, wird die Zeit nicht angeboten
 const fits=(d,n)=>!n||!CFG.load||!!placeSlots(CFG.load,d.getTime()-(isL()?1200000:0),Date.now(),n,CFG.cap||5);
 // 19.12. Ender: Lieferung aus -> nicht "Abholung ist möglich", wenn keine Abholung mehr geht (ab 21 Uhr / letzte Abholzeit)
@@ -523,7 +540,7 @@ function renderOpen(){
     e.className="open yes";e.textContent=(t?"Lieferung heute "+ab+z.getHours()+" Uhr":"Nächste Lieferung "+dayLabel(a)+" ab "+hm(a)+" Uhr")+" · ab "+(ort?zone().min+" € nach "+ort:"25 €, je nach Ort");return true}}
   if(LIEF&&!DOFF()&&!TEL&&!(m>=h[0]&&m<h[1]-10)&&delivK(now)){e.className="open yes";e.innerHTML="<i class=\"moped\"></i> Jetzt liefern lassen · Abholung geschlossen · Delivery open";}
   else if(!TEL&&m>=h[0]&&m<h[1]-10&&s.length&&!sameDay(s[0],now)){e.className="open yes";e.textContent="Für heute ist keine Abholung mehr möglich · Du kannst für "+dayLabel(s[0])+" ab "+hm(s[0])+" Uhr vorbestellen · Pre-order";}
-  else if(m>=h[0]&&m<h[1]-10){e.className="open yes";e.textContent="Jetzt geöffnet · Abholung in ca. "+WAIT()+"–"+({20:30,30:45,45:60,60:75}[WAIT()]||WAIT()+15)+" Minuten · Open now";}
+  else if(m>=h[0]&&m<h[1]-10){e.className="open yes";e.textContent="Jetzt geöffnet · Abholung in ca. "+WAIT()+"–"+({10:20,20:30,30:45,45:60,60:75}[WAIT()]||WAIT()+15)+" Minuten · Open now";}
   else if(s.length&&sameDay(s[0],now)){e.className="open yes";e.textContent="Noch geschlossen · Vorbestellen ab "+hm(s[0])+" Uhr möglich · Pre-order";}
   else if(s.length){e.className="open yes";e.textContent="Jetzt geschlossen · Du kannst schon für "+dayLabel(s[0])+" ab "+hm(s[0])+" Uhr vorbestellen · Pre-order";}
   else{e.className="open no";e.textContent="Heute geschlossen · Online-Bestellung wieder ab morgen · Closed today";}
@@ -679,11 +696,13 @@ function plusBox(){if(TEL||!foodN(cart))return"";const all=MENU.flatMap(g=>g.ite
   if(!cart.some(l=>/Pommes/.test(l.name)||(l.extras||[]).includes("Pommes")))nimm("Pommes");
   return L.length?`<div class="plusb"><b>Noch etwas dazu? · Anything else?</b><div>${L.map(i=>`<button data-plus="${esc(i.n)}">+ ${esc(i.n)} <span>${eur(i.p+pfandOf(i.n))}</span></button>`).join("")}</div>${L.some(i=>pfandOf(i.n))?`<small>${L.some(i=>i.n==="Pommes"||!pfandOf(i.n))?"Dosen und Flaschen ":""}inkl. ${eur(PFAND)} Pfand · incl. deposit</small>`:""}</div>`:""}
 function renderCart(){
-  const need=needMin(cart),mehr=Math.max(0,need-20),lead=WAIT()+(isL()?20:0),fn=foodN(cart),sd=CFG.paused&&!TEL?[]:(isL()?lSlotDays:slotDays)(3,lead+(TEL?0:mehr)).map(g=>TEL?g:g.filter(d=>fits(d,fn)&&bigOk(d,need))).filter(g=>g.length);
+  const need=needMin(cart),mehr=Math.max(0,need-Math.min(20,WAIT())),lead=WAIT()+(isL()?20:0),fn=foodN(cart),sd=CFG.paused&&!TEL?[]:(isL()?lSlotDays:slotDays)(3,lead+(TEL?0:mehr)).map(g=>TEL?g:g.filter(d=>fits(d,fn)&&bigOk(d,need))).filter(g=>g.length),tz=TEL&&!EDIT?telZeit(cart,isL()):null;
+  // Telefon: die ausgerechnete Zeit steht mit in der Liste und ist vorgewaehlt
+  if(tz){const g=sd.find(x=>sameDay(x[0],tz.d));if(g&&!g.some(d=>+d===+tz.d)){if(+g[0]>=tz.r-60000)g.shift();g.push(tz.d);g.sort((a,b)=>a-b)}}
   const s=$("sheet"),sl=sd.flat(),sum=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sum),low=isL()&&sum<zone().min;shownC=isL()+"|"+eur(sum+fee);
   const outs=cart.filter(lineOut);
   // Telefon: die fruehere Zeit bleibt waehlbar, vorgeschlagen wird die ausgerechnete
-  if(pickupSel===pickAuto||!sl.find(d=>d.toISOString()===pickupSel)){const p=TEL&&mehr?sl.find(d=>d.getTime()>=Date.now()+(lead+mehr)*60000-60000&&bigOk(d,need))||sl[0]:sl[0];pickupSel=pickAuto=p?p.toISOString():""}
+  if(pickupSel===pickAuto||!sl.find(d=>d.toISOString()===pickupSel)){const p=tz?sl.find(d=>+d===+tz.d)||sl[0]:sl[0];pickupSel=pickAuto=p?p.toISOString():""}
   s.innerHTML=`<div class="sh"><h2>Warenkorb · Cart</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
   <div>${cart.length?cart.map((l,i)=>`<div class="line"><div class="lh"><span class="lname">${esc(l.name)}</span>
     <span class="qty"><button data-dec="${i}" aria-label="weniger">−</button><span>${l.qty}</span><button data-inc="${i}" aria-label="mehr">+</button></span>
@@ -697,8 +716,8 @@ function renderCart(){
     ${low?`<p class="err">Lieferung${ort?" nach "+ort:""} erst ab ${zone().min} € · noch ${eur(zone().min-sum)} fehlen. Oder Abholung wählen.</p>`:`<div class="total" style="font-size:16px"><span>Liefergebühr</span><span>${fee?eur(fee):"gratis"}</span></div>${fee&&!TEL&&zone().free-sum<=15?`<p class="note" style="margin:0;color:#0a7a3a"><b>Noch ${eur(zone().free-sum)}, dann ist die Lieferung gratis.</b> · Free delivery from ${zone().free} €</p>`:""}<div class="total"><span>Gesamt</span><span>${eur(sum+fee)}</span></div>`}
     <label class="f">Straße und Hausnummer <span>· Street + no.</span><input id="ad" autocomplete="${TEL?"off":"street-address"}" value="${esc(addr)}" maxlength="80" placeholder="z. B. Hauptstraße 12"></label>
     <p class="note" style="margin:0">${ort?ort+", "+(STADT[ort]||"Leinfelden-Echterdingen"):"Bitte oben den Ort wählen"}. Klingel/Etage bitte unten bei Hinweis.</p></div>`:""}
-  ${mehr&&sl.length?`<p class="note" style="margin:0"><b>Große Bestellung:</b> ${TEL?"Die Küche braucht dafür ca. "+need+" Minuten.":"Dafür brauchen wir ca. "+need+" Minuten. · Large order, approx. "+need+" min."}</p>`:""}
-  ${sl.length?`<label class="f">${isL()?"Lieferzeit <span>· Delivery time</span>":"Abholzeit <span>· Pick-up time</span>"}<select id="pk">${sd.map(g=>`<optgroup label="${(l=>l.replace(/^./,c=>c.toUpperCase())+(/^(heute|morgen)$/.test(l)?" · "+WD[g[0].getDay()]:""))(dayLabel(g[0]))}">${g.map((d,i)=>`<option value="${d.toISOString()}" ${d.toISOString()===pickupSel?"selected":""}>${sameDay(d,new Date())?(i===0?"So schnell wie möglich · ca. ":"")+hm(d):when(d)} Uhr${TEL&&!fits(d,fn)?" · VOLL":""}</option>`).join("")}</optgroup>`).join("")}</select></label>`:`<p class="err">Gerade ist keine Bestellung möglich. Bitte anrufen: 0711 44038178</p>`}
+  ${need>20&&sl.length?`<p class="note" style="margin:0"><b>Große Bestellung:</b> ${TEL?"Die Küche braucht dafür ca. "+need+" Minuten.":"Dafür brauchen wir ca. "+need+" Minuten. · Large order, approx. "+need+" min."}</p>`:""}
+  ${sl.length?`<label class="f">${isL()?"Lieferzeit <span>· Delivery time</span>":"Abholzeit <span>· Pick-up time</span>"}<select id="pk">${sd.map(g=>`<optgroup label="${(l=>l.replace(/^./,c=>c.toUpperCase())+(/^(heute|morgen)$/.test(l)?" · "+WD[g[0].getDay()]:""))(dayLabel(g[0]))}">${g.map((d,i)=>`<option value="${d.toISOString()}" ${d.toISOString()===pickupSel?"selected":""}>${sameDay(d,new Date())?(i===0&&!TEL?"So schnell wie möglich · ca. ":"")+hm(d):when(d)} Uhr${tz?(+d===+tz.d?" · Vorschlag":d<tz.r-60000?" · ZU FRÜH, Küche ist voll":""):""}</option>`).join("")}</optgroup>`).join("")}</select></label>`:`<p class="err">Gerade ist keine Bestellung möglich. Bitte anrufen: 0711 44038178</p>`}
   ${stampBox(sum)}
   <label class="f">Name${TEL?" vom Anrufer":""}<input id="nm" autocomplete="${TEL?"off":"name"}" value="${esc(cust.name)}" maxlength="60"></label>
   <label class="f">Telefon <span>${isL()?"· für den Fahrer · Phone":TEL?"· optional":"· für Rückfragen · Phone"}</span><input id="ph" type="tel" inputmode="tel" autocomplete="${TEL?"off":"tel"}" value="${esc(cust.phone)}" maxlength="30"></label>
