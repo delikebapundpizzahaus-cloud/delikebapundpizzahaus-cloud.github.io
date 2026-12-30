@@ -1042,16 +1042,21 @@ footer a[href*="youtube"]{background:#141414!important}
 header .top{padding:14px 16px}.top img{height:64px}.top h1{color:#141414}
 #lpNote,#lunchNote,#closedNote,#revTop{display:none!important}
 .nf .f,.nf .nfe{display:none}
-.modes{position:relative}.modes button{padding:16px 8px;font-size:23px}
+.tino{font-weight:800}.modes{position:relative}.modes button{padding:16px 8px;font-size:23px}
 .kassel{background:#141414;color:#fff;border-radius:14px;padding:16px;width:100%;font-size:21px;font-weight:800;line-height:1.3}.kassel small{display:block;font-weight:400;font-size:15px;margin-top:4px}
 </style>
 <script>
 (function(){
-let wo="";pay="kasse";
+// 30.12. Ender: jeder Tisch hat seinen QR-Code (…/laden/?t=5). Die Nummer bleibt in diesem Fenster 3 Stunden, auch nach dem Online-Bezahlen
+const TI=(()=>{const g=v=>{const n=Number(v);return n%1===0&&n>=1&&n<=99?n:0};let n=g(new URLSearchParams(location.search).get("t"));
+  try{if(n)sessionStorage.setItem("tisch",JSON.stringify([n,Date.now()]));else{const a=JSON.parse(sessionStorage.getItem("tisch")||"null");if(a&&Date.now()-a[1]<108e5)n=g(a[0])}}catch(e){}return n})();
+// Wahl Mitnehmen bleibt auch nach dem Neuladen (sonst stuende ploetzlich der Tisch da)
+const WOS=v=>{try{v?sessionStorage.setItem("tischwo",v):sessionStorage.removeItem("tischwo")}catch(e){}},WO0=()=>{let v="";try{v=sessionStorage.getItem("tischwo")}catch(e){}return TI?(v==="mit"?"mit":"hier"):""};
+let wo=WO0();pay="kasse";
 document.title="DELI · Im Laden bestellen";
-document.querySelector("header h1").innerHTML="Im Laden bestellen<small>Order here in the shop</small>";
+document.querySelector("header h1").innerHTML=TI?`Tisch ${TI}<small>Hier bestellen · Table ${TI}, order here</small>`:"Im Laden bestellen<small>Order here in the shop</small>";
 document.querySelector("footer").innerHTML='Allergie oder Frage? Bitte an der Kasse fragen. · Allergies? Please ask at the counter.<br><a href="/impressum/" style="color:inherit">Impressum &amp; AGB</a> · <a href="/datenschutz/" style="color:inherit">Datenschutz</a>';
-const woB=()=>[["hier","Hier essen","Eat here"],["mit","Mitnehmen","Take away"]].map(([k,d,e])=>`<button type="button" data-wo="${k}" aria-pressed="${wo===k}">${d}<small>${e}</small></button>`).join("");
+const woB=()=>[["hier","Hier essen",TI?`<b class="tino">Tisch ${TI}</b> · Table ${TI}`:"Eat here"],["mit","Mitnehmen","Take away"]].map(([k,d,e])=>`<button type="button" data-wo="${k}" aria-pressed="${wo===k}">${d}<small>${e}</small></button>`).join("");
 const offen=()=>{const n=new Date(),h=hoursFor(n),m=n.getHours()*60+n.getMinutes();return m>=h[0]&&m<=h[1]-10};
 const geht=()=>offen()&&!CFG.paused;
 renderModes=function(){const el=$("modes");el.hidden=false;el.innerHTML=woB()};
@@ -1059,7 +1064,7 @@ renderOpen=function(){renderModes();const e=$("openState");
   if(CFG.paused){e.hidden=false;e.className="open no";e.textContent="Bitte gerade an der Kasse bestellen. · Please order at the counter."}
   else if(!offen()){e.hidden=false;e.className="open no";e.textContent="Wir haben gerade geschlossen. · We are closed right now."}
   else e.hidden=true;return geht()};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-wo]");if(!b||sending)return;if(sheetMode==="cart")keep();wo=b.dataset.wo;err="";renderModes();if(sheetMode==="cart")renderCart()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-wo]");if(!b||sending)return;if(sheetMode==="cart")keep();wo=b.dataset.wo;if(TI)WOS(wo);err="";renderModes();if(sheetMode==="cart")renderCart()});
 renderCart=function(){
   const s=$("sheet"),sum=cart.reduce((a,l)=>a+unit(l)*l.qty,0),outs=cart.filter(lineOut);if(pay==="online"&&!PAYON())pay="kasse";if(pay!=="online")pay="kasse";
   s.innerHTML=`<div class="sh"><h2>Deine Bestellung · Your order</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
@@ -1079,11 +1084,11 @@ send=async function(){
   sending=true;renderCart();
   try{
     const lines=cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:cfgOut(l.cfg),ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}));
-    const push=await nfAuto(),r=await server("saveOrder",{shop:"qr",wo,name:"",phone:ph,note:noteDraft,pay,push,mail:"",pickup:new Date().toISOString(),mode:"abhol",lines});besuch(1);
+    const push=await nfAuto(),r=await server("saveOrder",{shop:"qr",wo,tisch:wo==="hier"?TI:0,name:"",phone:ph,note:noteDraft,pay,push,mail:"",pickup:new Date().toISOString(),mode:"abhol",lines});besuch(1);
     const s=typeof r.total==="number"?r.total:sum;
-    LS.set(P+"last",{id:r.id,no:r.no,push:!!push,pickup:r.pickup,sum:s,stN:ph?Math.floor(s/10+1e-9):0,pay,payUrl:r.payUrl||"",wo,mode:"abhol"});
+    LS.set(P+"last",{id:r.id,no:r.no,push:!!push,pickup:r.pickup,sum:s,stN:ph?Math.floor(s/10+1e-9):0,pay,payUrl:r.payUrl||"",wo,tisch:wo==="hier"?TI:0,mode:"abhol"});
     LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
-    cart=[];saveCart();noteDraft="";sending=false;wo="";renderModes();
+    cart=[];saveCart();noteDraft="";sending=false;WOS("");wo=WO0();renderModes();
     if(r.payUrl){location.href=r.payUrl;return}
     lastDone=null;doneLess=[];doneChg=null;fbStep="ask";fbWhy=[];fbTxt={t:"",v:""};showDone();
   }catch(e){sending=false;err=(e&&e.message)||"Hat nicht geklappt. Bitte nochmal tippen. · Please try again.";renderCart()}};
@@ -1097,14 +1102,14 @@ renderDone=function(st,reason,removed,total,pk,msgs){
   alt=st||"neu";
   const s=st||"neu",zahl=s==="neu"&&o.pay==="kasse",neuS=typeof total==="number"?total:o.sum,weg=(removed||[]).concat(doneLess);
   $("sheet").innerHTML=`<div class="done"><div style="font-size:18px">Deine Nummer · Your number</div><div class="no" style="font-size:96px">${esc(o.no)}</div>
-  ${zahl?`<div class="kassel">Bitte jetzt an der Kasse bezahlen: ${eur(neuS)}<small>Sag dort deine Nummer. Danach machen wir dein Essen.<br>Please pay at the counter and say your number.</small></div>`:
+  ${zahl?`<div class="kassel">Bitte jetzt an der Kasse bezahlen: ${eur(neuS)}<small>Sag dort deine Nummer. Danach machen wir dein Essen${o.tisch?` und bringen es an Tisch&nbsp;${esc(o.tisch)}`:""}.<br>Please pay at the counter and say your number.${o.tisch?" We bring the food to your table.":""}</small></div>`:
     s==="zahlung"?`<div class="note" style="font-weight:700;font-size:16px">Bitte noch bezahlen, erst dann geht deine Bestellung an die Küche. · Please complete payment.</div>${o.payUrl?`<a class="big" href="${esc(o.payUrl)}">Jetzt bezahlen · Pay now</a>`:""}`:
-    `<div class="st ${s==="fertig"||s==="abgeholt"?"fertig":""}" style="font-size:22px">${{neu:"Ist angekommen · Received","in Arbeit":"Wird zubereitet · Preparing",fertig:"Fertig! Bitte abholen · Ready",abgeholt:"Guten Appetit! · Enjoy"}[s]||""}</div>`}
+    `<div class="st ${s==="fertig"||s==="abgeholt"?"fertig":""}" style="font-size:22px">${{neu:"Ist angekommen · Received","in Arbeit":"Wird zubereitet · Preparing",fertig:o.tisch?`Fertig! Wir bringen es an Tisch&nbsp;${esc(o.tisch)} · Ready, coming to your table`:"Fertig! Bitte abholen · Ready",abgeholt:"Guten Appetit! · Enjoy"}[s]||""}</div>`}
   ${s==="abgeholt"&&LS.get(P+"fbq",{}).id===o.id&&(!LS.get(P+"fbq",{}).r||fbStep!=="ask")?fbHTML():""}
   ${msgHTML(msgs,st)}
   ${weg.length?`<div style="background:var(--late-soft);color:var(--late);border-radius:10px;padding:10px 12px;font-weight:700">Geändert · Changed: ${esc(weg.join(", "))}</div>`:""}
   ${chgHTML()}
-  ${zahl?"":`<div>${o.wo==="hier"?"Hier essen":"Mitnehmen"} · ${eur(neuS)}${o.pay==="online"&&s!=="zahlung"?" · Bezahlt ✓":""}</div>`}
+  ${zahl?"":`<div>${o.wo==="hier"?"Hier essen"+(o.tisch?" · Tisch "+esc(o.tisch):""):"Mitnehmen"} · ${eur(neuS)}${o.pay==="online"&&s!=="zahlung"?" · Bezahlt ✓":""}</div>`}
   ${PUSHABLE()&&CFG.pushKey&&s!=="fertig"?nfHTML(o,st):""}
   ${stampDone(o,s)}
   <button class="fbl" data-new>Noch etwas bestellen · Order more</button></div>`;
