@@ -614,11 +614,14 @@ document.addEventListener("click",async e=>{
 await server("removeLine",KEY,rm.dataset.rm,Number(rm.dataset.i));paused=0;load();return}
   if(armedRm){armedRm=null;paused=0;render()}
   const b=e.target.closest("[data-to]");
-  if(b){b.disabled=true;await server("setStatus",KEY,b.dataset.id,b.dataset.to,"");seen.add(b.dataset.id);LS.set("k_seen",[...seen]);load();return}
+  if(b){const id=b.dataset.id,n=Date.now();
+    // Doppeltipp darf nicht gleich den naechsten Knopf treffen (die Kachel aendert sich ja sofort)
+    if(n-tapAt<(id===tapId?1500:600))return;tapAt=n;tapId=id;
+    seen.add(id);LS.set("k_seen",[...seen]);paused=0;stSend(id,b.dataset.to);return}
   const dl=e.target.closest("[data-dlv]");
   if(dl){const o=orders.find(x=>x.id===dl.dataset.dlv);if(!o)return;
     if(!confirm("Nr. "+o.no+": Ist das Essen wirklich schon beim Kunden?\n\n"+(o.pay!=="online"?"Geld kassiert?":rest(o)?"Online bezahlt, aber noch "+eur(rest(o))+" kassiert?":"Schon online bezahlt.")+" Danach ist die Lieferung in der Fahrer-App weg."))return;
-    dl.disabled=true;try{await server("setStatus",KEY,o.id,"abgeholt","")}catch(err){alert("Hat nicht geklappt. Bitte nochmal tippen.")}load();return}
+    stSend(o.id,"abgeholt");return}
   const rl=e.target.closest("[data-rel]");if(rl){if(confirm("Lieferung wieder freigeben? Dann kann ein anderer Fahrer sie nehmen.")){rl.disabled=true;await server("releaseDriver",KEY,rl.dataset.rel);load()}return}
   // 29.12. Unterschied nach einer Aenderung erledigt -> sonst zaehlt er bei der naechsten Aenderung nochmal
   const df=e.target.closest("[data-dif]");if(df){const w=Number(df.dataset.w);if(!confirm(eur(Math.abs(w))+(w>0?" kassiert?":" zurückgegeben?")))return;
@@ -688,7 +691,7 @@ function openCancel(id){
 }
 $("reasons").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;cxReason=b.dataset.r;[...$("reasons").children].forEach(x=>x.style.outline=x===b?"3px solid var(--accent)":"")};
 $("dlgNo").onclick=()=>{$("dlg").hidden=true};
-$("dlgOk").onclick=async()=>{const r=$("ownReason").value.trim()||cxReason;$("dlg").hidden=true;await server("setStatus",KEY,cxId,"storniert",r);load()};
+$("dlgOk").onclick=async()=>{const r=$("ownReason").value.trim()||cxReason;$("dlg").hidden=true;stSend(cxId,"storniert",r)};
 let autoPr=!!LS.get("k_autopr",false),printedIds=LS.get("k_printed",[]),prQueue=[],prBusy=false;
 function applyAutoPr(){$("autoPr").textContent=autoPr?"Auto-Druck: AN":"Auto-Druck: aus";$("autoPr").classList.toggle("on",autoPr);$("autoPr").classList.toggle("green",autoPr)}
 applyAutoPr();
@@ -704,7 +707,18 @@ async function runPrQueue(){if(prBusy||!prQueue.length)return;prBusy=true;const 
 const chgSeen=new Set();
 // Bon gemerkt: die Aenderung bis hierher steht schon drauf, sie druckt nicht noch einmal
 const prMark=x=>{printedIds.push(x.id);if(chgAt(x))printedIds.push(x.id+"~"+chgAt(x))};
+// 30.12. Ender: Tippen wirkt sofort, der Server folgt im Hintergrund. Klappt es nicht, springt die Bestellung zurueck und es kommt eine Meldung
+const pend=new Map();let tapAt=0,tapId="";
+async function stSend(id,to,reason=""){
+  const o=orders.find(x=>x.id===id),alt=o?o.status:"",vor=pend.get(id),p={s:to,ok:0};
+  // gleiche Bestellung schnell nacheinander getippt: der Reihe nach senden, nie durcheinander
+  p.q=(vor?vor.q.catch(()=>{}):Promise.resolve()).then(()=>server("setStatus",KEY,id,to,reason));pend.set(id,p);
+  if(o){o.status=to;if(reason)o.reason=reason}render();custUp();
+  try{await p.q;p.ok=Date.now()}
+  catch(err){if(pend.get(id)===p){pend.delete(id);const x=orders.find(y=>y.id===id);if(x&&alt)x.status=alt;render();custUp()}alert("Nr. "+(o?o.no:"")+": Hat nicht geklappt. Bitte nochmal tippen.")}
+  load()}
 async function load(){
+  const t0=Date.now();
   try{
     const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);
     const fresh=o.filter(x=>x.status==="neu"&&!announced.has(x.id));
@@ -720,6 +734,8 @@ async function load(){
     // 29.12. Bestellung geaendert -> neuer Bon von selbst (genau einmal) und Ton auf allen Geraeten
     let neuChg=false;o.forEach(x=>{const c=chgAt(x),k=x.id+"~"+c;if(!c||c<Date.now()-6e5||!["neu","in Arbeit","fertig"].includes(x.status)||chgSeen.has(k))return;chgSeen.add(k);if(!wasFirst)neuChg=true;
       if(autoPr&&!qrOffen(x)&&!printedIds.includes(k)&&!prQueue.includes(x.id)){printedIds.push(k);prQueue.push(k)}});if(neuChg)beep();
+    // gerade getippt, der Server weiss es noch nicht: der getippte Stand bleibt stehen
+    o.forEach(x=>{const p=pend.get(x.id);if(!p)return;if(p.ok&&t0>=p.ok)pend.delete(x.id);else x.status=p.s});
     LS.set("k_printed",printedIds.slice(-200));runPrQueue();
     if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}custUp();
     $("sync").textContent="Live · zuletzt "+hm(new Date());
