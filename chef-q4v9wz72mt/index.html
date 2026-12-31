@@ -33,11 +33,18 @@ details.c>summary::after{content:"Alles ansehen";display:block;color:#444;text-d
 .act{border-left:7px solid #0a7a3a}.wait{border-left:7px solid #9aa0a6}.bad{border-left:7px solid #b3261e}
 #q{width:100%;border:1px solid #9aa0a6;border-radius:12px;padding:12px;background:#fff;margin-bottom:10px}
 .empty{background:#fff;border-radius:14px;padding:20px;text-align:center;color:#444}
+.k{display:block;width:100%;min-height:50px;margin-top:12px;border:2px solid #111;border-radius:12px;background:#fff;font-weight:800;font-size:17px}.k.v{background:#111;color:#fff}.k:disabled{opacity:.5}
+.ok{background:#0a7a3a}
+#ed{position:fixed;inset:0;background:#f2f3f4;overflow:auto;z-index:5;padding:14px 12px calc(30px + env(safe-area-inset-bottom))}#ed>div{max-width:560px;margin:0 auto}#ed h1{font-size:24px;margin:6px 2px 12px}
+#ed label{display:block;font-weight:700;margin-top:12px}#ed input{width:100%;font-size:22px;font-weight:700;padding:12px;border:2px solid #111;border-radius:12px;background:#fff;margin-top:6px}#ed #eN{font-size:18px;font-weight:400}
+#msg{margin-bottom:12px}
 </style></head><body>
 <header><img src="/img/logo-deli.png" alt="DELI"><b>Chef-Ansicht</b><span id="sync"></span></header>
 <main>
 <form id="pin" hidden><h1>PIN eingeben</h1><input id="pI" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><div id="pE" class="err" hidden></div><button class="b" id="pO">Öffnen</button></form>
+<div id="ed" hidden></div>
 <div id="app" hidden>
+  <div id="msg" hidden><button class="k v" id="mB" style="margin-top:0">Meldungen aufs Handy einschalten</button><div class="s" id="mT" hidden></div></div>
   <div id="live"></div>
   <div class="seg" id="seg"><button data-m="tag">Tag</button><button data-m="woche">Woche</button><button data-m="monat">Monat</button></div>
   <div class="wn"><button id="prev" aria-label="Zurück">‹</button><b id="per"></b><button id="next" aria-label="Weiter">›</button></div>
@@ -63,11 +70,11 @@ class Net extends Error{}
 async function server(fn,...args){let d;const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
   try{const r=await fetch(window.DELI_API,{method:"POST",credentials:"omit",signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})});d=await r.json()}catch(e){throw new Net("Keine Verbindung")}finally{clearTimeout(t)}
   if(d&&d.t)throw new Net("Störung");if(!d||!d.ok)throw new Error((d&&d.e)||"Fehler");return d.r}
-let tk=SS.get("c_tk"),mode="tag",day=shopDay(),today=day,D=null,who="",find="",open=new Set(),run=0,flight=0,lastOk=0;
+let tk=SS.get("c_tk"),mode="tag",day=shopDay(),today=day,D=null,who="",find="",open=new Set(),run=0,flight=0,lastOk=0,ed=null,edBusy=false,sure="",sureT=0;
 function range(){if(mode==="tag")return [day,day];
   if(mode==="woche"){const m=plus(day,-((wd(day)+6)%7));return [m,plus(m,6)]}
   const f=day.slice(0,8)+"01",n=plus(plus(f,31).slice(0,8)+"01",-1);return [f,n]}
-function askPin(msg){run++;flight=0;tk="";SS.set("c_tk","");D=null;["live","sum","list","chips"].forEach(i=>{$(i).innerHTML=""});$("sync").textContent="";$("app").hidden=true;$("pin").hidden=false;$("pI").value="";$("pE").textContent=msg||"";$("pE").hidden=!msg;$("pI").focus()}
+function askPin(msg){edZu();run++;flight=0;tk="";SS.set("c_tk","");D=null;["live","sum","list","chips"].forEach(i=>{$(i).innerHTML=""});$("sync").textContent="";$("app").hidden=true;$("pin").hidden=false;$("pI").value="";$("pE").textContent=msg||"";$("pE").hidden=!msg;$("pI").focus()}
 function noAccess(){askPin();$("pin").innerHTML='<h1>Kein Zugang</h1><div>Bitte in der Küche unter „Fahrer-App“ einen neuen Link schicken lassen.</div>'}
 $("pin").onsubmit=async e=>{e.preventDefault();const p=$("pI").value.trim(),say=t=>{$("pE").textContent=t;$("pE").hidden=false};
   if(!/^\d{4,8}$/.test(p)){say("Die PIN hat 4 bis 8 Zahlen.");return}
@@ -77,7 +84,7 @@ $("pin").onsubmit=async e=>{e.preventDefault();const p=$("pI").value.trim(),say=
   finally{if($("pO")){$("pO").disabled=false;$("pO").textContent="Öffnen"}}};
 async function load(fresh){if(!tk)return;const n=flight=++run,[f,t]=range();heads();$("app").hidden=false;
   if(fresh){D=null;$("sum").innerHTML='<div class="empty" style="margin-top:12px">Moment …</div>';$("list").innerHTML="";$("lH").textContent="Lieferungen"}
-  try{const r=await server("bossData",KEY,tk,f,t);if(n!==run)return;D=r;lastOk=Date.now();today=r.today;$("err").hidden=true;$("sync").textContent="Stand "+hm(Date.now());heads();render()}
+  try{const r=await server("bossData",KEY,tk,f,t);if(n!==run)return;D=r;lastOk=Date.now();today=r.today;$("err").hidden=true;$("sync").textContent="Stand "+hm(Date.now());heads();render();if(!pushOn&&"Notification" in window&&Notification.permission==="granted"&&Date.now()-pushErr>120000)subscribe();else msgUp()}
   catch(x){if(n!==run)return;if(/^PIN/.test(x.message)){askPin("Bitte die PIN nochmal eingeben.");return}if(/^Kein Zugang/.test(x.message)){noAccess();return}
     $("err").textContent=x instanceof Net?"Keine Verbindung. "+(D?"Du siehst den letzten Stand.":"Es wird gleich nochmal versucht."):x.message;$("err").hidden=false;if(!D)$("sum").innerHTML=""}
   finally{if(n===run)flight=0}}
@@ -94,12 +101,14 @@ function card(o,cls,pre){const [st,c]=stand(o),id=(pre||"")+o.id,row=(t,v)=>v?`<
     <div><h3>Kunde</h3><b>${esc(o.name)}</b><br>${tel(o.phone)?`<a href="tel:${tel(o.phone)}">${esc(o.phone)}</a>`:"keine Nummer"}<br><a href="${esc(maps(o))}" target="_blank" rel="noopener">${esc(o.address)}</a>${o.note?`<div class="s">Hinweis: ${esc(o.note)}</div>`:""}</div>
     <div><h3>Bestellung${o.tel?" am Telefon":""}</h3>${o.items.map(x=>`<div>${esc(x)}</div>`).join("")}${o.fee?`<div class="s">Liefergebühr ${eur(ct(o.fee))}</div>`:""}<div class="su"><span>${PAY[payK(o)]}</span><b>${eur(ct(o.total))}</b></div></div>
     <div><h3>Ablauf</h3>${row("Bestellt",o.created)}${row("Gewünscht für",o.pickup)}${row("Fahrer angenommen",o.tat)}${row("Losgefahren",o.drv)}${row("Geliefert",o.dat)}${min>=0?`<div class="su"><span>Fahrt</span><b>${mal(min,"Minute","Minuten")}</b></div>`:""}${late(o)}${o.status==="storniert"?`<div class="r">Storniert${o.reason?": "+esc(o.reason):""}</div>`:""}</div>
+    ${pre&&o.drn&&new Date(o.pickup)<Date.now()-3600000?`<div><button class="k" data-done="${esc(o.id)}" style="margin-top:0">${sure===o.id?"Sicher? Nochmal tippen":"Als geliefert eintragen"}</button></div>`:""}
     ${o.stars||o.fb?`<div><h3>Bewertung</h3>${o.stars?`<div>Fahrer: <b>★ ${o.stars} von 5</b></div>`:""}${o.fb?`<div class="${o.fb.r==="schlecht"?"r":"g"}">${o.fb.r==="schlecht"?"Nicht zufrieden":"Alles gut"}</div>${o.fb.t?`<div>${esc(o.fb.t)}</div>`:""}`:""}</div>`:""}
   </div></details>`}
 function render(){if(!D)return;const l=D.l.filter(mine),done=l.filter(o=>o.status==="abgeholt"),st=l.filter(o=>o.status==="storniert"),names={};D.drivers.forEach(d=>{names[d.id]=d});
   // Gerade los
   const go=D.live.filter(o=>o.drv&&o.status==="fertig"),wa=D.live.filter(o=>!(o.drv&&o.status==="fertig")),byT=(a,b)=>new Date(a.pickup)-new Date(b.pickup);
-  $("live").innerHTML=`<h2 style="margin-top:6px">Gerade unterwegs (${go.length})</h2>`+(go.sort(byT).map(o=>card(o,"act","L")).join("")||'<div class="empty" style="margin-bottom:10px">Gerade ist niemand unterwegs.</div>')+(wa.length?`<h2>Noch offen (${wa.length})</h2>`+wa.sort(byT).map(o=>card(o,o.drn||o.status==="neu"?"wait":"bad","L")).join(""):"")+'<h2>Übersicht</h2>';
+  const mi=D.miss||[];
+  $("live").innerHTML=(mi.length?`<h2 style="margin-top:6px">Bericht fehlt (${mi.length})</h2>`+mi.map((x,i)=>`<div class="c bad"><div class="t"><span>${esc(x.name)}</span><span>${dm(x.day)}</span></div><div class="su"><span>${mal(x.n,"Lieferung","Lieferungen")}, bar kassiert</span><b>${eur(ct(x.bar))}</b></div>${x.open?`<div class="r">${mal(x.open,"Lieferung ist","Lieferungen sind")} noch offen. Zuerst eintragen:</div>`+D.live.filter(o=>o.drn===x.drn&&o.day===x.day).map(o=>`<button class="k" data-done="${esc(o.id)}">${sure===o.id?"Sicher? Nochmal tippen":"Nr. "+esc(o.no)+" als geliefert eintragen"}</button>`).join(""):`<button class="k v" data-ed="m${i}">Bericht selbst erledigen</button>`}</div>`).join(""):"")+`<h2 style="margin-top:6px">Gerade unterwegs (${go.length})</h2>`+(go.sort(byT).map(o=>card(o,"act","L")).join("")||'<div class="empty" style="margin-bottom:10px">Gerade ist niemand unterwegs.</div>')+(wa.length?`<h2>Noch offen (${wa.length})</h2>`+wa.sort(byT).map(o=>card(o,o.drn||o.status==="neu"?"wait":"bad","L")).join(""):"")+'<h2>Übersicht</h2>';
   // Fahrer-Auswahl: aktive und alle, die im Zeitraum etwas hatten
   const has=new Set(D.l.map(o=>o.drn).concat(D.sums.map(s=>s.drn))),ds=D.drivers.filter(d=>d.on||has.has(d.id));
   if(who&&who!=="-"&&!ds.some(d=>d.id===who)){who="";return render()}
@@ -114,10 +123,46 @@ function render(){if(!D)return;const l=D.l.filter(mine),done=l.filter(o=>o.statu
   // Bargeld: je Fahrer und Tag
   const bs=D.sums.filter(mine).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:a.name.localeCompare(b.name));
   if(bs.length)h+=`<h2>Bargeld und Tagesberichte</h2>`+bs.map(x=>{const r=x.rep,df=r?ct(r.diff):0;
-    return `<div class="c ${r?df||!r.ok?"bad":"act":x.miss?x.day===today?"wait":"bad":"wait"}"><div class="t"><span>${esc(x.name)}</span><span>${dm(x.day)}</span></div>${r?`${line("Bar kassiert","",ct(r.bar))}${line("Wechselgeld vom Laden","",ct(r.wechsel))}${line("Muss da sein","",ct(r.bar)+ct(r.wechsel))}${line("Gezählt","",ct(r.gezaehlt))}<div class="${df?"r":"g"}">${df?(df<0?"Es fehlen ":"Zu viel: ")+eur(Math.abs(df)):"Stimmt genau"}</div>${r.note?`<div>${esc(r.note)}</div>`:""}<div class="s">Abgegeben am ${new Date(r.at).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"})} um ${hm(r.at)} Uhr</div>${r.ok?"":'<div class="r">Danach hat sich noch etwas geändert. Der Bericht muss neu abgegeben werden.</div>'}`:`${line("Bar kassiert",x.barN,ct(x.bar))}<div class="${x.miss&&x.day!==today?"r":"s"}">${x.miss?x.day===today?"Bericht noch nicht abgegeben":"Bericht fehlt":"Damals gab es noch keinen Bericht"}</div>`}</div>`}).join("");
+    return `<div class="c ${r?df||!r.ok?"bad":"act":x.miss?x.day===today?"wait":"bad":"wait"}"><div class="t"><span>${esc(x.name)}</span><span>${dm(x.day)}</span></div>${r?`${line("Bar kassiert","",ct(r.bar))}${line("Wechselgeld vom Laden","",ct(r.wechsel))}${line("Muss da sein","",ct(r.bar)+ct(r.wechsel))}${line("Gezählt","",ct(r.gezaehlt))}<div class="${df?"r":"g"}">${df?(df<0?"Es fehlen ":"Zu viel: ")+eur(Math.abs(df)):"Stimmt genau"}</div>${r.note?`<div>${esc(r.note)}</div>`:""}<div class="s">Abgegeben am ${new Date(r.at).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"})} um ${hm(r.at)} Uhr</div>${r.ok?"":'<div class="r">Danach hat sich noch etwas geändert. Der Bericht muss neu abgegeben werden.</div>'}`:`${line("Bar kassiert",x.barN,ct(x.bar))}<div class="${x.miss&&x.day!==today?"r":"s"}">${x.miss?x.day===today?"Bericht noch nicht abgegeben":"Bericht fehlt":"Damals gab es noch keinen Bericht"}</div>`}${x.n&&!x.open&&(r||x.miss)?`<button class="k${r&&r.ok?"":" v"}" data-ed="s${D.sums.indexOf(x)}">${r&&r.ok?"Bericht ändern":"Bericht selbst erledigen"}</button>`:""}</div>`}).join("");
   $("sum").innerHTML=h;listing()}
 function listing(){if(!D)return;const f=find.trim().toLowerCase(),fd=f.replace(/[^\d+]/g,"").replace(/^(\+49|0)/,""),l=D.l.filter(mine).filter(o=>!f||[("nr. "+o.no),o.name,o.address,o.by,o.items.join(" "),o.note].join(" ").toLowerCase().includes(f)||(fd.length>3&&tel(o.phone).includes(fd))).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:b.no-a.no);
   $("lH").textContent="Lieferungen ("+l.length+")";$("list").innerHTML=l.map(o=>card(o,o.status==="storniert"?"bad":"")).join("")||`<div class="empty">${f?"Nichts gefunden.":"Keine Lieferungen in diesem Zeitraum."}</div>`}
+// ---------- 31.12. Ender: Bericht selbst erledigen oder aendern ----------
+const num=v=>{v=String(v).trim().replace(",",".");return /^\d+(\.\d{0,2})?$/.test(v)?Number(v):NaN},komma=n=>Number(n).toFixed(2).replace(".",",");
+function edZu(){ed=null;edBusy=false;$("ed").hidden=true;$("ed").innerHTML=""}
+function edAuf(x){ed=x;const r=x.rep;$("ed").innerHTML=`<div><h1>${esc(x.name)}, ${dm(x.day)}</h1><div class="c"><div class="t big"><span>Bar kassiert</span><span>${eur(ct(x.bar))}</span></div><div class="s">${mal(x.n,"Lieferung","Lieferungen")}, davon ${x.barN} bar</div></div>
+    ${r&&r.ok&&!r.diff?"":`<button class="b ok" id="eA">Geld ist komplett da</button><h2>Oder selbst eintragen</h2>`}
+    <div class="c"><label style="margin-top:0">Wechselgeld vom Laden<input id="eW" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="0,00" value="${r?komma(r.wechsel):""}"></label>
+    <label>Alles Bargeld zusammen gezählt<input id="eG" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="0,00" value="${r?komma(r.gezaehlt):""}"></label>
+    <label>Bemerkung (freiwillig)<input id="eN" maxlength="200" autocomplete="off" value="${r?esc(String(r.note||"").replace(/^Von Ender (erledigt|eingetragen)(: )?/,"")):""}"></label>
+    <div id="eS" style="margin-top:12px;font-weight:700"></div><button class="k v" id="eO">Speichern</button></div>
+    <div id="eE" class="err" hidden></div><button class="k" id="eZ">Zurück</button></div>`;$("ed").hidden=false;$("ed").scrollTop=0;edCalc()}
+function edCalc(){const w=$("eW").value.trim()===""?0:num($("eW").value),g=num($("eG").value),ok=!isNaN(w)&&!isNaN(g),d=ok?ct(g)-ct(w)-ct(ed.bar):0;
+  $("eS").textContent=isNaN(w)?"Bitte Wechselgeld richtig eintippen, z. B. 50":"Muss da sein: "+eur(ct(ed.bar)+ct(w))+(ok?d===0?" · Stimmt genau":d<0?" · Es fehlen "+eur(-d):" · "+eur(d)+" zu viel":"");$("eS").className=ok&&d?"r":ok?"g":"";$("eO").disabled=edBusy||!ok;if($("eA"))$("eA").disabled=edBusy;return {w,g,ok}}
+async function edSenden(alles){if(!ed||edBusy)return;const x=edCalc(),e0=ed;if(!alles&&!x.ok)return;edBusy=true;edCalc();$("eE").hidden=true;
+  try{await server("bossReport",KEY,tk,Object.assign({drn:e0.drn,day:e0.day,n:e0.n,bar:e0.bar},alles?{ok:true}:{wechsel:x.w,gezaehlt:x.g,note:$("eN").value.trim()}));edZu();load(false)}
+  catch(e){if(/^PIN/.test(e.message)){askPin("Bitte die PIN nochmal eingeben.");return}if(ed!==e0)return;edBusy=false;$("eE").textContent=e instanceof Net?"Keine Verbindung. Bitte nochmal tippen.":e.message;$("eE").hidden=false;edCalc()}}
+$("ed").addEventListener("input",()=>{if(ed)edCalc()});
+$("ed").onclick=e=>{const i=e.target.id;if(i==="eZ")edZu();else if(i==="eA")edSenden(true);else if(i==="eO")edSenden(false)};
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-ed]"),f=e.target.closest("[data-done]");
+  if(b&&D){const i=Number(b.dataset.ed.slice(1)),x=(b.dataset.ed[0]==="m"?D.miss:D.sums)[i];if(x)edAuf(x)}
+  if(f){const id=f.dataset.done;if(sure!==id){sure=id;f.textContent="Sicher? Nochmal tippen";clearTimeout(sureT);sureT=setTimeout(()=>{sure="";if(D)render()},4000);return}
+    clearTimeout(sureT);sure="";f.disabled=true;f.textContent="Moment …";try{await server("bossDone",KEY,tk,id);load(false)}catch(x){$("err").textContent=x instanceof Net?"Keine Verbindung. Bitte nochmal tippen.":x.message;$("err").hidden=false;$("err").scrollIntoView({block:"center"});if(D)render()}}});
+// ---------- 31.12. Ender: Meldung aufs Handy, wenn ein Bericht fehlt ----------
+const canPush="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+let pushOn=false,pushErr=0,subBusy=false;
+const b64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+function msgUp(t){const no=!canPush||Notification.permission==="denied",x=t||(!canPush?ios?"Meldungen aufs Handy: Unten auf Teilen tippen, dann „Zum Home-Bildschirm“. Die App von dort öffnen.":"Dieser Browser kann keine Meldungen zeigen. Bitte Chrome benutzen.":no?"Meldungen sind gesperrt. Bitte in den Handy-Einstellungen für diese App erlauben.":"");
+  $("msg").hidden=pushOn;$("mB").hidden=no;$("mT").textContent=x;$("mT").hidden=!x}
+async function subscribe(tap){if(!canPush||!D||!D.pk||subBusy||Notification.permission!=="granted")return;subBusy=true;let t="";
+  try{const reg=await navigator.serviceWorker.register("push-sw.js",{scope:"./"});await navigator.serviceWorker.ready;
+    try{await (await caches.open("deli-chef")).put("/chef-url",new Response(location.href))}catch(e){}
+    const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(D.pk)});
+    await server("bossPush",KEY,tk,s.endpoint);pushOn=true;pushErr=0}
+  catch(e){pushErr=Date.now();if(tap)t=e instanceof Net?"Keine Verbindung. Bitte nochmal tippen.":"Hat nicht geklappt. Bitte nochmal tippen."}
+  finally{subBusy=false;msgUp(t)}}
+$("mB").onclick=async()=>{if(Notification.permission==="default"){try{await Notification.requestPermission()}catch(e){}}await subscribe(true);msgUp($("mT").textContent)};
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data==="neu")tick(true)});
 $("q").oninput=()=>{find=$("q").value;listing()};
 $("seg").onclick=e=>{const b=e.target.closest("[data-m]");if(b&&b.dataset.m!==mode){mode=b.dataset.m;if(day>today)day=today;load(true)}};
 $("chips").onclick=e=>{const b=e.target.closest("[data-w]");if(b){who=b.dataset.w;render()}};
