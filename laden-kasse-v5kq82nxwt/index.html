@@ -60,6 +60,7 @@ header{background:var(--surface);border-bottom:1px solid var(--line)}
 .vbtns button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 8px;font-weight:700;display:grid;gap:2px;justify-items:center}
 .vbtns button small{font-weight:400;color:var(--muted)}
 .vbtns img{width:64px;height:64px;object-fit:contain}
+.vbtns .ti{display:flex;gap:4px;height:88px;width:100%;align-items:center;justify-content:center;margin-bottom:4px}.vbtns .ti img{width:auto;height:auto;max-height:86px;max-width:100%;min-width:0;flex:0 1 auto;border-radius:6px}
 .bt{font-size:14px;font-weight:700}
 .bt span{font-weight:400;color:var(--muted)}
 /* Ender 08.11.: Soße kräftig rot, Mit allem kräftig grün */
@@ -553,6 +554,8 @@ function preisVon(n){const h=/^(\S+) ½ (.+) \+ ½ (.+)$/.exec(n);
   if(h){if(HALFP[h[1]])return HALFP[h[1]];if(!MENU.some(g=>g.c===h[1]))return null;const o=halfOptions(h[1]),f=x=>(o.find(y=>y[0]===x)||[])[1],a=f(h[2]),b=f(h[3]);return a&&b?Math.max(a,b):null}
   const i=n.indexOf(" · "),k=i<0?n:n.slice(0,i),v=i<0?"":n.slice(i+3),it=MENU.flatMap(g=>g.items).find(x=>x.n===k);
   return !it?null:it.p!=null?it.p:((it.v||[]).find(x=>x[0]===v)||[])[1]||null}
+// 31.12. Ender: Tierfotos bei der Fleischauswahl (Scheibenfleisch Rind, Hähnchen, Hackfleisch Kalb + Rind)
+const tiere=l=>{const a=/^Alle 3/.test(l),k=[(a||/Scheibe/.test(l))&&"rind",(a||/Hähnchen/.test(l))&&"haehnchen",(a||/Hack/.test(l))&&"kalb-rind"].filter(Boolean);return k.length?`<span class="ti t${k.length}">${k.map(x=>`<img src="/img/m/tier-${x}.jpg" alt="">`).join("")}</span>`:""};
 let cat=MENU[0].c,cart=LS.get(P+"cart",[]).map(l=>!l.cfg&&pfandOf(l.name)?{...l,add:pfandOf(l.name)}:l).map(l=>{const p=TEL?null:preisVon(l.name);return p?{...l,price:p}:l}),pay="bar",sheetMode=null,builder=null,editIdx=-1,half=null,variant=null,menue=null;
 function renderCats(){
   $("cats").innerHTML=MENU.map(g=>`<button data-cat="${esc(g.c)}" aria-pressed="${g.c===cat}">${(g.c==="Toast"||g.c==="Menü")&&!TEL?`<span class="cj">NEU</span>`:""}${CPHOTO[g.c]?`<img src="${CPHOTO[g.c]}" alt="">`:""}<span>${esc(g.c)}</span></button>`).join("");
@@ -635,7 +638,7 @@ function renderPick(){
   if(variant){
     s.innerHTML=`<div class="sh"><h2>${esc(variant.n)}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <div class="bt">Welche Sorte? <span>· Choose</span></div>
-    <div class="vbtns">${variant.v.map(([l,p],i)=>{const vp=VPHOTO[variant.n+"|"+l];const o=isOut(variant.n+" "+l)||pOut(variant.n+" · "+l);return `<button data-v="${i}" ${o?"disabled":""}>${vp?`<img src="${vp}" alt="">`:""}${esc(l)}<small>${o?"Gerade aus · Sold out":eur(p+lz(variant.n))+(pfandOf(variant.n)?" + "+eur(PFAND)+" Pfand":"")}</small></button>`}).join("")}</div>`;
+    <div class="vbtns">${variant.v.map(([l,p],i)=>{const vp=VPHOTO[variant.n+"|"+l],tb=TEL?"":tiere(l);const o=isOut(variant.n+" "+l)||pOut(variant.n+" · "+l);return `<button data-v="${i}" ${o?"disabled":""}>${tb}${vp?`<img src="${vp}" alt="">`:""}${esc(l)}<small>${o?"Gerade aus · Sold out":eur(p+lz(variant.n))+(pfandOf(variant.n)?" + "+eur(PFAND)+" Pfand":"")}</small></button>`}).join("")}</div>`;
   }
 }
 function openSheet(m){sheetMode=m;$("sheetBg").hidden=false;document.body.style.overflow="hidden";render();$("sheet").scrollTop=0}
@@ -1096,6 +1099,9 @@ body.tel .toast{bottom:auto;top:70px}
  body.tel .top .open{display:none}.top .grb{display:block}
 }
 @media (min-width:900px){body.tel .sheet.kform>.klines{display:none}body.tel .sheet.kform>*{width:100%;max-width:640px}body.tel .sheet.kform>.sh{width:auto;max-width:none}}
+/* 31.12. Ender: seine Tierbilder (Original) auch in der Telefon-App */
+.kt.tt>img{right:auto;width:46%}.kt .ti{position:absolute;right:6px;bottom:29px;width:50%;height:calc(100% - 82px);display:flex;align-items:center}.kt .ti img{position:static;width:100%;height:auto;max-height:100%;border-radius:5px;object-fit:contain}
+.kc .ti{flex:none;display:flex;flex-direction:column;gap:2px;width:74px}.kc .ti img{width:100%;height:auto;object-fit:contain;border-radius:4px;background:none}.kc .ti.t2{width:48px}.kc .ti.t3{width:34px}.kc button:has(.ti){font-size:14px;gap:7px;padding:4px 6px}
 </style>
 <script>
 if(TEL)(function(){
@@ -1223,7 +1229,7 @@ renderCats=function(){
   $("kasTabs").innerHTML=TABS.map(x=>`<button data-tab="${x}" aria-pressed="${x===tab}">${x}</button>`).join("");
   $("kasT").innerHTML=T.map((t,i)=>{if(tab!=="Alle"&&t.g!==tab&&!(tab==="KINDER MENÜS"&&t.d==="Kinder-Menü"))return"";
     const img=KIMG[t.d||t.i]||(t.d?DPHOTO[t.d]:CPHOTO[t.i]),o=t.v.every(v=>vDead(t,v)),ps=t.v.map(v=>v.p+vz(v)),lo=Math.min(...ps),pf=t.v.every(v=>!v.half&&pfandOf(v.n));
-    return `<button class="kt${img?" p":""}" data-t="${i}" ${o?"disabled":""}>${img?`<img src="${img}" alt="">`:""}<b>${esc(t.t).replace(/ cm$/,"&nbsp;cm")}</b><small class="${o?"o":""}">${o?"Gerade aus":(ps.some(p=>p!==lo)?"ab ":"")+eur(lo)}</small>${t.bar?`<i style="background:${t.bar}"></i>`:""}</button>`}).join("");
+    return `<button class="kt${img?" p":""}${tiere(t.t)?" tt":""}" data-t="${i}" ${o?"disabled":""}>${img?`<img src="${img}" alt="">`:""}${tiere(t.t)}<b>${esc(t.t).replace(/ cm$/,"&nbsp;cm")}</b><small class="${o?"o":""}">${o?"Gerade aus":(ps.some(p=>p!==lo)?"ab ":"")+eur(lo)}</small>${t.bar?`<i style="background:${t.bar}"></i>`:""}</button>`}).join("");
 };
 renderOutNote=function(){const l=(CFG.soldOut||[]).filter(w=>CFG.out&&CFG.out[w]).concat(prodsOut().map(p=>p.replace(" · "," ")));$("kasOut").textContent=l.length?"Gerade aus: "+l.join(", "):"";renderBar()};
 const ro0=renderOpen;
@@ -1245,14 +1251,14 @@ openSheet=function(m){oS(m);renderBar()};
 closeSheet=function(){if(sending)return;const form=sheetMode==="cart";if(form&&$("nm"))keep();K=null;cS();if(form)$("sheet").innerHTML="";renderBar()};
 
 // ---------- Auswahl wie in der Kasse ----------
-const knopf=(a,x,l,on,o)=>{o=o||{};return `<button data-a="${a}" data-x="${esc(x)}" aria-pressed="${!!on}" class="${o.c||""}" ${o.d?"disabled":""}>${o.i?`<img src="${o.i}" alt="">`:""}<span>${esc(l)}${o.s?`<small>${esc(o.s)}</small>`:""}</span></button>`};
+const knopf=(a,x,l,on,o)=>{o=o||{};return `<button data-a="${a}" data-x="${esc(x)}" aria-pressed="${!!on}" class="${o.c||""}" ${o.d?"disabled":""}>${o.h||(o.i?`<img src="${o.i}" alt="">`:"")}<span>${o.h?esc(l).replace("Scheibenfleisch","Scheiben&shy;fleisch"):esc(l)}${o.s?`<small>${esc(o.s)}</small>`:""}</span></button>`};
 const gruppe=(h,b,c)=>`<section class="kg"><h3>${h}</h3><div class="kc ${c||""}">${b.join("")}</div></section>`;
 const vimg=v=>{if(v.half)return"";const p=v.n.split(" · ");return VPHOTO[p[0]+"|"+p[1]]||DPHOTO[p[0]]||""};
 renderPick=function(){
   const s=$("sheet");s.classList.remove("kform");if(!K){closeSheet();return}
   const t=T[K.t],v=t.v[K.v],l=lineOf(K),h=[];
   const vp=v=>vDead(t,v)?"Gerade aus":eur(v.p+vz(v))+(!v.half&&pfandOf(v.n)?" + "+eur(PFAND)+" Pfand":"");
-  if(t.v.length>1||!t.o)h.push(gruppe(t.o?"Bitte wählen":"Antippen = in die Bestellung",t.v.map((x,i)=>knopf("v",i,x.l,K.v===i,{s:vp(x),d:vDead(t,x),i:vimg(x)})),"kv"));
+  if(t.v.length>1||!t.o)h.push(gruppe(t.o?"Bitte wählen":"Antippen = in die Bestellung",t.v.map((x,i)=>knopf("v",i,x.l,K.v===i,{s:vp(x),d:vDead(t,x),h:tiere(t.t)?"":tiere(x.l),i:vimg(x)})),"kv"));
   const mitP=n=>ep(n)?"+ "+eur(ep(n)):"gratis";
   if(t.o){
     if(v&&v.half)h.push(gruppe("Halb/Halb: 2 Sorten wählen",halfOptions(v.half).map(o=>knopf("h",o[0],"½ "+o[0],K.h.includes(o[0]),{d:isOut(v.half+" "+o[0])||pOut(o[2])}))));
@@ -1266,7 +1272,7 @@ renderPick=function(){
     h.push(gruppe("Extras",(has(t,"E")?exFor(t.g==="PIDE"?"Pide ":l?l.name:"",KE):[]).map(n=>knopf("e",n,kz(n)+(n==="Pommes"?" in Schale":""),K.extras.includes(n),{i:PHOTO[n],s:mitP(n),d:n==="Pommes"&&isOut("Pommes")&&!K.extras.includes(n)})),"kx"));if(!has(t,"E"))h.pop();
     if(has(t,"N"))h.push(gruppe("Nur diese",NUR.map(n=>knopf("n",n,"nur "+kz(n),K.nur&&!K.ohne.includes(n)))));
     const mx=v?mixes(t,v):(t.mix||[]);
-    if(mx.length)h.push(gruppe("Gemischt",mx.map(m=>{const x=v&&mixOf(v,m);return knopf("m",m,MIX[m][0].replace(" Sorten",""),K.mix===m,{s:x?eur(x.p+lz(x.n)):"",d:nameOut(x?x.n:MIX[m][0])})})));
+    if(mx.length)h.push(gruppe("Gemischt",mx.map(m=>{const x=v&&mixOf(v,m);return knopf("m",m,MIX[m][0].replace(" Sorten",""),K.mix===m,{h:tiere(MIX[m][0]),s:x?eur(x.p+lz(x.n)):"",d:nameOut(x?x.n:MIX[m][0])})})));
     if(has(t,"B"))h.push(gruppe("Soße im Becher",KB.map(n=>knopf("b",n,n+" Becher",K.cups.includes(n),{i:PHOTO[n],s:"+ "+eur(1)}))));
   }
   const aus=l&&!(EDIT&&editIdx>=0&&cart[editIdx]&&cart[editIdx].name===l.name)&&(nameOut(l.name)||isOut(l.extras.join(" ")));
