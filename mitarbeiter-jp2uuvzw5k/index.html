@@ -786,11 +786,34 @@ async function stSend(id,to,reason=""){
   try{await p.q;p.ok=Date.now()}
   catch(err){if(pend.get(id)===p){pend.delete(id);const x=orders.find(y=>y.id===id);if(x&&alt)x.status=alt;render();custUp()}alert("Nr. "+(o?o.no:"")+": Hat nicht geklappt. Bitte nochmal tippen.")}
   load()}
+// 01.01.2027 Ender: neue Bestellung sofort zeigen. Der Server haelt die Anfrage offen und antwortet, sobald sich etwas aendert; dazu alle 10 Sekunden einmal alles.
+// Ohne Antwort wird nach 25 Sekunden abgebrochen, damit eine haengende WLAN-Verbindung nichts blockiert. Alter Server ("Unbekannt"): wie frueher alle 5 Sekunden.
+let rev="",lastT=0,altSrv=!window.DELI_API,laufN=0,letzt=0;
+function holen(fn,...a){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);
+  return fetch(window.DELI_API,{method:"POST",credentials:"omit",signal:c.signal,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args:a})}).then(r=>r.json()).then(d=>{if(d&&d.ok)return d.r;throw new Error((d&&d.e)||"Fehler")}).finally(()=>clearTimeout(t))}
 async function load(){
-  const t0=Date.now();
-  try{
-    const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);
-    // auch schon automatisch angenommene: ein anderes Geraet war schneller, Ton und Bon sollen trotzdem kommen
+  const t0=Date.now();laufN++;
+  try{let x=null;
+    if(!altSrv)try{x=await holen("live",KEY,"")}catch(e){if(/^Unbekannt/.test(e.message))altSrv=true;else throw e}
+    if(!x){const [o,c]=await Promise.all([server("listOrders",KEY),server("getConfig")]);x={o,c}}
+    nimm(x,t0)}
+  catch(e){ohneNetz()}finally{laufN--}
+}
+const warte=ms=>new Promise(r=>setTimeout(r,ms));
+async function liveLauf(){let f=0;
+  while(!altSrv){
+    // nachts reicht das Nachsehen alle 10 Sekunden: spart Rechenzeit bei Google (Tagesgrenze dort nicht genau bekannt)
+    const std=new Date().getHours();if(!rev||std<10||std>=22){await warte(rev?5000:500);continue}
+    const t0=Date.now();
+    try{const x=await holen("live",KEY,rev);f=0;if(x.o)nimm(x,t0);else{$("sync").textContent="Live · zuletzt "+hm(new Date());if(Date.now()-t0<1000)await warte(1000)}}
+    catch(e){if(/^Unbekannt/.test(e.message))altSrv=true;else await warte(Math.min(10000,1000*++f))}
+  }}
+function ohneNetz(){$("sync").textContent="Keine Verbindung – versuche weiter …";if(custM==="koch")$("monM").textContent="Keine Verbindung – bitte am Tablet schauen"}
+function nimm({o,c,v,t},t0){
+  // zwei Antworten unterwegs: eine aeltere darf eine neuere nie ueberschreiben
+  if(t){if(t<lastT)return;lastT=t;rev=v}
+  letzt=Date.now();
+  {    // auch schon automatisch angenommene: ein anderes Geraet war schneller, Ton und Bon sollen trotzdem kommen
     const fresh=o.filter(x=>!announced.has(x.id)&&(x.status==="neu"||(x.status==="in Arbeit"&&!(x.src==="qr"&&x.pay==="kasse")&&Date.now()-new Date(x.created)<(first?18e5:6e5))));
     fresh.forEach(x=>announced.add(x.id));
     if(fresh.length&&!first)beep();
@@ -810,7 +833,7 @@ async function load(){
     LS.set("k_printed",printedIds.slice(-200));runPrQueue();accept(o);
     if(paused&&Date.now()-paused<8000){}else{if(armedRm){armedRm=null}paused=0;render()}custUp();
     $("sync").textContent="Live · zuletzt "+hm(new Date());
-  }catch(e){$("sync").textContent="Keine Verbindung – versuche weiter …";if(custM==="koch")$("monM").textContent="Keine Verbindung – bitte am Tablet schauen"}
+  }
 }
 // ---------- 25.12. Ender: Kunden-Anzeige. Die Kueche laeuft dahinter weiter (Ton, Auto-Druck). Bleibt nach Neustart an, damit Kunden keine Namen sehen ----------
 const CUST_URL="https://delikebapundpizzahaus-cloud.github.io/abholung/";
@@ -837,7 +860,9 @@ $("custBack").onclick=()=>{custShow(LS.get("k_custb","teil")==="aus"?"aus":"teil
 // 28.12. Ender: Adresse mit &monitor=1 = Bildschirm im Laden, startet immer mit "Zubereiten + Fertig", ohne Kuechen-Knopf
 const MONFIX=new URLSearchParams(location.search).get("monitor")==="1";document.body.classList.toggle("monfix",MONFIX);
 {const m=STAFF?false:MONFIX?"koch":LS.get("k_cust",false);if(m===true||m==="voll")custShow("voll");else if(m==="koch")custShow("koch");else if(m==="teil")custShow("teil")}
-load();setInterval(load,5000);
+load();liveLauf();setInterval(()=>{if(altSrv||(!laufN&&Date.now()-letzt>9000))load()},5000);
+// Tablet kommt zurueck (andere App war vorne, Bildschirm war aus, WLAN war weg): sofort nachsehen, nicht erst beim naechsten Takt
+{let zl=0;const gleich=()=>{if(document.hidden||Date.now()-zl<800)return;zl=Date.now();load()};document.addEventListener("visibilitychange",gleich);addEventListener("pageshow",e=>{if(e.persisted)gleich()});addEventListener("focus",gleich);addEventListener("online",gleich)}
 // ---------- 28.12. Ender: Anruf-Anzeige wie in der Telefon-App. Nie, solange eine Kunden-Anzeige an ist (Nummer + Adresse). ----------
 let anrufe=[],anWeg=new Set(),anZ=0,anLauf=false,anHtml="";
 const nrS=p=>p.length>7?p.slice(0,4)+" "+p.slice(4).replace(/(\d{3})(?=\d{2})/g,"$1 "):p;
