@@ -1087,7 +1087,7 @@ body.tel .sheet{max-width:none;max-height:none;height:100%;border-radius:0;align
 body.tel .sheet>.sh{position:sticky;top:0;z-index:3;background:#fff;padding:12px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;border-bottom:1px solid var(--line);align-items:center}
 body.tel .sheet .x[data-close]{width:48px;height:48px;border-radius:10px}
 body.tel .toast{bottom:auto;top:70px}
-.wo~.big[data-ladsend]{background:#2f6b1f}.kform .klines .lprice,.kform .lh .lprice{margin-left:auto}.kform .qty button{width:44px;height:44px}.wo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.wo button{min-height:56px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font-weight:800;font-size:18px}.wo button[aria-pressed=true]{background:#111;color:#fff}
+.wo~.big[data-ladsend]{background:#2f6b1f}.kform .klines .lprice,.kform .lh .lprice{margin-left:auto}.kform .qty button{width:44px;height:44px}.wo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.wo button{min-height:56px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;font-weight:800;font-size:18px}.wo button[aria-pressed=true]{background:#111;color:#fff}.wo button[data-lbez="1"][aria-pressed=true]{background:#2f6b1f;border-color:#2f6b1f}.wo button[data-lbez="0"][aria-pressed=true]{background:#b3261e;border-color:#b3261e}
 #kasR #ladN{flex:none;width:auto;margin:8px 14px 10px}#ladN{font-size:16px;background:#fff}
 .kg h3{font-size:16px;margin:0 0 6px}
 /* 29.12. Ender: Gratis fuer Personal und Stammkunden */
@@ -1393,11 +1393,11 @@ else window.ANRUF={set(l){anrufe=l.map(c=>({d:1,...c}));zeigAnrufe();holAn();nac
 if(!LAD&&!EDIT)hashAn();
 // ---------- 28.12. Ender: Bestellung im Laden: hier essen / mitnehmen, dann senden. Kein Name, keine Zeit. Bezahlt wird an der SumUp-Kasse ----------
 if(LAD){
-  let wo="",lErr="",zu=0;
+  let wo="",lErr="",zu=0,bz=false; // 01.01.2027 Ender: bz = schon bezahlt (Knopf), sonst noch nicht bezahlt
   const nt=document.createElement("input");nt.id="ladN";nt.maxLength=200;nt.placeholder="Hinweis, z. B. Allergie";nt.setAttribute("aria-label","Hinweis");nt.autocomplete="off";
   const teil=()=>{const n=cart.length,sum=cart.reduce((s,l)=>s+unit(l)*l.qty,0),aus=cart.some(lineOut);
-    return `<div class="wo"><button data-wo="hier" aria-pressed="${wo==="hier"}">Hier essen</button><button data-wo="mit" aria-pressed="${wo==="mit"}">Mitnehmen</button></div>${lErr?`<p class="err" style="margin:0 0 8px">${esc(lErr)}</p>`:""}<button class="big" data-ladsend ${!n||!wo||sending||aus||sheetMode==="pick"?"disabled":""}>${sending?"Wird gesendet …":sheetMode==="pick"?"Erst Auswahl fertig machen":!n?"Noch leer":aus?"Etwas ist gerade aus":!wo?"Bitte oben wählen":"An die Küche · "+eur(sum)}</button>`};
-  const l0=leer;leer=function(){wo="";nt.value="";lErr="";l0()}; // leer = naechster Kunde: Hinweis und Hier/Mitnehmen nicht mitnehmen
+    return `<div class="wo"><button data-wo="hier" aria-pressed="${wo==="hier"}">Hier essen</button><button data-wo="mit" aria-pressed="${wo==="mit"}">Mitnehmen</button></div><div class="wo"><button data-lbez="1" aria-pressed="${bz}">${bz?"✓ ":""}Bezahlt</button><button data-lbez="0" aria-pressed="${!bz}">Noch nicht bezahlt</button></div>${lErr?`<p class="err" style="margin:0 0 8px">${esc(lErr)}</p>`:""}<button class="big" data-ladsend ${!n||!wo||sending||aus||sheetMode==="pick"?"disabled":""}>${sending?"Wird gesendet …":sheetMode==="pick"?"Erst Auswahl fertig machen":!n?"Noch leer":aus?"Etwas ist gerade aus":!wo?"Bitte oben wählen":"An die Küche · "+eur(sum)}</button>`};
+  const l0=leer;leer=function(){wo="";bz=false;nt.value="";lErr="";l0()}; // leer = naechster Kunde: Hinweis und Hier/Mitnehmen nicht mitnehmen
   const rB=renderBar;
   renderBar=function(){rB();const F=$("kasF"),b=F.querySelector("[data-weiter]");if(b)b.remove();
     if(sheetMode==="cart"){const z=$("ladZ");if(z)z.innerHTML=teil();return}
@@ -1408,15 +1408,16 @@ if(LAD){
     s.innerHTML=`<div class="sh"><h2>Bestellung</h2><button class="x" data-close aria-label="Schließen">✕</button></div><div>${zeilen()}</div><div class="total"><span>Summe</span><span>${eur(sum)}</span></div><div id="ladNo"></div><div id="ladZ">${teil()}</div>`;
     $("ladNo").appendChild(nt)};
   renderDone=function(){const o=LS.get(P+"last",null);if(!o){closeSheet();return}$("sheet").classList.remove("kform");
-    $("sheet").innerHTML=`<div class="done"><div style="font-size:20px">Ist in der Küche</div><div class="no">${esc(o.no)}</div><div style="font-size:22px;font-weight:700">${o.wo==="hier"?"Hier essen":"Mitnehmen"} · ${eur(o.sum)}</div><p class="note" style="font-size:16px">Nummer dem Kunden sagen und an der Kasse kassieren.</p><button class="big" data-new>Nächste Bestellung</button></div>`};
+    $("sheet").innerHTML=`<div class="done"><div style="font-size:20px">Ist in der Küche</div><div class="no">${esc(o.no)}</div><div style="font-size:22px;font-weight:700">${o.wo==="hier"?"Hier essen":"Mitnehmen"} · ${eur(o.sum)}</div><p class="note" style="font-size:16px">${o.bz?"Bezahlt ✓ Nummer dem Kunden sagen.":"Nummer dem Kunden sagen und an der Kasse kassieren."}</p><button class="big" data-new>Nächste Bestellung</button></div>`};
   const senden=async()=>{if(sending||!cart.length||!wo||sheetMode==="pick")return;lErr="";sending=true;renderBar();
     const sum=cart.reduce((a,l)=>a+unit(l)*l.qty,0);
     const lines=cart.map(l=>({name:l.name,price:l.price,add:l.add||0,qty:l.qty,cfg:l.cfg||null,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}));
-    try{const r=await server("saveOrder",{name:"",phone:"",note:nt.value.trim(),pay:"kasse",pickup:new Date().toISOString(),tel:TELK,shop:"laden",wo,mode:"abhol",lines});
-      sending=false;LS.set(P+"last",{id:r.id,no:r.no,sum:typeof r.total==="number"?r.total:sum,wo});cart=[];saveCart();wo="";nt.value="";K=null;leer();openSheet("done")}
+    try{const r=await server("saveOrder",{name:"",phone:"",note:nt.value.trim(),pay:"kasse",pickup:new Date().toISOString(),tel:TELK,shop:"laden",wo,bez:bz,mode:"abhol",lines});
+      sending=false;LS.set(P+"last",{id:r.id,no:r.no,sum:typeof r.total==="number"?r.total:sum,wo,bz});cart=[];saveCart();wo="";bz=false;nt.value="";K=null;leer();openSheet("done")}
     catch(e){sending=false;lErr=(e&&e.message)||"Senden hat nicht geklappt. Bitte nochmal tippen.";renderBar()}};
   document.addEventListener("click",e=>{let b;if(sending)return;
     if(b=e.target.closest("[data-wo]")){wo=b.dataset.wo;lErr="";renderBar();return}
+    if(b=e.target.closest("[data-lbez]")){bz=b.dataset.lbez==="1";renderBar();return}
     if((b=e.target.closest("[data-ladsend]"))&&!b.disabled)senden()});
 }
 // ---------- 29.12. Ender: Kunde ruft an oder sagt vor Ort, dass er etwas anders moechte -> Inhalt einer Bestellung aendern (Knopf in der Kueche) ----------
