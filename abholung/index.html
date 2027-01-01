@@ -21,9 +21,12 @@ h1{margin:0;font-size:min(6vh,3.6vw);line-height:1.1;font-weight:900}
 #work .n{background:#f0f1f2;color:#111}
 #ready .n{background:#0a7a3a;color:#fff}
 #off{display:none;flex:1;align-items:center;justify-content:center;text-align:center;font-size:6vh;font-weight:900;line-height:1.3;padding:4vh}
+/* 01.01. Wach-Video: weisses Video laeuft unsichtbar hinter der Anzeige, damit der Fernseher keinen Bildschirmschoner startet */
+#wv{position:fixed;inset:0;width:100%;height:100%;object-fit:fill;z-index:0}header,main,#off{position:relative;z-index:1;background:#fff}
 body.off main{display:none}body.off #off{display:flex}
 @media(orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:3fr 2fr}#ready{order:-1;border-left:0;border-bottom:2px solid #e4e6e8}h1{font-size:min(5vh,7.4vw)}.en{font-size:min(2.6vh,4vw)}.n{height:var(--hp,12vh);font-size:var(--fp,8vh)}header img{height:7vh}#clock{font-size:4vh}}
 </style></head><body>
+<video id="wv" src="wach.mp4" muted autoplay loop playsinline disableremoteplayback></video>
 <header><img src="/img/logo-deli.png" alt="Deli Kebap und Pizza Haus"><div id="clock"></div></header>
 <main>
 <section id="work"><h1>In Vorbereitung</h1><div class="en">Preparing</div><div class="nums" id="a"></div></section>
@@ -53,5 +56,6 @@ async function load(){
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!document.hidden)wl=await navigator.wakeLock.request("screen")}catch(e){}}
 document.addEventListener("click",()=>{wake();if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){wake();load()}});
+const wv=$("wv");wv.muted=true;function wachVideo(){if(wv.paused||wv.ended)wv.play().catch(()=>{})}wv.addEventListener("error",()=>setTimeout(()=>{wv.load();wachVideo()},30000));setInterval(wachVideo,5000);wachVideo();
 clock();wake();load();setInterval(clock,5000);setInterval(load,8000);
 </script></body></html>
