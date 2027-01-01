@@ -1386,6 +1386,12 @@ let ausKueche="";
 function hashAn(){const m=/^#an=(\w+)$/.exec(location.hash);if(!m)return;ausKueche=m[1];history.replaceState(null,"",location.pathname+location.search);holAn();anrufCheck()}
 function holAn(){if(!ausKueche||sending)return;const c=anrufe.find(x=>x.id===ausKueche);if(c){ausKueche="";nimm(c)}}
 addEventListener("hashchange",hashAn);
+// 02.01.2027 Ender: Knopf "Liefer-Bestellung" in der Kueche (Adresse endet auf #li=1): Lieferung ist schon gewaehlt
+function hashLi(){if(LAD||EDIT||location.hash!=="#li=1")return;history.replaceState(null,"",location.pathname+location.search);if(sending)return;
+  if(DOFF()==="immer"){toast("Lieferung ist gerade ausgeschaltet");return}
+  if(sheetMode==="cart"&&$("nm"))keep();if(dmode!=="liefer"){dmode="liefer";pickupSel=""}renderOpen();renderCats();renderBar();if(sheetMode==="cart")renderCart();zeigZeit()}
+addEventListener("hashchange",hashLi);setTimeout(hashLi,0);
+{const r0=renderBar;renderBar=function(){r0();if(!LAD&&!EDIT){const h=$("kasR").querySelector("h2"),t=isL()?"Liefer-Bestellung":"Bestellung";if(h.textContent!==t)h.textContent=t;h.style.color=isL()?"#2f6b1f":""}}}
 document.addEventListener("click",e=>{if(e.target.closest("[data-kdweg]")&&!sending){spaet=null;cust={name:"",phone:""};addr="";ort="";renderBar()}});
 if(LAD||EDIT){}
 else if(window.DELI_API){(function lauf(){anrufCheck().then(()=>setTimeout(lauf,anZ?Math.min(60000,4000*anZ*anZ):4000))})();document.addEventListener("visibilitychange",anrufCheck)}
