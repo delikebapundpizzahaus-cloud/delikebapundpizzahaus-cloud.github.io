@@ -584,7 +584,7 @@ function ticket(o,first){
   const pk=readyAt(o),mins=Math.round((pk-Date.now())/60000);
   const cls=o.status==="neu"?"new":o.status==="in Arbeit"?"work":o.status==="fertig"?"ready":"";
   const late=mins<0&&["neu","in Arbeit"].includes(o.status);
-  const pill=o.status==="storniert"?`<span class="pill late">storniert</span>`:o.status==="abgeholt"?`<span class="pill">abgeholt</span>`:late?`<span class="pill late">${-mins} Min drüber</span>`:mins<=10?`<span class="pill soon">in ${mins} Min</span>`:`<span class="pill">in ${mins} Min</span>`;
+  const pill=o.status==="storniert"?`<span class="pill late">storniert</span>`:o.status==="abgeholt"?`<span class="pill">${o.auto?"automatisch":"abgeholt"}</span>`:late?`<span class="pill late">${-mins} Min drüber</span>`:mins<=10?`<span class="pill soon">in ${mins} Min</span>`:`<span class="pill">in ${mins} Min</span>`;
   // 28.12. Ender: fertige Lieferung beendet der Fahrer in seiner App, die Küche nur mit Nachfrage ("Ohne App geliefert")
   const lief=o.mode==="liefer"&&o.status==="fertig";
   const next=lief?null:o.status==="neu"?["in Arbeit",qrOffen(o)?"Hat bezahlt · In Arbeit":"Annehmen · In Arbeit"]:o.status==="in Arbeit"?["fertig","Fertig"]:o.status==="fertig"&&o.wo?["abgeholt",o.tisch?"An Tisch "+o.tisch+" gebracht":"Ausgegeben"]:o.status==="fertig"?["abgeholt","Abgeholt"+(!bez(o)?" + kassiert":rest(o)?" + "+eur(rest(o))+" kassiert":" (schon bezahlt)")]:null;
@@ -606,12 +606,13 @@ function ticket(o,first){
   ${backSum(o)>0?`<div class="nt back">${o.pay==="online"?`Schon online bezahlt: ${eur(backSum(o))} in SumUp zurückgeben`:`${o.bez?`Schon ${eur(hat(o)||o.total)} bezahlt:`:`Schon ${eur(hat(o))} an der Kasse bezahlt? Dann`} ${eur(backSum(o))} zurückgeben`}<br><button class="tbtn" data-dif="${o.id}" data-w="${-backSum(o)}">Zurückgegeben</button></div>`:""}
   ${!open||o.drv||qrOffen(o)?"":o.pay==="online"?`<div class="bez"><span>✓ Online bezahlt</span></div>`:`<div class="bez"><button class="ja" data-bez="${o.id}" data-an="1" aria-pressed="${!!o.bez}">${o.bez?"✓ ":""}Bezahlt</button><button class="nein" data-bez="${o.id}" data-an="0" aria-pressed="${!o.bez}">Noch nicht bezahlt</button></div>`}
   ${open&&rest(o)>0?`<div class="nt back">${bez(o)?`Schon ${eur(hat(o))} bezahlt: noch ${eur(rest(o))} kassieren`:`Schon ${eur(hat(o))} an der Kasse bezahlt? Dann noch ${eur(rest(o))} kassieren`}${o.mode==="liefer"?"":`<br><button class="tbtn" data-dif="${o.id}" data-w="${rest(o)}">Kassiert</button>`}</div>`:""}
+  ${o.aus?`<div class="lnc" style="font-size:15px;color:#444">Geht um ${hm(new Date(o.aus))} Uhr von selbst weg</div>`:""}
   <div class="acts">${next?`<button class="main" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
     ${open&&!o.drv?`<button class="tbtn" data-ed="${o.id}">Bestellung ändern</button>`:""}${open?`<button class="tbtn" data-tm="${o.id}">Zeit ändern</button>`:""}${(o.drn||o.drv)&&["in Arbeit","fertig"].includes(o.status)?`<button data-rel="${o.id}">Fahrer wechseln</button>`:""}${lief?`<button data-dlv="${o.id}">Ohne App geliefert</button>`:""}
     ${o.src!=="tel"&&o.src!=="laden"&&o.status!=="storniert"?`<button data-msg="${o.id}">Nachricht</button>`:""}
     ${["neu","in Arbeit","fertig"].includes(o.status)?`<button class="cx" data-cx="${o.id}">Stornieren</button>`:""}
     ${o.status!=="storniert"?`<button data-print="${o.id}">Bon drucken</button>${act.some(l=>!NOFOOD.test(l.name))?`<button data-print="${o.id}" data-was="zettel">Zettel drucken</button>`:""}`:""}
-    ${["abgeholt","storniert"].includes(o.status)?(o.src==="qr"&&o.pay==="kasse"?`<button data-id="${o.id}" data-to="in Arbeit">${o.status==="storniert"?"Hat bezahlt · Zurückholen":"Zurückholen"}</button>`:`<button data-id="${o.id}" data-to="neu">Zurückholen</button>`):""}</div></article>`;
+    ${["abgeholt","storniert"].includes(o.status)?(o.src==="qr"&&o.pay==="kasse"?`<button data-id="${o.id}" data-to="in Arbeit">${o.status==="storniert"?"Hat bezahlt · Zurückholen":"Zurückholen"}</button>`:`<button data-id="${o.id}" data-to="${o.auto?"fertig":"neu"}">Zurückholen</button>`):""}</div></article>`;
 }
 function render(){
   if(STAFF){staffR();return}
