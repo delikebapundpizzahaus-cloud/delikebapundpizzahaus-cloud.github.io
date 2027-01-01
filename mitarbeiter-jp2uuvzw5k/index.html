@@ -904,7 +904,7 @@ const dmy=d=>d.slice(8)+"."+d.slice(5,7)+".",repK=r=>r.id+"-"+r.rev;
 function repText(r){const L=[],add=(k,t)=>wrapT(t,k==="big"?21:42).forEach(x=>L.push([k,x])),z=(t,n,s)=>L.push(["b",(t+" ("+n+")").padEnd(28," ")+eur(s).padStart(14," ")]),y=(k,t,s)=>L.push([k,t.padEnd(28," ")+eur(s).padStart(14," ")]);
   add("big","FAHRER-BERICHT");add("big",r.name);add("b","Tag "+dmy(r.day)+r.day.slice(0,4)+"  abgegeben "+hm(new Date(r.at))+" Uhr");L.push(["hr",""]);
   add("b","Lieferungen: "+r.n);z("Bar",r.barN,r.bar);z("Karte",r.karteN,r.karte);z("Online bezahlt",r.onlineN,r.online);L.push(["hr",""]);
-  y("","Bar kassiert",r.bar);y("","Wechselgeld vom Laden",r.wechsel);y("b","Muss da sein",Math.round((r.bar+r.wechsel)*100)/100);y("b","Gezählt",r.gezaehlt);
+  y("","Bar kassiert",r.bar);y("","Wechselgeld vom Laden",r.wechsel);if(r.tank)y("","Davon getankt",-r.tank);y("b","Muss da sein",Math.round((r.bar+r.wechsel-(r.tank||0))*100)/100);y("b","Gezählt",r.gezaehlt);
   add("big",r.diff===0?"STIMMT GENAU":(r.diff<0?"ES FEHLEN ":"ZU VIEL ")+eur(Math.abs(r.diff)));if(r.note)add("b","Bemerkung: "+r.note);L.push(["hr",""]);
   L.push(["",""],["","Fahrer:  ______________________________"],["",""],["","Laden:   ______________________________"]);return L}
 const repXML=r=>XML0+repText(r).map(([k,t])=>k==="hr"?'<text dw="false" dh="false" em="false">------------------------------------------&#10;</text>':
@@ -933,7 +933,7 @@ function repShow(){const w=reps.r.filter(r=>!r.printed),a=reps.miss.filter(m=>m.
   el.hidden=!el.innerHTML;
   // Kunden sehen den Bildschirm mit: keine Namen und Betraege
   if(custM!=="aus"){$("fRep").innerHTML=`<p class="empty">Nicht zu sehen, solange die Kunden-Anzeige an ist.</p>`;return}
-  $("fRep").innerHTML=reps.r.map(r=>`<div class="fd"><b>${esc(r.name)} · ${dmy(r.day)}</b><div>${r.n} ${r.n===1?"Lieferung":"Lieferungen"} · Bar ${eur(r.bar)} · Karte ${eur(r.karte)} · Online ${eur(r.online)}</div><div>Wechselgeld ${eur(r.wechsel)} · Gezählt ${eur(r.gezaehlt)}</div><div style="font-weight:800;color:${r.diff?"var(--late)":"var(--ok)"}">${r.diff?(r.diff<0?"Es fehlen ":"Zu viel ")+eur(Math.abs(r.diff)):"Stimmt genau"}</div>${r.note?`<small>${esc(r.note)}</small>`:""}<div class="acts"><button data-rp="${esc(r.id)}">${r.printed?"Bon nochmal drucken":"Bon drucken"}</button></div></div>`).join("")+
+  $("fRep").innerHTML=reps.r.map(r=>`<div class="fd"><b>${esc(r.name)} · ${dmy(r.day)}</b><div>${r.n} ${r.n===1?"Lieferung":"Lieferungen"} · Bar ${eur(r.bar)} · Karte ${eur(r.karte)} · Online ${eur(r.online)}</div><div>Wechselgeld ${eur(r.wechsel)}${r.tank?` · Getankt ${eur(-r.tank)}`:""} · Gezählt ${eur(r.gezaehlt)}</div><div style="font-weight:800;color:${r.diff?"var(--late)":"var(--ok)"}">${r.diff?(r.diff<0?"Es fehlen ":"Zu viel ")+eur(Math.abs(r.diff)):"Stimmt genau"}</div>${r.note?`<small>${esc(r.note)}</small>`:""}<div class="acts"><button data-rp="${esc(r.id)}">${r.printed?"Bon nochmal drucken":"Bon drucken"}</button></div></div>`).join("")+
     reps.miss.map(m=>`<div class="fd"><b>${esc(m.n)} · ${dmy(m.day)}</b><div style="font-weight:800;color:var(--late)">${m.alt?"Bericht fehlt":"Bericht noch nicht abgegeben"}</div></div>`).join("")||`<p class="empty">Noch kein Bericht.</p>`}
 async function repLoad(){try{const x=await server("reportList",KEY);x.r.forEach(r=>{if(!r.printed&&repOld(repK(r))){r.printed=new Date().toISOString();repTell(r)}});reps=x;repShow();
   if(autoPr&&prDirect)for(const r of x.r)if(!r.printed&&Date.now()-new Date(r.at)<36*3600000)await repAuto(r)}catch(e){}}
