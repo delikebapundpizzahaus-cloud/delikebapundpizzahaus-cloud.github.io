@@ -4,15 +4,15 @@
 <style>
 /* 28.12.2026 Ender: Preisliste per Link statt USB, laeuft den ganzen Tag. Altes JavaScript/CSS wegen aelterer Fernseher.
    /tv/ = quer   /tv/?hoch=1 = hochkant, SAMSUNG rechts   /tv/?hoch=2 = SAMSUNG links
-   Bilder neu machen: werbung\preis-monitore\show\tv-seite.ps1, danach V hochzaehlen */
-html,body{margin:0;height:100%;background:#fff;overflow:hidden;cursor:none}
-#s{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#fff;-webkit-transform-origin:0 0;transform-origin:0 0}
+   Bilder neu machen: werbung\preis-monitore\show\tv-bilder.ps1 (quer: tafel-quer.html, hoch: tafel-seiten.html), danach V hochzaehlen */
+html,body{margin:0;height:100%;background:#111;overflow:hidden;cursor:none}
+#s{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#111;-webkit-transform-origin:0 0;transform-origin:0 0}
 #s.h{width:1080px;height:1920px}
 #s img{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;-webkit-transition:opacity .5s;transition:opacity .5s}
 #s img.on{opacity:1}
 </style></head><body><div id="s"></div>
 <script>
-var V=8,F=[0,1,12,13,2,3,4,5,6,7,8,9,10,11],N=14,SEK=[6,10,10,10,10,12,10,12,10,10,12,12,10,10];
+var V=9,F=[0,1,12,13,2,14,15,3,4,5,6,7,8,9,10,11],N=16,SEK=[6,10,10,10,10,12,10,12,10,10,12,12,10,10,10,10];
 var H=(/hoch=([12])/.exec(location.search)||[])[1],P=/seite=(\d+)/.exec(location.search),s=document.getElementById("s"),i=-1,cur=null,start=new Date().getTime();
 if(H)s.className="h";
 function fit(){var a=window.innerWidth,b=window.innerHeight,k=Math.min(a/1920,b/1080),t;
