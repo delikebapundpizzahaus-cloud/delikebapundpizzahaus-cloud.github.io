@@ -60,7 +60,7 @@ header{background:var(--surface);border-bottom:1px solid var(--line)}
 .vbtns button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 8px;font-weight:700;display:grid;gap:2px;justify-items:center}
 .vbtns button small{font-weight:400;color:var(--muted)}
 .vbtns img{width:64px;height:64px;object-fit:contain}
-.vbtns .ti{display:flex;gap:4px;height:88px;width:100%;align-items:center;justify-content:center;margin-bottom:4px}.vbtns .ti img{width:auto;height:auto;max-height:86px;max-width:100%;min-width:0;flex:0 1 auto;border-radius:6px}
+.vbtns .ti{display:flex;gap:4px;height:88px;width:100%;align-items:center;justify-content:center;margin-bottom:4px}.vbtns .ti img{width:auto;height:auto;max-height:86px;max-width:100%;min-width:0;flex:0 1 auto;border-radius:6px}.vbtns .ti.kn{height:auto}.vbtns .ti.kn img{width:100%;max-width:170px;max-height:none;aspect-ratio:1}
 .bt{font-size:14px;font-weight:700}
 .bt span{font-weight:400;color:var(--muted)}
 /* Ender 08.11.: Soße kräftig rot, Mit allem kräftig grün */
@@ -556,6 +556,8 @@ function preisVon(n){const h=/^(\S+) ½ (.+) \+ ½ (.+)$/.exec(n);
   return !it?null:it.p!=null?it.p:((it.v||[]).find(x=>x[0]===v)||[])[1]||null}
 // 31.12. Ender: Tierfotos bei der Fleischauswahl (Scheibenfleisch Rind, Hähnchen, Hackfleisch Kalb + Rind)
 const tiere=l=>{const a=/^Alle 3/.test(l),k=[(a||/Scheibe/.test(l))&&"rind",(a||/Hähnchen/.test(l))&&"haehnchen",(a||/Hack/.test(l))&&"kalb-rind"].filter(Boolean);return k.length?`<span class="ti t${k.length}">${k.map(x=>`<img src="/img/m/tier-${x}.jpg" alt="">`).join("")}</span>`:""};
+// 01.01. Ender: Knopf-Bilder mit Tier + Essen (Doener, Yufka, Deli Spezial je Fleischsorte)
+const knopfBild=x=>{if(!x||/½|gemischt|Alle 3|Box|Teller/.test(x))return"";const f=[[/Scheibe/,"scheibenfleisch"],[/Hähnchen/,"haehnchen"],[/Hack/,"hackfleisch"]].filter(y=>y[0].test(x)),a=/Deli Spezial/.test(x)?"spezial":/^([A-Z] )?(Schüler )?Yufka/.test(x)?"yufka":/^([A-Z] )?(Jumbo |Schüler )?Kebap /.test(x)?"doener":"";return a&&f.length===1?`<span class="ti kn"><img src="/img/m/knopf-${a}-${f[0][1]}.jpg" alt=""></span>`:""};
 let cat=MENU[0].c,cart=LS.get(P+"cart",[]).map(l=>!l.cfg&&pfandOf(l.name)?{...l,add:pfandOf(l.name)}:l).map(l=>{const p=TEL?null:preisVon(l.name);return p?{...l,price:p}:l}),pay="bar",sheetMode=null,builder=null,editIdx=-1,half=null,variant=null,menue=null;
 function renderCats(){
   $("cats").innerHTML=MENU.map(g=>`<button data-cat="${esc(g.c)}" aria-pressed="${g.c===cat}">${(g.c==="Toast"||g.c==="Menü")&&!TEL?`<span class="cj">NEU</span>`:""}${CPHOTO[g.c]?`<img src="${CPHOTO[g.c]}" alt="">`:""}<span>${esc(g.c)}</span></button>`).join("");
@@ -638,7 +640,7 @@ function renderPick(){
   if(variant){
     s.innerHTML=`<div class="sh"><h2>${esc(variant.n)}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <div class="bt">Welche Sorte? <span>· Choose</span></div>
-    <div class="vbtns">${variant.v.map(([l,p],i)=>{const vp=VPHOTO[variant.n+"|"+l],tb=TEL?"":tiere(l);const o=isOut(variant.n+" "+l)||pOut(variant.n+" · "+l);return `<button data-v="${i}" ${o?"disabled":""}>${tb}${vp?`<img src="${vp}" alt="">`:""}${esc(l)}<small>${o?"Gerade aus · Sold out":eur(p+lz(variant.n))+(pfandOf(variant.n)?" + "+eur(PFAND)+" Pfand":"")}</small></button>`}).join("")}</div>`;
+    <div class="vbtns">${variant.v.map(([l,p],i)=>{const vp=VPHOTO[variant.n+"|"+l],tb=TEL?"":knopfBild(variant.n+" · "+l)||tiere(l);const o=isOut(variant.n+" "+l)||pOut(variant.n+" · "+l);return `<button data-v="${i}" ${o?"disabled":""}>${tb}${vp?`<img src="${vp}" alt="">`:""}${esc(l)}<small>${o?"Gerade aus · Sold out":eur(p+lz(variant.n))+(pfandOf(variant.n)?" + "+eur(PFAND)+" Pfand":"")}</small></button>`}).join("")}</div>`;
   }
 }
 function openSheet(m){sheetMode=m;$("sheetBg").hidden=false;document.body.style.overflow="hidden";render();$("sheet").scrollTop=0}
