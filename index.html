@@ -110,6 +110,8 @@ input,select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1px
 .chip[aria-pressed="true"]{border-color:var(--fg);background:var(--fg);color:var(--bg)}.chip[aria-pressed="true"] .moped{filter:invert(1)}
 .total{display:flex;justify-content:space-between;font-family:var(--display);font-size:26px;border-top:2px solid var(--fg);padding-top:8px}
 .err{color:var(--late);font-weight:700}
+/* 02.01.2027 Ender: beim Abschluss gross zeigen, wie lange es ungefaehr dauert. Rot, wenn es lange dauert */
+.warte{border:3px solid #2f6b1f;border-radius:14px;padding:12px 14px;color:#111;background:#fff;font-size:16px;line-height:1.3;text-align:center}.warte b{display:block;font-size:28px;line-height:1.2;font-weight:900;color:#2f6b1f}.warte.lang{border-color:#b3261e}.warte.lang b{color:#b3261e}[data-lwarte] .warte{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px;padding:7px 6px;margin-bottom:8px;border-width:2px;border-radius:10px;font-size:14px}[data-lwarte] .warte b{font-size:18px}
 .note{font-size:13px;color:var(--muted)}
 .done{text-align:center;display:grid;gap:10px;justify-items:center;padding:20px 0}
 .done .no{font-family:var(--display);font-size:64px;line-height:1;color:var(--accent)}
@@ -207,10 +209,10 @@ const MENU = [
   {n:"Schüler Yufka", v:[["Scheibenfleisch",8],["Hähnchen",7],["Hackfleisch",7]]},
   {n:"Schüler Box mit Pommes", v:[["Scheibenfleisch",7],["Hähnchen",6],["Hackfleisch",6]]}]},
  {c:"Kebapbox", items:[
-  {n:"Box Scheibenfleisch", v:[["mit Pommes",11.5],["mit Reis",11.5],["mit Salat",10.5],["nur Fleisch",13.5]]},
-  {n:"Box Hähnchen", v:[["mit Pommes",10.5],["mit Reis",10.5],["mit Salat",9.5],["nur Fleisch",12]]},
-  {n:"Box Hackfleisch", v:[["mit Pommes",10.5],["mit Reis",10.5],["mit Salat",9.5],["nur Fleisch",12]]},
-  {n:"Box gemischt", v:[["Scheibe + Hähnchen · mit Pommes",11.5],["Scheibe + Hähnchen · mit Reis",11.5],["Scheibe + Hähnchen · mit Salat",10.5],["Scheibe + Hähnchen · nur Fleisch",13.5],["Scheibe + Hack · mit Pommes",11.5],["Scheibe + Hack · mit Reis",11.5],["Scheibe + Hack · mit Salat",10.5],["Scheibe + Hack · nur Fleisch",13.5],["Hack + Hähnchen · mit Pommes",10.5],["Hack + Hähnchen · mit Reis",10.5],["Hack + Hähnchen · mit Salat",9.5],["Hack + Hähnchen · nur Fleisch",12],["Alle 3 Sorten gemischt · mit Pommes",11.5],["Alle 3 Sorten gemischt · mit Reis",11.5],["Alle 3 Sorten gemischt · mit Salat",10.5],["Alle 3 Sorten gemischt · nur Fleisch",13.5]]}]},
+  {n:"Box Scheibenfleisch", v:[["mit Pommes",11.5],["mit Pommes + Salat",12.5],["mit Reis",11.5],["mit Salat",10.5],["nur Fleisch",13.5]]},
+  {n:"Box Hähnchen", v:[["mit Pommes",10.5],["mit Pommes + Salat",11.5],["mit Reis",10.5],["mit Salat",9.5],["nur Fleisch",12]]},
+  {n:"Box Hackfleisch", v:[["mit Pommes",10.5],["mit Pommes + Salat",11.5],["mit Reis",10.5],["mit Salat",9.5],["nur Fleisch",12]]},
+  {n:"Box gemischt", v:[["Scheibe + Hähnchen · mit Pommes",11.5],["Scheibe + Hähnchen · mit Pommes + Salat",12.5],["Scheibe + Hähnchen · mit Reis",11.5],["Scheibe + Hähnchen · mit Salat",10.5],["Scheibe + Hähnchen · nur Fleisch",13.5],["Scheibe + Hack · mit Pommes",11.5],["Scheibe + Hack · mit Pommes + Salat",12.5],["Scheibe + Hack · mit Reis",11.5],["Scheibe + Hack · mit Salat",10.5],["Scheibe + Hack · nur Fleisch",13.5],["Hack + Hähnchen · mit Pommes",10.5],["Hack + Hähnchen · mit Pommes + Salat",11.5],["Hack + Hähnchen · mit Reis",10.5],["Hack + Hähnchen · mit Salat",9.5],["Hack + Hähnchen · nur Fleisch",12],["Alle 3 Sorten gemischt · mit Pommes",11.5],["Alle 3 Sorten gemischt · mit Pommes + Salat",12.5],["Alle 3 Sorten gemischt · mit Reis",11.5],["Alle 3 Sorten gemischt · mit Salat",10.5],["Alle 3 Sorten gemischt · nur Fleisch",13.5]]}]},
  {c:"Teller", items:[
   {n:"Teller mit Salat", v:meats(16,14,14)},
   {n:"Teller Pommes + Salat", v:meats(18,16,16)},
@@ -305,8 +307,8 @@ s("Kinder Kebapbox + Pommes + Tetrapak",a("kinder-box"));s("Kinder Nuggets (3) +
 [["M 120 g","m"],["L 160 g","l"],["XL 200 g","xl"]].forEach(x=>s("Kebap "+x[0],a("kebap-"+x[1])));s("Jumbo Kebap",a("kebap-jumbo"));[["M 140 g","m"],["L 180 g","l"],["XL 220 g","xl"]].forEach(x=>s("Yufka "+x[0],a("yufka-"+x[1])));CPHOTO["Schüler"]=a("schueler");
 s("Pide Hackfleisch + Käse",a("pide-hack-kaese"));s("Pide Weichkäse + Spinat",a("pide-spinat"));s("Pide Weichkäse + Spinat + Ei",a("pide-spinat-ei"));s("Pide Kebap",a("pide-kebap"));s("Pide Extra-Zutat",a("kaese"));
 s("Teller mit Salat",a("teller-salat"));s("Teller Reis + Salat",a("teller-reis"));s("Falafelteller",a("falafel-teller-salat"));s("Thunfisch Salat + Fladenbrot",a("thun-salat"));s("Nuggets Box",a("nug-box"));s("Nuggets Teller",a("nug-teller"));s("Ketchup oder Mayo",a("ketchup-mayo"));s("Falafelbox",a("falafel-box"));s("Toast Sucuk",a("toast-sucuk"));CPHOTO.Toast=a("toast-sucuk");s("Lahmacun Standard",a("lahm-salat"));s("Lahmacun mit Fleisch 100 g|Lahmacun mit Fleisch 160 g",a("lahm-fleisch"));s("Seele Weichkäse",a("seele-kaese"));s("Seele Weichkäse + Spinat",a("seele-spinat"));[["Scheibenfleisch","scheibenfleisch"],["Hackfleisch","hackfleisch"],["Hähnchen","haehnchen"]].forEach(x=>{s("Seele "+x[0]+" + Zwiebeln","/img/m/knopf-seele-"+x[1]+".jpg");s("Box "+x[0],"/img/m/knopf-box-"+x[1]+".jpg")});
-const w=(n,l,b)=>VPHOTO[n+"|"+l]=b,BX=[["mit Pommes",CPHOTO.Kebapbox],["mit Reis",a("box-reis")],["mit Salat",a("box-salat")],["nur Fleisch",a("box-fleisch")]];BX.forEach(x=>{["Scheibenfleisch","Hähnchen","Hackfleisch"].forEach(f=>w("Box "+f,x[0],x[1]));["Scheibe + Hähnchen","Scheibe + Hack","Hack + Hähnchen","Alle 3 Sorten gemischt"].forEach(f=>w("Box gemischt",f+" · "+x[0],x[1]))});
-w("Ketchup oder Mayo","Ketchup",a("ketchup"));w("Ketchup oder Mayo","Mayo",PHOTO.Mayo);[1,3,4].forEach(n=>w("Baklava",n+" Stück",a("bak-"+n)));[["Margherita","marg"],["Rindersalami","salami"],["Putenschinken","puten"],["Thunfisch + Zwiebeln","thun"],["Pilze","pilze"],["Vegetarisch","veg"],["Hawaii","hawaii"],["Sucuk","sucuk"],["Mix gemischt","salami"],["4 Jahreszeiten","jahr"],["Deli","kebap"]].forEach(x=>w("Familienpizza 60x40 cm",x[0],a("fam-"+x[1])));w("Falafelteller","mit Salat",a("falafel-teller-salat"));w("Falafelteller","mit Pommes",a("falafel-teller"));w("Nuggets Box","mit Pommes",a("nug-box"));w("Nuggets Box","mit Salat",a("nug-box-salat"));w("Nuggets Teller","Pommes + Salat",a("nug-teller"));w("Nuggets Teller","nur Pommes",a("nuggets"));w("Nuggets Teller","nur Salat",a("salat-nuggets"));w("Tetrapak","Wassermelone",a("melone"));w("Tetrapak","Zitrone",a("tetra-zitrone"));w("Tetrapak","Pfirsich",a("tetra-pfirsich"));
+const w=(n,l,b)=>VPHOTO[n+"|"+l]=b,BX=[["mit Pommes",a("box-pommes")],["mit Pommes + Salat",CPHOTO.Kebapbox],["mit Reis",a("box-reis")],["mit Salat",a("box-salat")],["nur Fleisch",a("box-fleisch")]];BX.forEach(x=>{["Scheibenfleisch","Hähnchen","Hackfleisch"].forEach(f=>w("Box "+f,x[0],x[1]));["Scheibe + Hähnchen","Scheibe + Hack","Hack + Hähnchen","Alle 3 Sorten gemischt"].forEach(f=>w("Box gemischt",f+" · "+x[0],x[1]))});
+w("Ketchup oder Mayo","Ketchup",a("ketchup"));w("Ketchup oder Mayo","Mayo",PHOTO.Mayo);[1,3,4].forEach(n=>w("Baklava",n+" Stück",a("bak-"+n)));[["Margherita","marg"],["Rindersalami","salami"],["Putenschinken","puten"],["Thunfisch + Zwiebeln","thun"],["Pilze","pilze"],["Vegetarisch","veg"],["Hawaii","hawaii"],["Sucuk","sucuk"],["Mix gemischt","salami"],["4 Jahreszeiten","jahr"],["Deli","kebap"]].forEach(x=>w("Familienpizza 60x40 cm",x[0],a("fam-"+x[1])));w("Falafelteller","mit Salat",a("falafel-teller-salat"));w("Falafelteller","mit Pommes",a("falafel-teller"));w("Nuggets Box","mit Pommes",a("nug-box"));w("Nuggets Box","mit Salat",a("nug-box-salat"));w("Nuggets Teller","Pommes + Salat",a("nug-teller"));w("Nuggets Teller","nur Pommes",a("nuggets"));w("Nuggets Teller","nur Salat",a("salat-nuggets"));s("Tetrapak",a("tetra"));w("Tetrapak","Wassermelone",a("melone"));w("Tetrapak","Zitrone",a("tetra-zitrone"));w("Tetrapak","Pfirsich",a("tetra-pfirsich"));
 [["Käse","kaese"],["Brot","brot"],["Mais","mais"],["Grillgemüse","grill"],["Ketchup","ketchup"],["Spinat","spinat"],["Kräuterbutter","butter"],["Schuss Zitrone","zitrone"]].forEach(x=>PHOTO[x[0]]="/img/m/z-"+x[1]+".jpg")}
 const bildVon=(it,c)=>it.half?(c==="Pizza"?"/img/m/art-pizza-halb.jpg":c==="Pide"?"/img/m/art-pide-halb.jpg":CPHOTO[c]):DPHOTO[it.n];Object.keys(MX).forEach(x=>DPHOTO[x]=MFOTO[x]);DPHOTO["Kinder-Menü"]="/img/m/art-kids.jpg";DPHOTO["Schüler-Menü"]="/img/m/art-mschueler.jpg";{const f=c=>MENU.find(g=>g.c===c).items;f("Kinder").unshift(f("Menü").find(i=>i.n==="Kinder-Menü"))}
 const mxOf=n=>{const i=n.indexOf(" · "),k=i<0?n:n.slice(0,i),r=MX[k]&&i>0?MX[k].re.exec(n.slice(i+3)):null;return r?{k,g:r.slice(1)}:null};
@@ -443,9 +445,31 @@ const besuch=b=>{try{if(BES)fetch(window.DELI_API,{method:"POST",credentials:"om
 // 14.11. Ender: hoechstens CFG.cap Produkte (ohne Getraenke/Extras) pro 15 Minuten - gleiche Rechnung wie Code.gs
 const NOFOOD=/^(Cola|Cola Zero|Fanta|Mezzo Mix|Paulaner|Paulaner Zero|Uludağ|Cockta|Red Bull|Ayran|Wasser still|Wasser mit Gas|Jana Eistee|Orangenlimonade 0,5|Cola Mix 0,5|Flasche \(andere Sorte\)|Dose \(andere Sorte\)|Tetrapak|Extra Käse|Ketchup oder Mayo|Grillgemüse|Brot|Ei|Soße im Behälter|Pide Extra-Zutat)( · |$)/;
 const foodN=lines=>lines.filter(l=>!l.removed&&!NOFOOD.test(l.name)).reduce((s,l)=>s+l.qty,0);
-// 30.12. Ender: in 20 Minuten schafft die Kueche 5 Doener ODER 3 Doener + 1 Pizza oder 1 Pommes -> Doener 4 Min, Pizza/Pide/Pommes 8 Min. Gleiche Rechnung in Code.gs, Kunde.src.html, Kueche.html, Zubereiten.html
-const work1=n=>NOFOOD.test(n)||/^Baklava/.test(n)?0:/^(Freunde|Familien)-Menü/.test(n)?6:/^(Menü |Familienpizza)/.test(n)?4:/^(Pizza|Pide|Pommes|Kinder|Schüler-Menü)/.test(n)?2:1;
-const arbeit=L=>4*L.filter(l=>!l.removed).reduce((s,l)=>{const w=work1(l.name);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*l.qty},0),needMin=L=>Math.ceil(arbeit(L)/5)*5;
+// 02.01.2027 Ender: Zeiten je Gericht [Handarbeit, danach Ofen/Fritteuse] in Minuten. Handarbeit geht nacheinander, Ofen und Fritteuse laufen nebenher (Ofen 2 x 6 Pizzen).
+// Pommes/Nuggets: 2 + 3, weil nur etwa 2 Portionen gleichzeitig in die Fritteuse passen. GLEICHER BLOCK in Code.gs, Kunde.src.html, Kueche.html, Zubereiten.html
+const ZEITEN=[[/^Freunde-Menü/,[[3,5],[3,5],[2,3]]],[/^Familien-Menü/,[[5,7],[2,3]]],[/^Menü Pizza/,[[3,5],[2,3]]],[/^Menü Pide/,[[4,6],[2,3]]],[/^Schüler-Menü.*Pide/,[[4,6]]],[/^Schüler-Menü/,[[3,5]]],[/^Kinder/,[[3,3]]],
+  [/^Familienpizza/,[[5,7]]],[/^Pizza/,[[3,5]]],[/^Pide/,[[4,6]]],[/^Nuggets Salat/,[[4,1]]],[/^(Pommes|Nuggets)/,[[2,3]]],[/^(Nur )?Lahmacun|^Toast/,[[2,4]]],[/^Seele/,[[2,8]]],[/^Falafel/,[[2,5]]]];
+const teile=n=>{if(NOFOOD.test(n)||/^Baklava/.test(n))return[];const x=ZEITEN.find(z=>z[0].test(n));return x?x[1]:[[4,0]]};
+// Ganze Bestellung: h = Handarbeit, r = Rest im Ofen danach, d = Dauer. Was am laengsten backt, wird zuerst gemacht
+function zeitVon(L){const P=[];L.filter(l=>!l.removed).forEach(l=>{const t=teile(String(l.name));if(!t.length)return;const p=(l.extras||[]).includes("Pommes")?t.concat([[2,3]]):t;for(let i=0;i<(Number(l.qty)||1);i++)P.push(...p)});
+  P.sort((a,b)=>b[1]-a[1]);let h=0,d=0;P.forEach(p=>{h+=p[0];d=Math.max(d,h+p[1])});return{h,r:d-h,d}}
+// 30.12. Ender: gleichzeitige Bestellungen zusammenrechnen. Jede so spaet wie moeglich, aber nie zwei auf einmal (d = Handarbeit muss fertig sein, w = Handarbeit in ms).
+// Setzt s = spaetester Anfang. Bei gleicher Zeit faengt an, wer mehr Arbeit hat
+function planZeit(J){const R=J.filter(j=>j.w>0),L=R.map(j=>j.w),iv=[];let t=Infinity,cur=-1;J.forEach(j=>j.s=j.d);
+  for(;;){let m=-Infinity,p=-1;R.forEach((j,i)=>{if(L[i]>0&&j.d>m)m=j.d});if(m===-Infinity)return iv;if(m<t)t=m;
+    R.forEach((j,i)=>{if(L[i]>0&&j.d>=t&&(p<0||L[i]<L[p]||(L[i]===L[p]&&p!==cur)))p=i});
+    let n=-Infinity;R.forEach((j,i)=>{if(L[i]>0&&j.d<t&&j.d>n)n=j.d});
+    const x=Math.min(L[p],t-n);iv.push([t-x,t]);L[p]-=x;t-=x;R[p].s=t;cur=p}}
+// Ab wann sind w ms Handarbeit geschafft, wenn alle offenen Bestellungen J puenktlich bleiben sollen (Start fruehestens base)
+function freiRaum(J,base,now,w){const iv=planZeit(J.filter(j=>base-now<60000||j.d>base)).reverse();
+  let x=w,t=base;iv.forEach(([a,b])=>{if(a<base)x+=Math.min(b,base)-a});
+  for(const [a,b] of iv){if(b<=base)continue;const g=Math.max(0,a-t);if(g>=x)return t+x;x-=g;t=Math.max(t,b)}return t+x}
+// Wann ist diese Bestellung beim Kunden? auf = Oeffnung an dem Tag in ms (0 = egal), li = Lieferung (20 Min Fahrt)
+function kundenZeit(L,J,li,auf,now){const z=zeitVon(L),h=Math.max(4,z.h);return freiRaum(J,Math.max(now,auf-(Math.ceil(z.d/5)*5>20?0:1200000)),now,h*60000)+z.r*60000+(li?1200000:0)}
+// Mindestens 10 Minuten. Mo-Fr 11:30-13:30 mindestens 20, weil die Laufkundschaft nur in der SumUp-Kasse steht (wt: 0 = Sonntag, m = Minute am Tag)
+const minWarte=(wt,m)=>wt>=1&&wt<=5&&m>=690&&m<810?20:10;
+const auf5=t=>Math.ceil(t/300000)*300000,stufe=m=>[60,45,30,20,10].find(x=>m>=x)||10;
+const needMin=L=>Math.ceil(zeitVon(L).d/5)*5;
 // grosse Bestellung vorbestellt: erst ab Ladenoeffnung + Arbeitszeit
 const bigOk=(d,need)=>{if(need<=20)return true;const r=new Date(d.getTime()-(isL()?1200000:0));return r.getHours()*60+r.getMinutes()-need>=hoursFor(r)[0]};
 let pickAuto="";
@@ -455,23 +479,26 @@ function placeSlots(used,ready,created,n,cap){const S=900000,s=Math.floor(ready/
 function localLoad(orders,cap){const used={};orders.filter(o=>o.status!=="storniert").sort((a,b)=>new Date(a.created)-new Date(b.created)).forEach(o=>{
   const n=foodN(o.lines);if(!n)return;const rd=new Date(o.pickup).getTime()-(o.mode==="liefer"?1200000:0);
   (placeSlots(used,rd,new Date(o.created).getTime(),n,cap)||[[Math.floor(rd/900000),n]]).forEach(([k,c])=>used[k]=(used[k]||0)+c)});return used}
-// 30.12. Ender: gleichzeitige Bestellungen zusammenrechnen. Jede so spaet wie moeglich, aber nie zwei auf einmal (d = muss fertig sein, w = Arbeit in ms).
-// Setzt s = spaetester Anfang. Bei gleicher Zeit faengt an, wer mehr Arbeit hat. Gleiche Rechnung in Kunde.src.html, Kueche.html, Zubereiten.html
-function planZeit(J){const R=J.filter(j=>j.w>0),L=R.map(j=>j.w),iv=[];let t=Infinity,cur=-1;J.forEach(j=>j.s=j.d);
-  for(;;){let m=-Infinity,p=-1;R.forEach((j,i)=>{if(L[i]>0&&j.d>m)m=j.d});if(m===-Infinity)return iv;if(m<t)t=m;
-    R.forEach((j,i)=>{if(L[i]>0&&j.d>=t&&(p<0||L[i]<L[p]||(L[i]===L[p]&&p!==cur)))p=i});
-    let n=-Infinity;R.forEach((j,i)=>{if(L[i]>0&&j.d<t&&j.d>n)n=j.d});
-    const x=Math.min(L[p],t-n);iv.push([t-x,t]);L[p]-=x;t-=x;R[p].s=t;cur=p}}
-// Ab wann sind w Minuten Arbeit fertig, wenn alle offenen Bestellungen puenktlich bleiben sollen
-function freiAb(base,w){const J=(CFG.jobs||[]).map(j=>({d:j[0]*60000,w:j[1]*60000})).filter(j=>base-Date.now()<60000||j.d>base),iv=planZeit(J).reverse();
-  let x=w*60000,t=base;iv.forEach(([a,b])=>{if(a<base)x+=Math.min(b,base)-a});
-  for(const [a,b] of iv){if(b<=base)continue;const g=Math.max(0,a-t);if(g>=x)return t+x;x-=g;t=Math.max(t,b)}return t+x}
+const JOBSMS=()=>(CFG.jobs||[]).map(j=>({d:j[0]*60000,w:j[1]*60000}));
+const tagAuf=d=>{const m=new Date(d);m.setHours(0,0,0,0);return m.getTime()+hoursFor(d)[0]*60000};
 // Telefon: naechste gute Zeit fuer diese Bestellung (li = Lieferung, 20 Min Fahrt dazu), auf 5 Minuten aufgerundet. d = Zeit fuer den Kunden, r = frueher ist die Kueche voll
-function telZeit(L,li){const f=li?1200000:0,now=Date.now(),w=Math.max(4,arbeit(L)),need=needMin(L);
-  for(const g of (li?lSlotDays:slotDays)(3,WAIT()+(li?20:0))){const h=hoursFor(g[0]),mid=new Date(g[0]);mid.setHours(0,0,0,0);
-    const base=Math.max(now,mid.getTime()+(h[0]-(need>20?0:20))*60000),r=Math.max(freiAb(base,w)+f,g[0].getTime()),z=+g[g.length-1];
-    if(r<=z)return{d:new Date(Math.min(z,Math.ceil(r/300000)*300000)),r}}
+function telZeit(L,li){const now=Date.now();
+  for(const g of (li?lSlotDays:slotDays)(3,leadOf(li))){const r=Math.max(kundenZeit(L,JOBSMS(),li,tagAuf(g[0]),now),g[0].getTime()),z=+g[g.length-1];
+    if(r<=z)return{d:new Date(Math.min(z,auf5(r))),r}}
   return null}
+// 02.01.2027 Ender: automatische Wartezeit. Nur Zeiten anbieten, die die Kueche mit allen offenen Bestellungen schafft; die erste Zeit steht auf 5 Minuten genau dabei
+function autoTage(L,li){const now=Date.now();
+  const T=(li?lSlotDays:slotDays)(3,leadOf(li));if(!foodN(L))return T; // nur Getraenke: keine Kueche noetig
+  return T.map(g=>{const e=auf5(Math.max(+g[0],kundenZeit(L,JOBSMS(),li,tagAuf(g[0]),now))),o=g.filter(d=>+d>=e);if(e<=+g[g.length-1]&&(!o.length||+o[0]>e))o.unshift(new Date(e));return o})}
+// Im Laden: so lange dauert es ab jetzt (mindestens 10 Minuten), gleiche Rechnung wie beim Speichern
+const ladenZeit=L=>new Date(Math.max(Date.now()+600000,auf5(kundenZeit(L,JOBSMS(),false,0,Date.now()))));
+// Feld beim Abschluss. w = Zeit, k = Text je App: [oben, unten]
+const WMIN=t=>Math.max(5,Math.round((t-Date.now())/300000)*5);
+function warteBox(t,li,oben,unten){const m=WMIN(t);return `<div class="warte${m>(li?60:30)?" lang":""}"><span>${oben}</span><b>ca. ${m} Minuten</b><span>${unten}</span></div>`}
+// Nur bei "jetzt": nicht bei Vorbestellung und nicht, wenn noch geschlossen ist oder noch nicht geliefert wird
+function warteInfo(sl){const t=new Date(pickupSel),n=new Date(),li=isL(),h=hoursFor(n),m=n.getHours()*60+n.getMinutes();
+  if(!cart.length||isNaN(t)||!sameDay(t,n)||m<h[0]||(li&&!delivK(n))||(sl.length&&+sl[0]!==+t&&t-n>72e5))return"";
+  const u=hm(t)+" Uhr";return TEL?warteBox(t,li,"Dem Kunden sagen: Wartezeit",(li?"Lieferung ca. ":"Abholung um ")+u):warteBox(t,li,li?"Bei dir in · Delivery in":"Wartezeit · Waiting time",(li?"Lieferung ca. ":"Abholung um ")+u)}
 const LOCAL={
   saveOrder(o){const all=LS.get("t_orders",[]);
     if(!o.tel&&!o.shop){const used=localLoad(all,5),n=foodN(o.lines);let t=new Date(o.pickup).getTime();while(n&&!placeSlots(used,t-(o.mode==="liefer"?1200000:0),Date.now(),n,5))t=(Math.floor(t/900000)+1)*900000;o={...o,pickup:new Date(t).toISOString()}}const no=all.length+1;const id="t"+Date.now();all.push({...o,tel:undefined,src:o.shop||(o.tel?"tel":"online"),name:o.name||"Im Laden",id,no,status:"neu",created:new Date().toISOString(),total:(s=>s+(o.mode==="liefer"?(s>=50?0:3):0))(o.lines.reduce((s,l)=>s+(l.price+l.add)*l.qty,0))});LS.set("t_orders",all);return{id,no,pickup:o.pickup}},
@@ -521,7 +548,10 @@ function slotDays(n=3,lead=20,from=0,minDay=null){
 }
 function slots(){return slotDays(1,WAIT())[0]||[]}
 // Wartezeit stellt die Kueche ein (Telefon-Bestellung: hoechstens 20, dafuer rechnet die App die offenen Bestellungen mit)
-const WAIT=()=>{const w=[10,20,30,45,60].includes(CFG.wait)?CFG.wait:20;return TEL?Math.min(20,w):w};
+// 02.01.2027 Ender: automatisch (CFG.wauto) = hier nur das Mindeste, den Rest rechnet die App aus den offenen Bestellungen. WSTU = Stufe fuer die Anzeige
+const wAuto=()=>CFG.wauto===true,WSTU=()=>[10,20,30,45,60].includes(CFG.wait)?CFG.wait:20;
+const WAIT=()=>{const n=new Date(),w=wAuto()?minWarte(n.getDay(),n.getHours()*60+n.getMinutes()):WSTU();return TEL?Math.min(20,w):w};
+const leadOf=li=>li?(wAuto()?Math.max(20,WAIT()):WAIT())+20:WAIT();
 // passt die Bestellung (n Produkte) in diese Zeit? Ist das 15-Min-Fenster voll, wird die Zeit nicht angeboten
 const fits=(d,n)=>!n||!CFG.load||!!placeSlots(CFG.load,d.getTime()-(isL()?1200000:0),Date.now(),n,CFG.cap||5);
 // 19.12. Ender: Lieferung aus -> nicht "Abholung ist möglich", wenn keine Abholung mehr geht (ab 21 Uhr / letzte Abholzeit)
@@ -553,11 +583,11 @@ function renderOpen(){
   $("lunchNote").textContent=false&&(m<750||m>=h[1]-10)?"🕛 Mittags viel los? Jetzt schon für 12:00 vorbestellen und ohne Warten abholen · Pre-order your lunch, skip the line":"";
   if(CFG.paused&&!TEL){e.className="open no";e.textContent="Online-Bestellung gerade pausiert · Bitte anrufen: 0711 44038178";return false}
   // 30.12. Ender: bei Lieferung die Lieferzeit zeigen, nicht die Abholzeit
-  if(!TEL&&!SHOP&&isL()){const g=lSlotDays(1,WAIT()+20)[0];if(g){const a=g[0],z=g[g.length-1],t=sameDay(a,now),x=DX[dkey(a)]||DH[a.getDay()],ab=now.getHours()*60+now.getMinutes()<x[0]?x[0]/60+"–":"bis ";
+  if(!TEL&&!SHOP&&isL()){const g=lSlotDays(1,leadOf(true))[0];if(g){const a=g[0],z=g[g.length-1],t=sameDay(a,now),x=DX[dkey(a)]||DH[a.getDay()],ab=now.getHours()*60+now.getMinutes()<x[0]?x[0]/60+"–":"bis ";
     e.className="open yes";e.textContent=(t?"Lieferung heute "+ab+z.getHours()+" Uhr":"Nächste Lieferung "+dayLabel(a)+" ab "+hm(a)+" Uhr")+" · ab "+(ort?zone().min+" € nach "+ort:"25 €, je nach Ort");return true}}
   if(LIEF&&!DOFF()&&!TEL&&!(m>=h[0]&&m<h[1]-10)&&delivK(now)){e.className="open yes";e.innerHTML="<i class=\"moped\"></i> Jetzt liefern lassen · Abholung geschlossen · Delivery open";}
   else if(!TEL&&m>=h[0]&&m<h[1]-10&&s.length&&!sameDay(s[0],now)){e.className="open yes";e.textContent="Für heute ist keine Abholung mehr möglich · Du kannst für "+dayLabel(s[0])+" ab "+hm(s[0])+" Uhr vorbestellen · Pre-order";}
-  else if(m>=h[0]&&m<h[1]-10){e.className="open yes";e.textContent="Jetzt geöffnet · Abholung in ca. "+WAIT()+"–"+({10:20,20:30,30:45,45:60,60:75}[WAIT()]||WAIT()+15)+" Minuten · Open now";}
+  else if(m>=h[0]&&m<h[1]-10){e.className="open yes";e.textContent="Jetzt geöffnet · Abholung in ca. "+WSTU()+"–"+({10:20,20:30,30:45,45:60,60:75}[WSTU()])+" Minuten · Open now";}
   else if(s.length&&sameDay(s[0],now)){e.className="open yes";e.textContent="Noch geschlossen · Vorbestellen ab "+hm(s[0])+" Uhr möglich · Pre-order";}
   else if(s.length){e.className="open yes";e.textContent="Jetzt geschlossen · Du kannst schon für "+dayLabel(s[0])+" ab "+hm(s[0])+" Uhr vorbestellen · Pre-order";}
   else{e.className="open no";e.textContent="Heute geschlossen · Online-Bestellung wieder ab morgen · Closed today";}
@@ -720,7 +750,7 @@ function plusBox(){if(TEL||!foodN(cart))return"";const all=MENU.flatMap(g=>g.ite
   if(!cart.some(l=>/Pommes/.test(l.name)||(l.extras||[]).includes("Pommes")))nimm("Pommes");
   return L.length?`<div class="plusb"><b>Noch etwas dazu? · Anything else?</b><div>${L.map(i=>`<button data-plus="${esc(i.n)}">+ ${esc(i.n)} <span>${eur(i.p+pfandOf(i.n))}</span></button>`).join("")}</div>${L.some(i=>pfandOf(i.n))?`<small>${L.some(i=>i.n==="Pommes"||!pfandOf(i.n))?"Dosen und Flaschen ":""}inkl. ${eur(PFAND)} Pfand · incl. deposit</small>`:""}</div>`:""}
 function renderCart(){
-  const need=needMin(cart),mehr=Math.max(0,need-Math.min(20,WAIT())),lead=WAIT()+(isL()?20:0),fn=foodN(cart),sd=CFG.paused&&!TEL?[]:(isL()?lSlotDays:slotDays)(3,lead+(TEL?0:mehr)).map(g=>TEL?g:g.filter(d=>fits(d,fn)&&bigOk(d,need))).filter(g=>g.length),tz=TEL&&!EDIT?telZeit(cart,isL()):null;
+  const need=needMin(cart),mehr=Math.max(0,need-Math.min(20,WAIT())),lead=leadOf(isL()),fn=foodN(cart),sd=CFG.paused&&!TEL?[]:(wAuto()&&!TEL?autoTage(cart,isL()):(isL()?lSlotDays:slotDays)(3,lead+(TEL?0:mehr))).map(g=>TEL?g:g.filter(d=>fits(d,fn)&&bigOk(d,need))).filter(g=>g.length),tz=TEL&&!EDIT?telZeit(cart,isL()):null;
   // Telefon: die ausgerechnete Zeit steht mit in der Liste und ist vorgewaehlt
   if(tz){const g=sd.find(x=>sameDay(x[0],tz.d));if(g&&!g.some(d=>+d===+tz.d)){if(+g[0]>=tz.r-60000)g.shift();g.push(tz.d);g.sort((a,b)=>a-b)}}
   const s=$("sheet"),sl=sd.flat(),sum=cart.reduce((a,l)=>a+unit(l)*l.qty,0),fee=feeOf(sum),low=isL()&&sum<zone().min;shownC=isL()+"|"+eur(sum+fee);
@@ -752,6 +782,7 @@ function renderCart(){
   <div class="chips"><button class="chip" data-pay="bar" aria-pressed="${pay==="bar"}">💶 Bar · Cash</button><button class="chip" data-pay="karte" aria-pressed="${pay==="karte"}">💳 Karte · Card</button>${PAYON()?`<button class="chip" data-pay="online" aria-pressed="${pay==="online"}">🌐 Online bezahlen · Pay online</button>`:""}</div>${pay==="online"&&PAYON()?`<p class="note" style="margin:4px 0 0">Nach „Zahlungspflichtig bestellen“ kommt die sichere Bezahlseite von SumUp. Die Küche bekommt deine Bestellung, sobald sie bezahlt ist.</p>`:isL()?`<p class="note" style="margin:4px 0 0">Bei Lieferung zahlst du an der Tür – bar oder mit Karte.</p>`:""}</div>
   ${outs.length?`<p class="err">Gerade aus: ${outs.map(l=>esc(l.name)).join(", ")}. Bitte entfernen oder ändern.</p>`:""}
   ${err?`<p class="err">${esc(err)}</p>`:""}
+  <div data-warte role="status">${low?"":warteInfo(WSL=sl)}</div>
   <button class="big" data-send ${!cart.length||!sl.length||sending||outs.length||low?"disabled":""}>${sending?"Wird gesendet …":(TEL?"📞 An Küche senden · ":"Zahlungspflichtig bestellen · ")+eur(sum+fee)}</button>
   ${TEL?"":`<p class="note">${pay==="online"&&PAYON()?"Du bezahlst gleich online über SumUp.":isL()?"Du bezahlst bei Lieferung an der Tür.":"Du bezahlst bei Abholung im Laden."} Fragen: 0711 44038178</p>`}`;
 }
@@ -768,6 +799,8 @@ function onCart(e){
   if(e.target.closest("[data-send]"))send();
 }
 let shownC="",noteDraft="",waOk=!TEL&&LS.get("deli_wa",false)===true;
+// 02.01.2027: andere Uhrzeit gewaehlt -> Feld "Wartezeit" passt sich sofort an
+let WSL=[];document.addEventListener("change",e=>{if(e.target.id!=="pk")return;pickupSel=e.target.value;const w=document.querySelector("#sheet [data-warte]");if(w)w.innerHTML=warteInfo(WSL)});
 function keep(){if($("wa"))waOk=$("wa").checked;const g=id=>$(id)?$(id).value:null;if(g("nm")!==null)cust.name=g("nm");if(g("ph")!==null)cust.phone=g("ph");if(g("em")!==null)cust.mail=g("em").trim();if(g("nt")!==null)noteDraft=g("nt");if(g("pk"))pickupSel=g("pk");if(g("ad")!==null)addr=g("ad")}
 async function send(){
   keep();err="";
@@ -781,19 +814,21 @@ async function send(){
   else if(isL()&&!ort)err="Bitte Ort wählen.";
   else if(isL()&&NOT_AREA(addr))err=AREA_MSG;
   if(err){renderCart();$("nt").value=noteDraft;return}
-  if(!TEL){LS.set("deli_cust",cust);LS.set("deli_wa",waOk);if(isL()){LS.set("deli_addr",addr);LS.set("deli_ort",ort)}}sending=true;renderCart();
+  if(!TEL){LS.set("deli_cust",cust);LS.set("deli_wa",waOk);if(isL()){LS.set("deli_addr",addr);LS.set("deli_ort",ort)}}const zt=pickupSel;sending=true;renderCart();
+  // 02.01.2027 Nur die Zeit senden, die der Kunde gerade gesehen hat. Mehr als 5 Minuten anders: erst zeigen, dann nochmal tippen
+  if(zt&&zt!==pickupSel&&!(pickupSel&&sameDay(new Date(zt),new Date(pickupSel))&&Math.abs(new Date(pickupSel)-new Date(zt))<=300000)){sending=false;err=pickupSel?"Die Zeit hat sich gerade geändert: jetzt "+when(new Date(pickupSel))+" Uhr. Bitte kurz prüfen und nochmal tippen.":"Diese Zeit geht leider nicht mehr.";renderCart();if($("nt"))$("nt").value=noteDraft;return}
   try{
     if(pay==="online"&&!PAYON())pay="bar";
     const lines=cart.map(l=>({name:l.name,price:l.price+lz(l.name),add:l.add||0,qty:l.qty,cfg:cfgOut(l.cfg),ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]}));
     const push=TEL?"":await nfAuto(),mail=TEL?"":cust.mail||"";
-    const r=await server("saveOrder",{mail,push,name:cust.name,phone:cust.phone,note:noteDraft,pay:pay,pickup:pickupSel,tel:TELK,mode:L?"liefer":"abhol",address:L?addr.trim():"",ort:L?ort:"",inEcht:L&&ort==="Echterdingen",wa:!TEL&&waOk,
+    const r=await server("saveOrder",{mail,push,name:cust.name,phone:cust.phone,note:noteDraft,pay:pay,pickup:zt||pickupSel,tel:TELK,mode:L?"liefer":"abhol",address:L?addr.trim():"",ort:L?ort:"",inEcht:L&&ort==="Echterdingen",wa:!TEL&&waOk,
       lines});
     besuch(1);const sum=typeof r.total==="number"?r.total:sub+fee;
     const stN=Math.floor((sum-(Number(r.fee)||fee||0))/10+1e-9);if(!TEL&&!LS.get("deli_stamp","")){stampPh=cust.phone;stampD=null}
     nfErr="";nfMail="";LS.set(P+"last",{id:r.id,no:r.no,mail,push:!!push,pickup:r.pickup,stN,sum,fee,pay:pay,payUrl:r.payUrl||"",name:cust.name,mode:L?"liefer":"abhol",address:L?addr.trim()+", "+ort:""});
     if(!TEL)LS.set(P+"fbq",{id:r.id,no:r.no,pickup:r.pickup});
     if(!TEL)LS.set(P+"again",cart.map(l=>({name:l.name,qty:l.qty,cfg:l.cfg,ohne:l.ohne||[],sauces:l.sauces||[],extras:l.extras||[],cups:l.cups||[]})));
-    cart=[];saveCart();noteDraft="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort="";renderCats()}
+    cart=[];saveCart();noteDraft="";pickupSel=pickAuto="";sending=false;if(TEL){cust={name:"",phone:""};pay="bar";addr="";dmode="abhol";ort="";renderCats()}
     if(r.payUrl){location.href=r.payUrl;return}lastDone=null;doneDrv="";doneLess=[];doneChg=null;fbStep="ask";fbWhy=[];fbTxt={t:"",v:""};showDone();
   }catch(e2){sending=false;err=(e2&&e2.message)||"Senden hat nicht geklappt. Bitte nochmal tippen oder anrufen: 0711 44038178";renderCart()}
 }
