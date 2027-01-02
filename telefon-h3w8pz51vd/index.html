@@ -1225,6 +1225,8 @@ function lineOf(k){
 const neu=i=>({d:"",g:[],brot:has(T[i],"R")?"mit Brot":"",t:i,v:T[i].v.length===1?0:null,h:[],mix:null,z:false,nur:false,ohne:[],toh:[],sauces:[],extras:[],cups:[]});
 
 // ---------- Aufbau ----------
+// 02.01.2027 Ender: laeuft die Seite in der "Bestellaufnahme" (Aufnahme.html)? "laden", "tel" oder "lief"
+const AUF=parent!==window&&!EDIT?new URLSearchParams(location.search).get("auf")||"":"";
 const LAD=SHOP==="laden"; // 28.12. Ender: gleiche App fuer Bestellungen im Laden (Laden-Kasse.html baut darauf auf)
 document.querySelector("header h1").textContent=LAD?"Laden-Bestellung":"Telefon-Bestellung";
 if(LAD){document.title="DELI Laden-Bestellung";$("openState").style.display="none"}
@@ -1393,7 +1395,7 @@ function hashLi(){if(LAD||EDIT||location.hash!=="#li=1")return;history.replaceSt
 addEventListener("hashchange",hashLi);setTimeout(hashLi,0);
 {const r0=renderBar;renderBar=function(){r0();if(!LAD&&!EDIT){const h=$("kasR").querySelector("h2"),t=isL()?"Liefer-Bestellung":"Bestellung";if(h.textContent!==t)h.textContent=t;h.style.color=isL()?"#2f6b1f":""}}}
 document.addEventListener("click",e=>{if(e.target.closest("[data-kdweg]")&&!sending){spaet=null;cust={name:"",phone:""};addr="";ort="";renderBar()}});
-if(LAD||EDIT){}
+if(LAD||EDIT||AUF==="lief"){} // in der Bestellaufnahme fragt nur das Telefon-Feld nach Anrufen und gibt sie weiter
 else if(window.DELI_API){(function lauf(){anrufCheck().then(()=>setTimeout(lauf,anZ?Math.min(60000,4000*anZ*anZ):4000))})();document.addEventListener("visibilitychange",anrufCheck)}
 else window.ANRUF={set(l){anrufe=l.map(c=>({d:1,...c}));zeigAnrufe();holAn();nachtrag()},check:anrufCheck};
 if(!LAD&&!EDIT)hashAn();
@@ -1505,6 +1507,29 @@ if(!EDIT){
 }// Test-Zugang nur ohne Server
 if(!window.DELI_API)window.KASSE={T,lineOf,neu,mixes,mixOf,vDead,MIX,get cart(){return cart}};
 document.addEventListener("click",e=>{if(e.target.closest("[data-new]")){tab="Alle";renderCats();$("kasG").scrollTop=0}});
+// ---------- 02.01.2027 Ender: Bestellaufnahme (Laden gross, Telefon + Lieferung daneben) ----------
+if(AUF){
+  const lief=AUF==="lief",sag=x=>parent.postMessage({deliAuf:x},location.origin);let gemeldet="";
+  // eigener Warenkorb je Feld, sonst waere nach einem Neuladen dieselbe Bestellung in Telefon und Lieferung
+  const g0=LS.get,s0=LS.set,k=x=>x===P+"cart"||x===P+"last"?"auf_"+AUF+"_"+x:x;LS.get=(x,d)=>g0(k(x),d);LS.set=(x,v)=>s0(k(x),v);
+  if(sheetMode){sheetMode="";closeSheet()}$("sheet").innerHTML="";cart=LS.get(P+"cart",[]);
+  const st=document.createElement("style");st.textContent="@media (min-width:900px){body.tel header{display:none}}body.tel .toast{top:12px}";document.head.appendChild(st);
+  const setL=()=>{if(lief&&dmode!=="liefer"){dmode="liefer";pickupSel="";renderOpen();renderCats();renderBar()}};
+  const l0=leer;leer=function(){l0();setL()};
+  const rB=renderBar;renderBar=function(){rB();const n=cart.reduce((s,l)=>s+l.qty,0),x={n,sum:cart.reduce((s,l)=>s+unit(l)*l.qty,0)},j=JSON.stringify(x);if(j!==gemeldet){gemeldet=j;sag(x)}};
+  if(LAD){const d0=renderDone;renderDone=function(){d0();sag({laden:1})}}
+  else{
+    // gesendet: Nummer und Zeit zeigt die Bestellaufnahme oben, dieses Feld ist sofort bereit fuer den Naechsten
+    renderDone=function(){const o=LS.get(P+"last",null);LS.set(P+"last",null);$("sheet").innerHTML="";cfgT=0;
+      if(o)sag({fertig:{no:o.no,name:o.name,mode:o.mode,pickup:o.pickup,sum:o.sum}});
+      setTimeout(()=>{if(sheetMode!=="done")return;closeSheet();tab="Alle";renderCats();$("kasG").scrollTop=0;setL();frisch()},0)};
+    const z0=zeigAnrufe;let wegM="";zeigAnrufe=function(){z0();if(!lief)sag({ruf:anrufe.filter(c=>!weg.has(c.id)).map(c=>({n:c.n,p:nrS(c.p)})),alle:anrufe});const w=[...weg].join();if(w!==wegM){wegM=w;sag({weg:[...weg]})}};
+    addEventListener("message",e=>{const d=e.source===parent&&e.origin===location.origin&&e.data&&e.data.deliAufAn;if(!d)return;
+      if(d.weg){const neu=d.weg.filter(i=>!weg.has(i));if(neu.length){neu.forEach(i=>weg.add(i));zeigAnrufe()}}
+      if(d.ruf&&lief){anrufe=d.ruf;zeigAnrufe();nachtrag()}});
+    setL();
+  }
+}
 renderOpen();renderOutNote();renderCats();renderBar();
 })();
 </script>
