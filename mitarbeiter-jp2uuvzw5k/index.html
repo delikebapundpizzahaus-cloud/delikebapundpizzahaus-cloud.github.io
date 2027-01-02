@@ -203,7 +203,7 @@ body.split .views button{min-width:0;font-size:17px;padding:10px 6px}
   <button class="btn" id="bigBtn">Schrift: Groß</button></div>
 <div id="anBox" role="status"></div>
 <div class="panel cfgp"><b>Ist aus? Antippen = Kunden können es nicht mehr bestellen (rot = aus). Um 21 Uhr ist alles von selbst wieder an.</b><div class="outs" id="outs"></div><b style="display:block;margin-top:12px">Getränke</b><div class="outs" id="outsG"></div></div>
-<div class="panel cfgp"><b>Wartezeit für Online-Kunden · viel los? Höher stellen (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div>
+<div class="panel cfgp"><b>Wartezeit für Online-Kunden (grün = gerade eingestellt)</b><div class="outs waits" id="waits"></div><p id="waitT" style="margin:8px 0 0;font-size:15px"></p>
   <b id="loadT">Belegt pro 15 Minuten</b><div class="loadrow" id="loadRow"></div></div>
 <div id="eDlg" class="dlg-bg" hidden><iframe id="eF" title="Bestellung ändern"></iframe><button id="eZu" class="tbtn" hidden style="position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:#fff;color:#111;font-size:20px;padding:16px 26px">Zurück zur Küche</button></div>
 <div id="cust" hidden><iframe id="custF" title="Kunden-Anzeige"></iframe><div id="mon" hidden><section><h2>Zubereiten</h2><div id="monL"></div><div id="monM"></div></section><section id="monR"><h2>Fertig zum Abholen<small>Ready for pick-up</small></h2><div id="monF"></div></section></div><button id="custBack">Küche</button></div>
@@ -335,7 +335,7 @@ const LOCAL={
   getConfig(){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.cap=5;c.slot=900000;c.load=localLoad(LS.get("t_orders",[]),5);return c},
   setSoldOut(k,l){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.soldOut=l;LS.set("t_cfg",c);return LOCAL.getConfig()},
   setPaused(k,p){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.paused=p;LS.set("t_cfg",c);return LOCAL.getConfig()},
-  setWait(k,w){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.wait=w;LS.set("t_cfg",c);return LOCAL.getConfig()},
+  setWait(k,w){const c=LS.get("t_cfg",{soldOut:[],paused:false,out:OUTDEF});c.wauto=w==="auto";if(!c.wauto)c.wait=w;LS.set("t_cfg",c);return LOCAL.getConfig()},
   stampInfo(k,p){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});return{phone:d,stamps:s[d]||0,goal:10,known:d in s,name:"",log:[]}},
   stampAdd(k,p,n,nm,eur){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});if(n!==-1){n=sN(eur);if(n<1)throw new Error("Unter 10 € gibt es keinen Stempel.")}s[d]=Math.max(0,(s[d]||0)+n);LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
   stampRedeem(k,p){const d=String(p).replace(/\D/g,""),s=LS.get("t_stamps",{});if((s[d]||0)<10)throw new Error("Noch nicht genug Stempel.");s[d]-=10;LS.set("t_stamps",s);return{stamps:s[d],goal:10}},
@@ -399,18 +399,22 @@ function renderCfg(){
   $("outs").innerHTML=Object.keys(cfg.out||OUTDEF).map(w=>outB(w,w)).join("");$("outsG").innerHTML=DRINKS.map(n=>outB("#"+n,outN("#"+n))).join("");
   $("pause").textContent=cfg.paused?"PAUSIERT"+(cfg.pausedUntil?" bis "+new Date(cfg.pausedUntil).toTimeString().slice(0,5):"")+" – wieder einschalten":"Online-Bestellung pausieren (30 Min)";$("pause").classList.toggle("red",cfg.paused);
   // 14.11. Ender: Wartezeit + Belegung pro 15 Minuten
-  const w=cfg.wait||20,cap=cfg.cap||5,S=cfg.slot||900000,L=cfg.load||{},now=Math.floor(Date.now()/S);
-  $("waits").innerHTML=WAITS.map(m=>`<button data-wait="${m}" aria-pressed="${m===w}">${WR(m)} Min${m===10?" · kleine Bestellungen":""}</button>`).join("");
+  const au=cfg.wauto===true,oj=offenJ(),w=au?autoStufe(oj):cfg.wait||20,cap=cfg.cap||5,S=cfg.slot||900000,L=cfg.load||{},now=Math.floor(Date.now()/S);
+  // 02.01.2027 Ender: Wartezeit stellt sich selbst ein, die Zahlen bleiben fuer "von Hand"
+  $("waits").innerHTML=`<button data-wait="auto" aria-pressed="${au}">Automatisch${au?" · gerade "+WR(w)+" Min":""}</button>`+WAITS.map(m=>`<button data-wait="${m}" aria-pressed="${!au&&m===w}">${WR(m)} Min</button>`).join("");
+  {const s=oj.filter(j=>j.d-Date.now()<36e5).reduce((a,j)=>a+j.w,0)/6e4;$("waitT").textContent=(au?"Die App rechnet selbst: kleine Bestellung kurz, große länger.":"Von Hand eingestellt. Gilt bis 21 Uhr oder bis du „Automatisch“ antippst.")+" Arbeit in der nächsten Stunde: ca. "+Math.round(s)+" Min."}
   $("loadT").textContent="Belegt pro 15 Minuten (Essen ohne Getränke, höchstens "+cap+" – ist es voll, bekommt der Kunde automatisch eine spätere Zeit)";
   let h="",c=0;for(let k=now;c<8&&k<now+400;k++){if(!openK(k))continue;c++;const u=L[k]||0,d=new Date(k*S);h+=`<span class="${u>=cap?"full":u>=cap-1?"mid":""}">${d.toDateString()===new Date().toDateString()?"":["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+" "}${hm(d)} · ${u}/${cap}${u>=cap?" voll":""}</span>`}
   $("loadRow").innerHTML=h;
   // Groß-Ansicht: was aus ist, steht direkt auf dem Knopf (Panel ist zugeklappt)
-  const so=cfg.soldOut||[];$("cfgBtn").textContent=so.length?"AUS: "+so.slice(0,5).map(outN).join(", ")+(so.length>5?" +"+(so.length-5):"")+" · Wartezeit "+WR(w)+" Min":"Aus / Wartezeit "+WR(w)+" Min";$("cfgBtn").classList.toggle("hasout",so.length>0);
+  const so=cfg.soldOut||[];const wt="Wartezeit "+(au?"automatisch ":"")+WR(w)+" Min";$("cfgBtn").textContent=so.length?"AUS: "+so.slice(0,5).map(outN).join(", ")+(so.length>5?" +"+(so.length-5):"")+" · "+wt:"Aus / "+wt;$("cfgBtn").classList.toggle("hasout",so.length>0);
 }
 const WAITS=[10,20,30,45,60]; // 30.12. Ender: 10-20 Min fuer kleine Bestellungen
 // 23.12. Ender: Wartezeit als Spanne anzeigen (20-30, 30-45, 45-60, 60-75)
 const WR=m=>m+"–"+({10:20,20:30,30:45,45:60,60:75}[m]||m+15);
-$("waits").onclick=async e=>{const b=e.target.closest("[data-wait]");if(!b)return;cfg.wait=+b.dataset.wait;renderCfg();cfg=await server("setWait",KEY,+b.dataset.wait);renderCfg()};
+$("waits").onclick=async e=>{const b=e.target.closest("[data-wait]");if(!b)return;const v=b.dataset.wait==="auto"?"auto":+b.dataset.wait;const alt=[cfg.wauto,cfg.wait];cfg.wauto=v==="auto";if(v!=="auto")cfg.wait=v;renderCfg();
+  try{cfg=await server("setWait",KEY,v);renderCfg()}catch(x){[cfg.wauto,cfg.wait]=alt;renderCfg();$("waitT").textContent="Hat nicht geklappt. Bitte nochmal tippen."}};
+setInterval(()=>{if(cfg.wauto&&!soLauf)renderCfg()},30000); // die Stufe aendert sich auch ohne neue Bestellung
 // Schnell hintereinander tippen: immer nur ein Speichern gleichzeitig, der letzte Stand gewinnt
 let soWill=null,soLauf=false;
 $("outs").onclick=$("outsG").onclick=async e=>{const b=e.target.closest("[data-out]");if(!b)return;const w=b.dataset.out;
@@ -539,21 +543,40 @@ function printBon(id,was){
 const adrFull=o=>String(o.address||"")+(/,/.test(o.address||"")?"":", Echterdingen");
 // 14.11. Ender: Reihenfolge nach "Fertig bis" (Lieferung muss 20 Min vor der Lieferzeit fertig sein), bei gleicher Zeit wer zuerst bestellt hat
 const readyAt=o=>new Date(new Date(o.pickup).getTime()-(o.mode==="liefer"?1200000:0));
-// 30.12. Ender: in 20 Minuten schafft die Kueche 5 Doener ODER 3 Doener + 1 Pizza oder 1 Pommes -> Doener 4 Min, Pizza/Pide/Pommes 8 Min. Gleiche Rechnung in Code.gs, Kunde.src.html, Kueche.html, Zubereiten.html
-const work1=n=>NOFOOD.test(n)||/^Baklava/.test(n)?0:/^(Freunde|Familien)-Menü/.test(n)?6:/^(Menü |Familienpizza)/.test(n)?4:/^(Pizza|Pide|Pommes|Kinder|Schüler-Menü)/.test(n)?2:1;
-const workMin=o=>4*o.lines.filter(l=>!l.removed).reduce((s,l)=>{const w=work1(l.name);return s+(w?w+((l.extras||[]).includes("Pommes")?2:0):0)*(Number(l.qty)||1)},0);
 // Reihenfolge ueberall: wer zuerst angefangen werden muss (fertig bis minus Arbeitszeit), kommt zuerst
-// 30.12. Ender: gleichzeitige Bestellungen zusammenrechnen. Jede so spaet wie moeglich, aber nie zwei auf einmal (d = muss fertig sein, w = Arbeit in ms).
-// Setzt s = spaetester Anfang. Bei gleicher Zeit faengt an, wer mehr Arbeit hat. Gleiche Rechnung in Kunde.src.html, Kueche.html, Zubereiten.html
+// 02.01.2027 Ender: Zeiten je Gericht [Handarbeit, danach Ofen/Fritteuse] in Minuten. Handarbeit geht nacheinander, Ofen und Fritteuse laufen nebenher (Ofen 2 x 6 Pizzen).
+// Pommes/Nuggets: 2 + 3, weil nur etwa 2 Portionen gleichzeitig in die Fritteuse passen. GLEICHER BLOCK in Code.gs, Kunde.src.html, Kueche.html, Zubereiten.html
+const ZEITEN=[[/^Freunde-Menü/,[[3,5],[3,5],[2,3]]],[/^Familien-Menü/,[[5,7],[2,3]]],[/^Menü Pizza/,[[3,5],[2,3]]],[/^Menü Pide/,[[4,6],[2,3]]],[/^Schüler-Menü.*Pide/,[[4,6]]],[/^Schüler-Menü/,[[3,5]]],[/^Kinder/,[[3,3]]],
+  [/^Familienpizza/,[[5,7]]],[/^Pizza/,[[3,5]]],[/^Pide/,[[4,6]]],[/^Nuggets Salat/,[[4,1]]],[/^(Pommes|Nuggets)/,[[2,3]]],[/^(Nur )?Lahmacun|^Toast/,[[2,4]]],[/^Seele/,[[2,8]]],[/^Falafel/,[[2,5]]]];
+const teile=n=>{if(NOFOOD.test(n)||/^Baklava/.test(n))return[];const x=ZEITEN.find(z=>z[0].test(n));return x?x[1]:[[4,0]]};
+// Ganze Bestellung: h = Handarbeit, r = Rest im Ofen danach, d = Dauer. Was am laengsten backt, wird zuerst gemacht
+function zeitVon(L){const P=[];L.filter(l=>!l.removed).forEach(l=>{const t=teile(String(l.name));if(!t.length)return;const p=(l.extras||[]).includes("Pommes")?t.concat([[2,3]]):t;for(let i=0;i<(Number(l.qty)||1);i++)P.push(...p)});
+  P.sort((a,b)=>b[1]-a[1]);let h=0,d=0;P.forEach(p=>{h+=p[0];d=Math.max(d,h+p[1])});return{h,r:d-h,d}}
+// 30.12. Ender: gleichzeitige Bestellungen zusammenrechnen. Jede so spaet wie moeglich, aber nie zwei auf einmal (d = Handarbeit muss fertig sein, w = Handarbeit in ms).
+// Setzt s = spaetester Anfang. Bei gleicher Zeit faengt an, wer mehr Arbeit hat
 function planZeit(J){const R=J.filter(j=>j.w>0),L=R.map(j=>j.w),iv=[];let t=Infinity,cur=-1;J.forEach(j=>j.s=j.d);
   for(;;){let m=-Infinity,p=-1;R.forEach((j,i)=>{if(L[i]>0&&j.d>m)m=j.d});if(m===-Infinity)return iv;if(m<t)t=m;
     R.forEach((j,i)=>{if(L[i]>0&&j.d>=t&&(p<0||L[i]<L[p]||(L[i]===L[p]&&p!==cur)))p=i});
     let n=-Infinity;R.forEach((j,i)=>{if(L[i]>0&&j.d<t&&j.d>n)n=j.d});
     const x=Math.min(L[p],t-n);iv.push([t-x,t]);L[p]-=x;t-=x;R[p].s=t;cur=p}}
+// Ab wann sind w ms Handarbeit geschafft, wenn alle offenen Bestellungen J puenktlich bleiben sollen (Start fruehestens base)
+function freiRaum(J,base,now,w){const iv=planZeit(J.filter(j=>base-now<60000||j.d>base)).reverse();
+  let x=w,t=base;iv.forEach(([a,b])=>{if(a<base)x+=Math.min(b,base)-a});
+  for(const [a,b] of iv){if(b<=base)continue;const g=Math.max(0,a-t);if(g>=x)return t+x;x-=g;t=Math.max(t,b)}return t+x}
+// Wann ist diese Bestellung beim Kunden? auf = Oeffnung an dem Tag in ms (0 = egal), li = Lieferung (20 Min Fahrt)
+function kundenZeit(L,J,li,auf,now){const z=zeitVon(L),h=Math.max(4,z.h);return freiRaum(J,Math.max(now,auf-(Math.ceil(z.d/5)*5>20?0:1200000)),now,h*60000)+z.r*60000+(li?1200000:0)}
+// Mindestens 10 Minuten. Mo-Fr 11:30-13:30 mindestens 20, weil die Laufkundschaft nur in der SumUp-Kasse steht (wt: 0 = Sonntag, m = Minute am Tag)
+const minWarte=(wt,m)=>wt>=1&&wt<=5&&m>=690&&m<810?20:10;
+const auf5=t=>Math.ceil(t/300000)*300000,stufe=m=>[60,45,30,20,10].find(x=>m>=x)||10;
+const offeneB=()=>orders.filter(o=>o.status==="in Arbeit"||(o.status==="neu"&&!qrOffen(o))).sort((a,b)=>new Date(a.created)-new Date(b.created));
+const alsJob=o=>{const z=zeitVon(o.lines.filter(l=>!l.done));return{id:o.id,d:readyAt(o).getTime()-z.r*60000,w:z.h*60000,f:readyAt(o).getTime()}};
+// Offene Arbeit und Stufe fuer eine kleine Bestellung, wie am Server (ueber 20 Min zu spaet zaehlt nicht)
+function offenJ(){const t=Date.now()-1200000;return offeneB().map(alsJob).filter(j=>j.f>=t&&j.w>0)}
+function autoStufe(J){const n=new Date(),t=n.getTime();return stufe(Math.max(minWarte(n.getDay(),n.getHours()*60+n.getMinutes()),Math.ceil((freiRaum(J,t,t,240000)-t)/300000)*5))}
 let PLZ={};
 const begonnen=o=>o.status==="in Arbeit"&&o.lines.some(l=>l.done&&!l.removed);
-function planen(){const J=orders.filter(o=>o.status==="in Arbeit"||(o.status==="neu"&&!qrOffen(o))).sort((a,b)=>new Date(a.created)-new Date(b.created)).map(o=>({id:o.id,d:readyAt(o).getTime(),w:workMin({lines:o.lines.filter(l=>!l.done)})*60000}));planZeit(J);PLZ={};J.forEach(j=>PLZ[j.id]=j.s)}
-const startAt=o=>PLZ[o.id]??readyAt(o).getTime()-workMin(o)*60000;
+function planen(){const J=offeneB().map(alsJob);planZeit(J);PLZ={};J.forEach(j=>PLZ[j.id]=j.s)}
+const startAt=o=>PLZ[o.id]??readyAt(o).getTime()-zeitVon(o.lines).d*60000;
 // was schon angefangen ist, bleibt oben
 const byReady=(a,b)=>begonnen(b)-begonnen(a)||startAt(a)-startAt(b)||readyAt(a)-readyAt(b)||new Date(a.created)-new Date(b.created);
 const STAFF=!!window.DELI_STAFF;
